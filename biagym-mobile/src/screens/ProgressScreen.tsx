@@ -1,140 +1,273 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, Dimensions } from 'react-native';
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  Dimensions,
+  ActivityIndicator,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { format } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
+import { Svg, Circle, G, Text as SvgText, Rect } from 'react-native-svg';
 import { progressService } from '@/services/progressService';
 import { Colors } from '@/constants';
-import type { UserStats } from '@/types';
+import type { UserStats, WorkoutHistory } from '@/types';
 import { Ionicons } from '@expo/vector-icons';
-import { Svg, Circle, G, Text as SvgText } from 'react-native-svg';
 
 const { width } = Dimensions.get('window');
+const CHART_W = width - 40;
+const CHART_H = 110;
+const DAYS_ABBR = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 
+// ─── Types ────────────────────────────────────────────────────────────────────
+interface BarItem {
+  label: string;
+  count: number;
+  isToday: boolean;
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+function buildWeeklyBars(history: WorkoutHistory): BarItem[] {
+  const bars: BarItem[] = [];
+  const today = new Date();
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(today.getDate() - i);
+    const key = d.toISOString().split('T')[0];
+    bars.push({
+      label: DAYS_ABBR[d.getDay()],
+      count: history[key]?.length ?? 0,
+      isToday: i === 0,
+    });
+  }
+  return bars;
+}
+
+// ─── Bar Chart (pure SVG, no extra libs) ─────────────────────────────────────
+const BarChart = ({ bars }: { bars: BarItem[] }) => {
+  const maxCount = Math.max(...bars.map(b => b.count), 1);
+  const barW = (CHART_W - 16) / bars.length;
+  const gap = barW * 0.3;
+  const bW = barW - gap;
+  const maxBarH = CHART_H - 28; // reserve space for labels at bottom
+
+  return (
+    <Svg width={CHART_W} height={CHART_H + 4}>
+      {bars.map((bar, i) => {
+        const barH = Math.max((bar.count / maxCount) * maxBarH, bar.count > 0 ? 4 : 2);
+        const x = i * barW + gap / 2;
+        const y = maxBarH - barH;
+        const color = bar.isToday
+          ? Colors.primary[600]
+          : bar.count > 0
+          ? Colors.primary[400]
+          : Colors.gray[200];
+
+        return (
+          <G key={bar.label + i}>
+            {/* Bar */}
+            <Rect
+              x={x}
+              y={y}
+              width={bW}
+              height={barH}
+              rx={4}
+              fill={color}
+            />
+            {/* Count label above bar */}
+            {bar.count > 0 && (
+              <SvgText
+                x={x + bW / 2}
+                y={y - 4}
+                fontSize={11}
+                fontWeight="700"
+                fill={Colors.gray[700]}
+                textAnchor="middle"
+              >
+                {bar.count}
+              </SvgText>
+            )}
+            {/* Day label below */}
+            <SvgText
+              x={x + bW / 2}
+              y={CHART_H - 2}
+              fontSize={11}
+              fill={bar.isToday ? Colors.primary[600] : Colors.gray[500]}
+              fontWeight={bar.isToday ? '700' : '400'}
+              textAnchor="middle"
+            >
+              {bar.label}
+            </SvgText>
+          </G>
+        );
+      })}
+    </Svg>
+  );
+};
+
+// ─── Ring Chart ───────────────────────────────────────────────────────────────
+const WeeklyRing = ({ done, goal }: { done: number; goal: number }) => {
+  const radius = 64;
+  const circumference = 2 * Math.PI * radius;
+  const pct = Math.min(done / goal, 1);
+  const offset = circumference * (1 - pct);
+  return (
+    <Svg width={160} height={160}>
+      <G rotation="-90" originX={80} originY={80}>
+        <Circle cx={80} cy={80} r={radius} stroke={Colors.gray[100]} strokeWidth={12} fill="none" />
+        <Circle
+          cx={80} cy={80} r={radius}
+          stroke={done >= goal ? Colors.green[500] : Colors.primary[600]}
+          strokeWidth={12}
+          fill="none"
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+          strokeLinecap="round"
+        />
+      </G>
+      <SvgText x={80} y={74} fontSize={32} fontWeight="700" fill={Colors.gray[900]} textAnchor="middle">
+        {done}
+      </SvgText>
+      <SvgText x={80} y={92} fontSize={13} fill={Colors.gray[500]} textAnchor="middle">
+        de {goal}
+      </SvgText>
+    </Svg>
+  );
+};
+
+// ─── Stat Card ────────────────────────────────────────────────────────────────
+const StatCard = ({ icon, value, label, color }: { icon: any; value: string | number; label: string; color: string }) => (
+  <View style={styles.statCard}>
+    <View style={[styles.iconContainer, { backgroundColor: `${color}22` }]}>
+      <Ionicons name={icon} size={26} color={color} />
+    </View>
+    <Text style={styles.statValue}>{value}</Text>
+    <Text style={styles.statLabel}>{label}</Text>
+  </View>
+);
+
+// ─── Screen ───────────────────────────────────────────────────────────────────
 export const ProgressScreen = () => {
   const insets = useSafeAreaInsets();
   const [stats, setStats] = useState<UserStats | null>(null);
+  const [bars, setBars] = useState<BarItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    loadStats();
-  }, []);
+  const WEEKLY_GOAL = 5;
 
-  const loadStats = async () => {
+  const loadData = useCallback(async () => {
+    setIsLoading(true);
     try {
-      const data = await progressService.getStats();
-      setStats(data);
-    } catch (error) {
-      console.error('Error loading stats:', error);
+      const [statsData, historyData] = await Promise.all([
+        progressService.getStats(),
+        progressService.getHistory(7),
+      ]);
+      setStats(statsData);
+      setBars(buildWeeklyBars(historyData));
+    } catch (err) {
+      console.error('Error loading progress:', err);
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
-  if (isLoading || !stats) {
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  if (isLoading) {
     return (
-      <View style={[styles.container, { paddingTop: insets.top }]}>
-        <Text>Carregando...</Text>
+      <View style={[styles.loadingContainer, { paddingTop: insets.top }]}>
+        <ActivityIndicator size="large" color={Colors.primary[500]} />
+        <Text style={styles.loadingText}>Carregando progresso...</Text>
       </View>
     );
   }
 
-  const radius = 70;
-  const circumference = 2 * Math.PI * radius;
-  const weeklyGoal = 5; // 5 workouts per week
-  const weeklyProgress = Math.min(stats.workouts_this_week / weeklyGoal, 1);
-  const weeklyStrokeDashoffset = circumference * (1 - weeklyProgress);
-
-  const StatCard = ({ icon, value, label, color }: any) => (
-    <View style={styles.statCard}>
-      <View style={[styles.iconContainer, { backgroundColor: `${color}15` }]}>
-        <Ionicons name={icon} size={28} color={color} />
+  if (!stats) {
+    return (
+      <View style={[styles.loadingContainer, { paddingTop: insets.top }]}>
+        <Ionicons name="alert-circle-outline" size={48} color={Colors.gray[400]} />
+        <Text style={styles.loadingText}>Não foi possível carregar</Text>
+        <TouchableOpacity style={styles.retryBtn} onPress={loadData}>
+          <Text style={styles.retryText}>Tentar novamente</Text>
+        </TouchableOpacity>
       </View>
-      <Text style={styles.statValue}>{value}</Text>
-      <Text style={styles.statLabel}>{label}</Text>
-    </View>
-  );
+    );
+  }
+
+  const streakMsg =
+    stats.current_streak >= 30 ? 'Lendário! Continue assim!'
+    : stats.current_streak >= 14 ? 'Incrível! Você é dedicado.'
+    : stats.current_streak >= 7 ? 'Uma semana seguida! Ótimo ritmo.'
+    : stats.current_streak >= 3 ? 'Ótimo progresso! Siga em frente.'
+    : 'Cada treino conta. Continue firme!';
 
   return (
-    <ScrollView style={[styles.container, { paddingTop: insets.top }]} showsVerticalScrollIndicator={false}>
-      {/* Header */}
+    <ScrollView
+      style={[styles.container, { paddingTop: insets.top }]}
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={{ paddingBottom: 24 }}
+    >
+      {/* ── Header ── */}
       <View style={styles.header}>
         <Text style={styles.title}>Seu Progresso</Text>
-        <Text style={styles.subtitle}>Acompanhe sua evolução</Text>
-      </View>
-
-      {/* Streak Card */}
-      <View style={styles.streakCard}>
-        <View style={styles.streakMain}>
-          <Ionicons name="flame" size={48} color={Colors.primary[500]} />
-          <View style={styles.streakInfo}>
-            <Text style={styles.streakValue}>{stats.current_streak}</Text>
-            <Text style={styles.streakLabel}>dias seguidos</Text>
-          </View>
-        </View>
-        <View style={styles.streakDivider} />
-        <View style={styles.streakSecondary}>
-          <Text style={styles.streakSecondaryValue}>{stats.longest_streak}</Text>
-          <Text style={styles.streakSecondaryLabel}>Recorde</Text>
-        </View>
-      </View>
-
-      {/* Weekly Progress Circle */}
-      <View style={styles.weeklyCard}>
-        <Text style={styles.cardTitle}>Meta Semanal</Text>
-        <View style={styles.circleContainer}>
-          <Svg width={180} height={180}>
-            <G rotation="-90" originX={90} originY={90}>
-              {/* Background Circle */}
-              <Circle
-                cx={90}
-                cy={90}
-                r={radius}
-                stroke={Colors.gray[200]}
-                strokeWidth={12}
-                fill="none"
-              />
-              {/* Progress Circle */}
-              <Circle
-                cx={90}
-                cy={90}
-                r={radius}
-                stroke={Colors.primary[600]}
-                strokeWidth={12}
-                fill="none"
-                strokeDasharray={circumference}
-                strokeDashoffset={weeklyStrokeDashoffset}
-                strokeLinecap="round"
-              />
-            </G>
-            <SvgText
-              x={90}
-              y={85}
-              fontSize={36}
-              fontWeight="700"
-              fill={Colors.gray[900]}
-              textAnchor="middle"
-            >
-              {stats.workouts_this_week}
-            </SvgText>
-            <SvgText
-              x={90}
-              y={105}
-              fontSize={14}
-              fill={Colors.gray[500]}
-              textAnchor="middle"
-            >
-              de {weeklyGoal}
-            </SvgText>
-          </Svg>
-        </View>
-        <Text style={styles.weeklyText}>
-          {stats.workouts_this_week >= weeklyGoal 
-            ? '🎉 Parabéns! Você atingiu sua meta!'
-            : `${weeklyGoal - stats.workouts_this_week} treino${weeklyGoal - stats.workouts_this_week > 1 ? 's' : ''} restante${weeklyGoal - stats.workouts_this_week > 1 ? 's' : ''}`
-          }
+        <Text style={styles.subtitle}>
+          {format(new Date(), "EEEE, d 'de' MMMM", { locale: ptBR })}
         </Text>
       </View>
 
-      {/* Stats Grid */}
+      {/* ── Streak ── */}
+      <View style={styles.streakCard}>
+        <View style={styles.streakLeft}>
+          <Ionicons name="flame" size={44} color={stats.current_streak > 0 ? Colors.primary[500] : Colors.gray[300]} />
+          <View style={styles.streakInfo}>
+            <Text style={styles.streakValue}>
+              {stats.current_streak}
+              <Text style={styles.streakUnit}> dias</Text>
+            </Text>
+            <Text style={styles.streakLabel}>em sequência</Text>
+          </View>
+        </View>
+        <View style={styles.streakDivider} />
+        <View style={styles.streakRight}>
+          <Text style={styles.streakRecordValue}>{stats.longest_streak}</Text>
+          <Text style={styles.streakRecordLabel}>Recorde</Text>
+        </View>
+      </View>
+
+      {/* ── Weekly Bar Chart ── */}
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>Treinos — últimos 7 dias</Text>
+        {bars.length > 0
+          ? <BarChart bars={bars} />
+          : <ActivityIndicator color={Colors.primary[500]} />
+        }
+      </View>
+
+      {/* ── Weekly Goal Ring ── */}
+      <View style={[styles.card, styles.ringCard]}>
+        <View style={styles.ringLeft}>
+          <Text style={styles.cardTitle}>Meta Semanal</Text>
+          <Text style={styles.ringSubtitle}>
+            {stats.workouts_this_week >= WEEKLY_GOAL
+              ? 'Meta atingida!'
+              : `Faltam ${WEEKLY_GOAL - stats.workouts_this_week} treino${WEEKLY_GOAL - stats.workouts_this_week > 1 ? 's' : ''}`}
+          </Text>
+          {stats.workouts_this_week >= WEEKLY_GOAL && (
+            <View style={styles.goalBadge}>
+              <Ionicons name="checkmark-circle" size={16} color={Colors.green[600]} />
+              <Text style={styles.goalBadgeText}>Parabéns!</Text>
+            </View>
+          )}
+        </View>
+        <WeeklyRing done={stats.workouts_this_week} goal={WEEKLY_GOAL} />
+      </View>
+
+      {/* ── Stats Grid ── */}
       <View style={styles.statsGrid}>
         <StatCard
           icon="barbell-outline"
@@ -162,34 +295,50 @@ export const ProgressScreen = () => {
         />
       </View>
 
-      {/* Motivational Message */}
+      {/* ── Motivação ── */}
       <View style={styles.motivationCard}>
-        <Ionicons name="trophy" size={40} color={Colors.primary[500]} />
-        <View style={styles.motivationContent}>
+        <Ionicons name="trophy" size={38} color={Colors.primary[500]} />
+        <View style={styles.motivationBody}>
           <Text style={styles.motivationTitle}>Continue assim!</Text>
-          <Text style={styles.motivationText}>
-            {stats.current_streak >= 7 
-              ? 'Você está incrível! Mantenha essa constância.'
-              : stats.current_streak >= 3
-              ? 'Ótimo progresso! Você está no caminho certo.'
-              : 'Cada treino conta. Continue firme!'
-            }
-          </Text>
+          <Text style={styles.motivationText}>{streakMsg}</Text>
         </View>
       </View>
     </ScrollView>
   );
 };
 
+// ─── Styles ───────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.gray[50],
   },
+  loadingContainer: {
+    flex: 1,
+    backgroundColor: Colors.gray[50],
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 12,
+  },
+  loadingText: {
+    fontSize: 14,
+    color: Colors.gray[500],
+  },
+  retryBtn: {
+    marginTop: 4,
+    paddingHorizontal: 24,
+    paddingVertical: 10,
+    backgroundColor: Colors.primary[600],
+    borderRadius: 10,
+  },
+  retryText: {
+    color: Colors.white,
+    fontWeight: '600',
+  },
   header: {
     paddingHorizontal: 20,
-    paddingBottom: 20,
     paddingTop: 8,
+    paddingBottom: 16,
     backgroundColor: Colors.white,
   },
   title: {
@@ -198,117 +347,144 @@ const styles = StyleSheet.create({
     color: Colors.gray[900],
   },
   subtitle: {
-    fontSize: 14,
+    fontSize: 13,
     color: Colors.gray[500],
-    marginTop: 4,
+    marginTop: 2,
+    textTransform: 'capitalize',
   },
   streakCard: {
     flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: Colors.white,
     borderRadius: 16,
     padding: 20,
     margin: 20,
-    alignItems: 'center',
+    marginBottom: 0,
+    elevation: 3,
     shadowColor: Colors.gray[900],
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.08,
     shadowRadius: 8,
-    elevation: 3,
   },
-  streakMain: {
+  streakLeft: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    flex: 1,
+    gap: 12,
   },
-  streakInfo: {
-    marginLeft: 12,
-  },
+  streakInfo: {},
   streakValue: {
-    fontSize: 36,
-    fontWeight: '700',
+    fontSize: 34,
+    fontWeight: '800',
     color: Colors.gray[900],
+    lineHeight: 40,
+  },
+  streakUnit: {
+    fontSize: 16,
+    fontWeight: '500',
+    color: Colors.gray[600],
   },
   streakLabel: {
-    fontSize: 14,
+    fontSize: 13,
     color: Colors.gray[500],
   },
   streakDivider: {
     width: 1,
-    height: 60,
+    height: 56,
     backgroundColor: Colors.gray[200],
     marginHorizontal: 20,
   },
-  streakSecondary: {
+  streakRight: {
     alignItems: 'center',
   },
-  streakSecondaryValue: {
+  streakRecordValue: {
     fontSize: 24,
     fontWeight: '700',
     color: Colors.gray[900],
   },
-  streakSecondaryLabel: {
+  streakRecordLabel: {
     fontSize: 12,
     color: Colors.gray[500],
   },
-  weeklyCard: {
+  card: {
     backgroundColor: Colors.white,
     borderRadius: 16,
     padding: 20,
-    marginHorizontal: 20,
-    marginBottom: 20,
-    alignItems: 'center',
+    margin: 20,
+    marginBottom: 0,
+    elevation: 3,
     shadowColor: Colors.gray[900],
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.08,
     shadowRadius: 8,
-    elevation: 3,
   },
   cardTitle: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '700',
     color: Colors.gray[900],
     marginBottom: 16,
   },
-  circleContainer: {
-    marginBottom: 16,
+  ringCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
-  weeklyText: {
+  ringLeft: {
+    flex: 1,
+    gap: 6,
+  },
+  ringSubtitle: {
     fontSize: 14,
     color: Colors.gray[600],
-    textAlign: 'center',
+  },
+  goalBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Colors.green[50],
+    alignSelf: 'flex-start',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+    gap: 4,
+    marginTop: 4,
+  },
+  goalBadgeText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: Colors.green[700],
   },
   statsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     paddingHorizontal: 20,
-    marginBottom: 20,
+    gap: 12,
+    marginTop: 20,
   },
   statCard: {
-    width: (width - 60) / 2,
+    width: (width - 52) / 2,
     backgroundColor: Colors.white,
     borderRadius: 16,
-    padding: 20,
+    padding: 18,
     alignItems: 'center',
-    marginBottom: 16,
+    elevation: 3,
     shadowColor: Colors.gray[900],
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.08,
     shadowRadius: 8,
-    elevation: 3,
   },
   iconContainer: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 8,
   },
   statValue: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: '700',
     color: Colors.gray[900],
-    marginBottom: 4,
+    marginBottom: 2,
   },
   statLabel: {
     fontSize: 12,
@@ -321,22 +497,22 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 20,
     marginHorizontal: 20,
-    marginBottom: 20,
+    marginTop: 20,
     alignItems: 'center',
+    gap: 16,
   },
-  motivationContent: {
+  motivationBody: {
     flex: 1,
-    marginLeft: 16,
   },
   motivationTitle: {
-    fontSize: 16,
-    fontWeight: '600',
+    fontSize: 15,
+    fontWeight: '700',
     color: Colors.gray[900],
     marginBottom: 4,
   },
   motivationText: {
-    fontSize: 14,
+    fontSize: 13,
     color: Colors.gray[600],
-    lineHeight: 20,
+    lineHeight: 19,
   },
 });

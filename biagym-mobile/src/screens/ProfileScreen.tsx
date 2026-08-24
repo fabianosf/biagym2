@@ -98,7 +98,7 @@ export const ProfileScreen = ({ navigation }: any) => {
             </TouchableOpacity>
           </View>
           
-          <Text style={styles.userName}>{user.get_full_name()}</Text>
+          <Text style={styles.userName}>{[user.first_name, user.last_name].filter(Boolean).join(' ')}</Text>
           <Text style={styles.userEmail}>{user.email}</Text>
           
           <View style={styles.statusBadge}>
@@ -187,7 +187,7 @@ export const ProfileScreen = ({ navigation }: any) => {
           <View style={styles.info}>
             <View style={styles.infoGroup}>
               <Text style={styles.infoLabel}>Nome Completo</Text>
-              <Text style={styles.infoValue}>{user.get_full_name()}</Text>
+              <Text style={styles.infoValue}>{[user.first_name, user.last_name].filter(Boolean).join(' ')}</Text>
             </View>
 
             <View style={styles.infoGroup}>

@@ -12,6 +12,7 @@ import WorkoutForm from './pages/WorkoutForm'
 import AccessCodes from './pages/AccessCodes'
 import AccessCodeGenerate from './pages/AccessCodeGenerate'
 import Analytics from './pages/Analytics'
+import BulkAssign from './pages/BulkAssign'
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
@@ -142,7 +143,15 @@ export default function App() {
         />
 
         <Route
-          path="/analytics"
+          path="/assignments/bulk"
+          element={
+            <ProtectedRoute>
+              <BulkAssign />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
           element={
             <ProtectedRoute>
               <Analytics />

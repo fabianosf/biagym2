@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, Image, StyleSheet } from 'react-native';
+import { View, Text, Image, StyleSheet, TouchableOpacity } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import type { Workout } from '@/types';
@@ -8,14 +8,15 @@ import { Colors, WorkoutTypes } from '@/constants';
 interface WorkoutCardProps {
   workout: Workout;
   onPress: () => void;
+  onFavoriteToggle?: () => void;
 }
 
-export const WorkoutCard: React.FC<WorkoutCardProps> = ({ workout, onPress }) => {
+export const WorkoutCard: React.FC<WorkoutCardProps> = ({ workout, onPress, onFavoriteToggle }) => {
   return (
-    <TouchableOpacity onPress={onPress} style={styles.container}>
+    <TouchableOpacity onPress={onPress} style={styles.container} activeOpacity={0.85}>
       <View style={styles.imageContainer}>
-        <Image 
-          source={{ uri: workout.thumbnail_url || workout.program_cover || 'https://via.placeholder.com/400x300' }} 
+        <Image
+          source={{ uri: workout.thumbnail_url || workout.program_cover || 'https://via.placeholder.com/400x300' }}
           style={styles.image}
           resizeMode="cover"
         />
@@ -24,11 +25,22 @@ export const WorkoutCard: React.FC<WorkoutCardProps> = ({ workout, onPress }) =>
             <Ionicons name="time-outline" size={14} color={Colors.white} />
             <Text style={styles.durationText}>{workout.duration_minutes} min</Text>
           </View>
-          {workout.is_favorite && (
-            <View style={styles.favoriteBadge}>
-              <Ionicons name="heart" size={16} color={Colors.primary[500]} />
-            </View>
+
+          {/* Favorite / unfavorite button */}
+          {onFavoriteToggle && (
+            <TouchableOpacity
+              style={styles.favBtnOverlay}
+              onPress={(e) => { e.stopPropagation?.(); onFavoriteToggle(); }}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Ionicons
+                name={workout.is_favorite ? 'heart' : 'heart-outline'}
+                size={20}
+                color={workout.is_favorite ? Colors.primary[500] : Colors.white}
+              />
+            </TouchableOpacity>
           )}
+
           {workout.is_completed && (
             <View style={styles.completedBadge}>
               <Ionicons name="checkmark-circle" size={20} color={Colors.accent[500]} />
@@ -36,7 +48,7 @@ export const WorkoutCard: React.FC<WorkoutCardProps> = ({ workout, onPress }) =>
           )}
         </LinearGradient>
       </View>
-      
+
       <View style={styles.content}>
         <Text style={styles.title} numberOfLines={2}>{workout.title}</Text>
         <View style={styles.tags}>
@@ -45,23 +57,22 @@ export const WorkoutCard: React.FC<WorkoutCardProps> = ({ workout, onPress }) =>
           </View>
           <View style={[styles.tag, styles.levelTag]}>
             <Text style={styles.tagText}>
-              {workout.level === 'iniciante' ? 'Iniciante' : 
-               workout.level === 'intermediario' ? 'Intermediário' : 'Avançado'}
+              {workout.level === 'iniciante' ? 'Iniciante'
+                : workout.level === 'intermediario' ? 'Intermediário'
+                : 'Avançado'}
             </Text>
           </View>
-          {workout.calories_estimate && (
+          {workout.calories_estimate ? (
             <View style={styles.tag}>
               <Ionicons name="flame" size={12} color={Colors.primary[500]} />
-              <Text style={styles.tagText}>{workout.calories_estimate} kcal</Text>
+              <Text style={styles.tagText}> {workout.calories_estimate} kcal</Text>
             </View>
-          )}
+          ) : null}
         </View>
       </View>
     </TouchableOpacity>
   );
 };
-
-import { TouchableOpacity } from 'react-native';
 
 const styles = StyleSheet.create({
   container: {
@@ -75,7 +86,6 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   imageContainer: {
-    position: 'relative',
     borderTopLeftRadius: 16,
     borderTopRightRadius: 16,
     overflow: 'hidden',
@@ -108,13 +118,13 @@ const styles = StyleSheet.create({
     marginLeft: 4,
     fontWeight: '500',
   },
-  favoriteBadge: {
+  favBtnOverlay: {
     position: 'absolute',
-    top: 12,
-    right: 12,
-    backgroundColor: Colors.white,
-    borderRadius: 20,
-    padding: 4,
+    top: 10,
+    right: 10,
+    backgroundColor: 'rgba(0,0,0,0.35)',
+    borderRadius: 18,
+    padding: 6,
   },
   completedBadge: {
     position: 'absolute',
@@ -128,23 +138,23 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   title: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '600',
     color: Colors.gray[900],
-    marginBottom: 12,
+    marginBottom: 10,
   },
   tags: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    gap: 6,
   },
   tag: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: Colors.gray[100],
     paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 8,
+    paddingVertical: 5,
+    borderRadius: 7,
   },
   levelTag: {
     backgroundColor: Colors.accent[100],

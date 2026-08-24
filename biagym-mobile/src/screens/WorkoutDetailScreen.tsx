@@ -48,9 +48,9 @@ export const WorkoutDetailScreen = ({ route, navigation }: any) => {
     return <View style={[styles.container, { paddingTop: insets.top }]}><Text>Carregando...</Text></View>;
   }
 
-  const levelColors = {
+  const levelColors: Record<string, string> = {
     iniciante: Colors.green[500],
-    intermediario: Colors.yellow[500],
+    intermediario: Colors.orange[500],
     avancado: Colors.red[500],
   };
 

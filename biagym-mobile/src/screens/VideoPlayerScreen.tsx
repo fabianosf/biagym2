@@ -1,11 +1,18 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image, Dimensions } from 'react-native';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  Dimensions,
+  ActivityIndicator,
+  Alert,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Video, ResizeMode, AVPlaybackStatus } from 'expo-av';
+import { Video, ResizeMode, AVPlaybackStatus, AVPlaybackStatusSuccess } from 'expo-av';
 import { LinearGradient } from 'expo-linear-gradient';
 import { workoutService } from '@/services/workoutService';
 import { Colors, Screens } from '@/constants';
-import type { Workout } from '@/types';
 import { Ionicons } from '@expo/vector-icons';
 
 const { width, height } = Dimensions.get('window');
@@ -13,203 +20,264 @@ const { width, height } = Dimensions.get('window');
 export const VideoPlayerScreen = ({ route, navigation }: any) => {
   const insets = useSafeAreaInsets();
   const { workout } = route.params;
-  const video = useRef<Video>(null);
-  
-  const [status, setStatus] = useState<AVPlaybackStatus>({});
+  const videoRef = useRef<Video>(null);
+
+  // Playback state
+  const [status, setStatus] = useState<AVPlaybackStatus | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
-  const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(0);
+  const [currentMillis, setCurrentMillis] = useState(0);
+  const [durationMillis, setDurationMillis] = useState(0);
+  const [isBuffering, setIsBuffering] = useState(false);
+  const [controlsVisible, setControlsVisible] = useState(true);
+
+  // Completion tracking
   const [isCompleted, setIsCompleted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const startTimeRef = useRef<number>(Date.now());
+  const controlsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Cast to success status for easy access
+  const loaded = status?.isLoaded ? (status as AVPlaybackStatusSuccess) : null;
+  const progress = durationMillis > 0 ? currentMillis / durationMillis : 0;
+
+  // ─── Auto-hide controls after 3s of play ────────────────────────────────────
+  const resetControlsTimer = useCallback(() => {
+    if (controlsTimerRef.current) clearTimeout(controlsTimerRef.current);
+    setControlsVisible(true);
+    if (isPlaying) {
+      controlsTimerRef.current = setTimeout(() => setControlsVisible(false), 3000);
+    }
+  }, [isPlaying]);
 
   useEffect(() => {
     return () => {
-      if (video.current) {
-        video.current.unloadAsync();
-      }
+      if (controlsTimerRef.current) clearTimeout(controlsTimerRef.current);
+      videoRef.current?.unloadAsync();
     };
   }, []);
 
-  const handlePlaybackStatusUpdate = (status: AVPlaybackStatus) => {
-    if (status.isLoaded) {
-      setIsPlaying(status.isPlaying);
-      setCurrentTime(status.positionMillis);
-      setDuration(status.durationMillis || 0);
+  // ─── Playback status updates ─────────────────────────────────────────────────
+  const handlePlaybackStatusUpdate = (s: AVPlaybackStatus) => {
+    setStatus(s);
+    if (!s.isLoaded) return;
 
-      // Check if video ended
-      if (status.didJustFinish && !isCompleted) {
-        setIsCompleted(true);
-        handleComplete();
-      }
+    const ss = s as AVPlaybackStatusSuccess;
+    setIsPlaying(ss.isPlaying);
+    setCurrentMillis(ss.positionMillis);
+    setIsBuffering(ss.isBuffering);
+    if (ss.durationMillis) setDurationMillis(ss.durationMillis);
+
+    if (ss.didJustFinish && !isCompleted) {
+      handleFinish();
     }
-    setStatus(status);
   };
 
+  // ─── Core actions ────────────────────────────────────────────────────────────
   const handlePlayPause = async () => {
-    if (video.current) {
-      const currentStatus = await video.current.getStatusAsync();
-      if (currentStatus.isLoaded) {
-        if (currentStatus.isPlaying) {
-          await video.current.pauseAsync();
-        } else {
-          await video.current.playAsync();
-        }
-      }
+    if (!videoRef.current) return;
+    resetControlsTimer();
+    const s = await videoRef.current.getStatusAsync();
+    if (!s.isLoaded) return;
+    if ((s as AVPlaybackStatusSuccess).isPlaying) {
+      await videoRef.current.pauseAsync();
+    } else {
+      if (!startTimeRef.current) startTimeRef.current = Date.now();
+      await videoRef.current.playAsync();
     }
   };
 
   const handleMuteToggle = async () => {
-    if (video.current) {
-      await video.current.setIsMutedAsync(!isMuted);
-      setIsMuted(!isMuted);
-    }
+    if (!videoRef.current) return;
+    await videoRef.current.setIsMutedAsync(!isMuted);
+    setIsMuted(!isMuted);
+    resetControlsTimer();
   };
 
-  const handleSeek = async (position: number) => {
-    if (video.current) {
-      await video.current.setPositionAsync(position);
-    }
+  const handleSeek = async (posX: number, barWidth: number) => {
+    if (!videoRef.current || durationMillis === 0) return;
+    const pct = Math.max(0, Math.min(1, posX / barWidth));
+    await videoRef.current.setPositionAsync(pct * durationMillis);
+    resetControlsTimer();
   };
 
-  const handleComplete = async () => {
-    // Auto-complete workout after video ends
+  const handleSkip = async (delta: number) => {
+    if (!videoRef.current) return;
+    const next = Math.max(0, Math.min(durationMillis, currentMillis + delta));
+    await videoRef.current.setPositionAsync(next);
+    resetControlsTimer();
+  };
+
+  // ─── Completion ──────────────────────────────────────────────────────────────
+  const handleFinish = useCallback(async () => {
+    if (isCompleted || isSubmitting) return;
+    setIsCompleted(true);
+    setIsSubmitting(true);
+
+    const durationSeconds = Math.floor((Date.now() - startTimeRef.current) / 1000);
+
     try {
       await workoutService.completeWorkout(
         workout.id,
-        Math.floor(currentTime / 1000),
-        workout.calories_estimate
+        durationSeconds,
+        workout.calories_estimate,
       );
-    } catch (error) {
-      console.error('Error completing workout:', error);
+    } catch (err) {
+      console.error('Error completing workout:', err);
+    } finally {
+      setIsSubmitting(false);
     }
+
+    navigation.replace(Screens.WORKOUT_COMPLETE, {
+      workout,
+      durationSeconds,
+      calories: workout.calories_estimate ?? 0,
+    });
+  }, [isCompleted, isSubmitting, workout, navigation]);
+
+  const handleManualComplete = () => {
+    Alert.alert(
+      'Concluir Treino',
+      'Deseja marcar este treino como concluído agora?',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Concluir', onPress: handleFinish },
+      ],
+    );
   };
 
+  // ─── Helpers ─────────────────────────────────────────────────────────────────
   const formatTime = (millis: number) => {
-    const totalSeconds = Math.floor(millis / 1000);
-    const minutes = Math.floor(totalSeconds / 60);
-    const seconds = totalSeconds % 60;
-    return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+    const s = Math.floor(millis / 1000);
+    const m = Math.floor(s / 60);
+    return `${m}:${(s % 60).toString().padStart(2, '0')}`;
   };
 
-  const progress = duration > 0 ? currentTime / duration : 0;
-
+  // ─── Render ──────────────────────────────────────────────────────────────────
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      {/* Video Container */}
-      <View style={styles.videoContainer}>
+    <View style={styles.container}>
+      {/* Video */}
+      <TouchableOpacity
+        activeOpacity={1}
+        style={styles.videoWrapper}
+        onPress={() => {
+          setControlsVisible(v => !v);
+          resetControlsTimer();
+        }}
+      >
         <Video
-          ref={video}
+          ref={videoRef}
           source={{ uri: workout.video_url }}
           style={styles.video}
           useNativeControls={false}
           resizeMode={ResizeMode.CONTAIN}
-          shouldPlay={isPlaying}
+          shouldPlay={false}
           isMuted={isMuted}
           onPlaybackStatusUpdate={handlePlaybackStatusUpdate}
         />
 
-        {/* Controls Overlay */}
-        <LinearGradient colors={['transparent', 'rgba(0,0,0,0.8)']} style={styles.controlsOverlay}>
-          {/* Top Bar */}
-          <View style={styles.topBar}>
-            <TouchableOpacity style={styles.topButton} onPress={() => navigation.goBack()}>
-              <Ionicons name="arrow-back" size={28} color={Colors.white} />
-            </TouchableOpacity>
-            <View style={styles.titleContainer}>
-              <Text style={styles.workoutTitle}>{workout.title}</Text>
-            </View>
-            <TouchableOpacity style={styles.topButton} onPress={handleMuteToggle}>
-              <Ionicons 
-                name={isMuted ? 'volume-mute' : 'volume-high'} 
-                size={28} 
-                color={Colors.white} 
-              />
-            </TouchableOpacity>
+        {/* Buffering spinner */}
+        {isBuffering && (
+          <View style={styles.bufferingOverlay}>
+            <ActivityIndicator size="large" color={Colors.white} />
           </View>
-
-          {/* Progress Bar */}
-          <TouchableOpacity 
-            style={styles.progressBarContainer}
-            activeOpacity={1}
-            onPress={(e) => {
-              const position = e.nativeEvent.locationX;
-              const percentage = position / width;
-              handleSeek(duration * percentage);
-            }}
-          >
-            <View style={styles.progressBar}>
-              <View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
-            </View>
-            <View style={styles.timeLabels}>
-              <Text style={styles.timeText}>{formatTime(currentTime)}</Text>
-              <Text style={styles.timeText}>{formatTime(duration)}</Text>
-            </View>
-          </TouchableOpacity>
-
-          {/* Bottom Controls */}
-          <View style={styles.bottomControls}>
-            <TouchableOpacity 
-              style={styles.controlButton}
-              onPress={() => {
-                const newPosition = Math.max(0, currentTime - 10000);
-                handleSeek(newPosition);
-              }}
-            >
-              <Ionicons name="play-back" size={32} color={Colors.white} />
-            </TouchableOpacity>
-
-            <TouchableOpacity 
-              style={styles.playButton}
-              onPress={handlePlayPause}
-            >
-              <Ionicons 
-                name={isPlaying ? 'pause' : 'play'} 
-                size={48} 
-                color={Colors.white} 
-              />
-            </TouchableOpacity>
-
-            <TouchableOpacity 
-              style={styles.controlButton}
-              onPress={() => {
-                const newPosition = Math.min(duration, currentTime + 10000);
-                handleSeek(newPosition);
-              }}
-            >
-              <Ionicons name="play-forward" size={32} color={Colors.white} />
-            </TouchableOpacity>
-          </View>
-        </LinearGradient>
-
-        {/* Start Button (initially) */}
-        {!isPlaying && !isCompleted && (
-          <TouchableOpacity 
-            style={styles.playOverlay}
-            onPress={handlePlayPause}
-          >
-            <View style={styles.playButtonLarge}>
-              <Ionicons name="play" size={48} color={Colors.primary[600]} />
-            </View>
-          </TouchableOpacity>
-        )}
-      </View>
-
-      {/* Workout Info Below */}
-      <View style={styles.infoContainer}>
-        <Text style={styles.sectionTitle}>Instruções</Text>
-        {workout.instructions ? (
-          <Text style={styles.instructions}>{workout.instructions}</Text>
-        ) : (
-          <Text style={styles.noInstructions}>Siga o vídeo para realizar o treino corretamente.</Text>
         )}
 
-        {workout.equipment && workout.equipment.length > 0 && (
+        {/* Controls overlay */}
+        {controlsVisible && (
+          <LinearGradient
+            colors={['rgba(0,0,0,0.55)', 'transparent', 'transparent', 'rgba(0,0,0,0.75)']}
+            style={styles.controlsOverlay}
+          >
+            {/* Top bar */}
+            <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
+              <TouchableOpacity style={styles.iconBtn} onPress={() => navigation.goBack()}>
+                <Ionicons name="arrow-back" size={26} color={Colors.white} />
+              </TouchableOpacity>
+
+              <Text style={styles.workoutTitle} numberOfLines={1}>{workout.title}</Text>
+
+              <TouchableOpacity style={styles.iconBtn} onPress={handleMuteToggle}>
+                <Ionicons
+                  name={isMuted ? 'volume-mute' : 'volume-high'}
+                  size={24}
+                  color={Colors.white}
+                />
+              </TouchableOpacity>
+            </View>
+
+            {/* Centre play/pause + skip */}
+            <View style={styles.centreControls}>
+              <TouchableOpacity style={styles.skipBtn} onPress={() => handleSkip(-10000)}>
+                <Ionicons name="play-back" size={30} color={Colors.white} />
+                <Text style={styles.skipLabel}>10s</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity style={styles.playBtn} onPress={handlePlayPause}>
+                <Ionicons
+                  name={isPlaying ? 'pause' : 'play'}
+                  size={40}
+                  color={Colors.primary[600]}
+                />
+              </TouchableOpacity>
+
+              <TouchableOpacity style={styles.skipBtn} onPress={() => handleSkip(10000)}>
+                <Ionicons name="play-forward" size={30} color={Colors.white} />
+                <Text style={styles.skipLabel}>10s</Text>
+              </TouchableOpacity>
+            </View>
+
+            {/* Bottom: progress bar + times + complete button */}
+            <View style={styles.bottomBar}>
+              {/* Progress bar */}
+              <View
+                style={styles.progressBarHit}
+                onStartShouldSetResponder={() => true}
+                onResponderGrant={e => handleSeek(e.nativeEvent.locationX, width - 32)}
+              >
+                <View style={styles.progressTrack}>
+                  <View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
+                </View>
+                <View style={styles.timeRow}>
+                  <Text style={styles.timeText}>{formatTime(currentMillis)}</Text>
+                  <Text style={styles.timeText}>{formatTime(durationMillis)}</Text>
+                </View>
+              </View>
+
+              {/* Concluir Treino */}
+              <TouchableOpacity
+                style={styles.completeBtn}
+                onPress={handleManualComplete}
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? (
+                  <ActivityIndicator size="small" color={Colors.white} />
+                ) : (
+                  <>
+                    <Ionicons name="checkmark-circle" size={18} color={Colors.white} />
+                    <Text style={styles.completeBtnText}>Concluir Treino</Text>
+                  </>
+                )}
+              </TouchableOpacity>
+            </View>
+          </LinearGradient>
+        )}
+      </TouchableOpacity>
+
+      {/* Instructions below video */}
+      <View style={styles.infoPanel}>
+        <Text style={styles.infoTitle}>Instruções</Text>
+        <Text style={styles.infoText}>
+          {workout.instructions || 'Siga o vídeo para realizar o treino corretamente.'}
+        </Text>
+
+        {workout.equipment?.length > 0 && (
           <>
-            <Text style={styles.sectionTitle}>Equipamentos</Text>
-            <View style={styles.equipmentContainer}>
-              {workout.equipment.map((item, index) => (
-                <View key={index} style={styles.equipmentTag}>
-                  <Text style={styles.equipmentText}>{item}</Text>
+            <Text style={[styles.infoTitle, { marginTop: 16 }]}>Equipamentos</Text>
+            <View style={styles.equipRow}>
+              {workout.equipment.map((item: string, i: number) => (
+                <View key={i} style={styles.equipTag}>
+                  <Text style={styles.equipTagText}>{item}</Text>
                 </View>
               ))}
             </View>
@@ -220,69 +288,83 @@ export const VideoPlayerScreen = ({ route, navigation }: any) => {
   );
 };
 
+// ─── Styles ───────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.black,
   },
-  videoContainer: {
-    width: width,
-    height: height * 0.5,
+  videoWrapper: {
+    width,
+    height: height * 0.52,
     backgroundColor: Colors.gray[900],
   },
   video: {
     width: '100%',
     height: '100%',
   },
+  bufferingOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.3)',
+  },
   controlsOverlay: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: 0,
-    bottom: 0,
+    ...StyleSheet.absoluteFillObject,
     justifyContent: 'space-between',
   },
   topBar: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingTop: 8,
+    paddingHorizontal: 12,
+    paddingBottom: 8,
   },
-  topButton: {
-    width: 44,
-    height: 44,
+  iconBtn: {
+    width: 40,
+    height: 40,
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  titleContainer: {
-    flex: 1,
-    marginHorizontal: 12,
   },
   workoutTitle: {
+    flex: 1,
     color: Colors.white,
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '600',
     textAlign: 'center',
+    marginHorizontal: 8,
   },
-  playOverlay: {
-    ...StyleSheet.absoluteFillObject,
+  centreControls: {
+    flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
+    gap: 28,
   },
-  playButtonLarge: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+  skipBtn: {
+    alignItems: 'center',
+    gap: 2,
+  },
+  skipLabel: {
+    color: Colors.white,
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  playBtn: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
     backgroundColor: Colors.white,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  progressBarContainer: {
+  bottomBar: {
     paddingHorizontal: 16,
-    paddingBottom: 8,
+    paddingBottom: 12,
+    gap: 10,
   },
-  progressBar: {
+  progressBarHit: {
+    paddingVertical: 8,
+  },
+  progressTrack: {
     height: 4,
     backgroundColor: 'rgba(255,255,255,0.3)',
     borderRadius: 2,
@@ -291,74 +373,61 @@ const styles = StyleSheet.create({
   progressFill: {
     height: '100%',
     backgroundColor: Colors.primary[500],
+    borderRadius: 2,
   },
-  timeLabels: {
+  timeRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginTop: 8,
+    marginTop: 6,
   },
   timeText: {
-    color: Colors.white,
+    color: 'rgba(255,255,255,0.75)',
     fontSize: 12,
     fontWeight: '500',
   },
-  bottomControls: {
+  completeBtn: {
     flexDirection: 'row',
-    justifyContent: 'center',
     alignItems: 'center',
-    gap: 32,
-    paddingHorizontal: 16,
-    paddingBottom: 16,
-  },
-  controlButton: {
-    width: 48,
-    height: 48,
     justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: Colors.primary[600],
+    paddingVertical: 10,
+    borderRadius: 10,
+    gap: 8,
   },
-  playButton: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: Colors.white,
-    justifyContent: 'center',
-    alignItems: 'center',
+  completeBtnText: {
+    color: Colors.white,
+    fontSize: 15,
+    fontWeight: '700',
   },
-  infoContainer: {
+  infoPanel: {
     flex: 1,
-    backgroundColor: Colors.gray[50],
+    backgroundColor: Colors.white,
     padding: 20,
   },
-  sectionTitle: {
-    fontSize: 18,
+  infoTitle: {
+    fontSize: 16,
     fontWeight: '700',
     color: Colors.gray[900],
-    marginBottom: 12,
-    marginTop: 8,
+    marginBottom: 8,
   },
-  instructions: {
-    fontSize: 15,
+  infoText: {
+    fontSize: 14,
     color: Colors.gray[600],
-    lineHeight: 22,
+    lineHeight: 21,
   },
-  noInstructions: {
-    fontSize: 15,
-    color: Colors.gray[500],
-    fontStyle: 'italic',
-  },
-  equipmentContainer: {
+  equipRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
   },
-  equipmentTag: {
-    backgroundColor: Colors.gray[200],
+  equipTag: {
+    backgroundColor: Colors.gray[100],
     paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingVertical: 6,
     borderRadius: 8,
   },
-  equipmentText: {
-    fontSize: 14,
+  equipTagText: {
+    fontSize: 13,
     color: Colors.gray[700],
   },
 });

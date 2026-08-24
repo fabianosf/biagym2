@@ -3,7 +3,7 @@
 ## 📁 Estrutura de Diretórios
 
 ```
-biagym/
+BiaGymApp/
 ├── biagym-backend/                    # Django REST API
 │   ├── config/
 │   │   ├── settings.py               # Configurações do Django
@@ -114,7 +114,7 @@ biagym/
 │   │       └── TabNavigator.tsx
 │   └── assets/                       # Imagens e fontes
 │
-└── biagym-admin/                      # React Web Admin (shadcn/ui)
+└── admin-web/                         # React Web Admin (Vite + React)
     ├── package.json
     ├── tsconfig.json
     ├── tailwind.config.js

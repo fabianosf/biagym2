@@ -19,7 +19,22 @@ class UserViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         user = self.request.user
         if user.role == User.Role.ADMIN:
-            return User.objects.all().order_by('-created_at')
+            qs = User.objects.all().order_by('-created_at')
+            role_filter = self.request.query_params.get('role')
+            if role_filter:
+                qs = qs.filter(role=role_filter)
+            search = self.request.query_params.get('search')
+            if search:
+                from django.db.models import Q
+                qs = qs.filter(
+                    Q(email__icontains=search) |
+                    Q(first_name__icontains=search) |
+                    Q(last_name__icontains=search)
+                )
+            status_filter = self.request.query_params.get('status')
+            if status_filter:
+                qs = qs.filter(status=status_filter)
+            return qs
         return User.objects.filter(id=user.id)
 
     def get_serializer_class(self):

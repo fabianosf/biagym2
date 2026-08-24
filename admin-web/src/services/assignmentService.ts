@@ -12,6 +12,20 @@ export const assignmentService = {
     return data
   },
 
+  async bulkAssign(payload: {
+    user_ids: string[]
+    program_ids?: string[]
+    workout_ids?: string[]
+    notes?: string
+  }) {
+    const { data } = await api.post('/api/assignments/bulk-assign/', payload)
+    return data as { message: string; assignments: Assignment[] }
+  },
+
+  async revoke(id: string) {
+    await api.delete(`/api/assignments/${id}/`)
+  },
+
   async delete(id: string) {
     await api.delete(`/api/assignments/${id}/`)
   },

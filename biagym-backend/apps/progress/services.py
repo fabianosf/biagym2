@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
 from django.utils import timezone
-from django.db.models import Count, Max
+from django.db.models import Count, Max, Sum
 from .models import WorkoutProgress, Favorite
 from apps.users.models import User
 
@@ -117,13 +117,13 @@ class ProgressService:
         
         # Total time
         total_seconds = WorkoutProgress.objects.filter(user=user).aggregate(
-            total=Max('duration_seconds')
+            total=Sum('duration_seconds')
         )['total'] or 0
         total_hours = total_seconds / 3600
         
         # Total calories
         total_calories = WorkoutProgress.objects.filter(user=user).aggregate(
-            total=Max('calories')
+            total=Sum('calories')
         )['total'] or 0
         
         return {

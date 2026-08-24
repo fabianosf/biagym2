@@ -1,5 +1,12 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, ViewStyle } from 'react-native';
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  ActivityIndicator,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -8,246 +15,380 @@ import { Colors } from '@/constants';
 import type { WorkoutHistory } from '@/types';
 import { Ionicons } from '@expo/vector-icons';
 
+// ─── Filter options ───────────────────────────────────────────────────────────
+const FILTERS: { label: string; days: number }[] = [
+  { label: '7 dias', days: 7 },
+  { label: '30 dias', days: 30 },
+  { label: '90 dias', days: 90 },
+];
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+function formatDateHeader(dateString: string): string {
+  const date = new Date(dateString + 'T12:00:00');
+  const today = new Date();
+  const yesterday = new Date(today);
+  yesterday.setDate(today.getDate() - 1);
+
+  if (date.toDateString() === today.toDateString()) return 'Hoje';
+  if (date.toDateString() === yesterday.toDateString()) return 'Ontem';
+  return format(date, "EEEE, d 'de' MMMM", { locale: ptBR });
+}
+
+function formatDuration(seconds: number): string {
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  if (h > 0) return `${h}h ${m}m`;
+  if (m > 0) return `${m}min`;
+  return `${seconds}s`;
+}
+
+function totalDuration(workouts: any[]): number {
+  return workouts.reduce((s, w) => s + w.duration_seconds, 0);
+}
+
+function totalCalories(workouts: any[]): number {
+  return workouts.reduce((s, w) => s + (w.calories || 0), 0);
+}
+
+// ─── Screen ───────────────────────────────────────────────────────────────────
 export const HistoryScreen = () => {
   const insets = useSafeAreaInsets();
   const [history, setHistory] = useState<WorkoutHistory>({});
+  const [activeDays, setActiveDays] = useState(30);
   const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
-  useEffect(() => {
-    loadHistory();
-  }, []);
-
-  const loadHistory = async () => {
+  const loadHistory = useCallback(async (days: number, refresh = false) => {
+    if (refresh) setIsRefreshing(true);
+    else setIsLoading(true);
     try {
-      const data = await progressService.getHistory(30);
+      const data = await progressService.getHistory(days);
       setHistory(data);
-    } catch (error) {
-      console.error('Error loading history:', error);
+    } catch (err) {
+      console.error('Error loading history:', err);
     } finally {
       setIsLoading(false);
+      setIsRefreshing(false);
     }
+  }, []);
+
+  useEffect(() => {
+    loadHistory(activeDays);
+  }, [activeDays, loadHistory]);
+
+  const handleFilterChange = (days: number) => {
+    if (days === activeDays) return;
+    setActiveDays(days);
   };
 
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    const today = new Date();
-    const yesterday = new Date(today);
-    yesterday.setDate(yesterday.getDate() - 1);
-
-    if (date.toDateString() === today.toDateString()) {
-      return 'Hoje';
-    } else if (date.toDateString() === yesterday.toDateString()) {
-      return 'Ontem';
-    } else {
-      return format(date, "dd 'de' MMMM", { locale: ptBR });
-    }
-  };
-
-  const formatDuration = (seconds: number) => {
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    
-    if (hours > 0) {
-      return `${hours}h ${minutes}m`;
-    }
-    return `${minutes}min`;
-  };
-
-  const getTotalDuration = (workouts: any[]) => {
-    return workouts.reduce((sum, w) => sum + w.duration_seconds, 0);
-  };
-
-  const getTotalCalories = (workouts: any[]) => {
-    return workouts.reduce((sum, w) => sum + (w.calories || 0), 0);
-  };
-
-  if (isLoading) {
-    return (
-      <View style={[styles.container, { paddingTop: insets.top }]}>
-        <Text>Carregando histórico...</Text>
-      </View>
-    );
-  }
-
-  const sortedDates = Object.keys(history).sort((a, b) => new Date(b).getTime() - new Date(a).getTime());
+  // Aggregate summary
+  const sortedDates = Object.keys(history).sort(
+    (a, b) => new Date(b).getTime() - new Date(a).getTime(),
+  );
+  const totalWorkoutsCount = sortedDates.reduce(
+    (s, d) => s + history[d].length, 0,
+  );
+  const totalTimeSeconds = sortedDates.reduce(
+    (s, d) => s + totalDuration(history[d]), 0,
+  );
+  const totalCals = sortedDates.reduce(
+    (s, d) => s + totalCalories(history[d]), 0,
+  );
 
   return (
-    <ScrollView style={[styles.container, { paddingTop: insets.top }]} showsVerticalScrollIndicator={false}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
+      {/* ── Header ── */}
       <View style={styles.header}>
-        <Text style={styles.title}>Histórico de Treinos</Text>
-        <Text style={styles.subtitle}>Últimos 30 dias</Text>
+        <Text style={styles.title}>Histórico</Text>
+
+        {/* Period filter pills */}
+        <View style={styles.filterRow}>
+          {FILTERS.map(f => (
+            <TouchableOpacity
+              key={f.days}
+              style={[styles.filterPill, activeDays === f.days && styles.filterPillActive]}
+              onPress={() => handleFilterChange(f.days)}
+            >
+              <Text
+                style={[styles.filterText, activeDays === f.days && styles.filterTextActive]}
+              >
+                {f.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
       </View>
 
-      {sortedDates.length === 0 ? (
-        <View style={styles.emptyState}>
-          <Ionicons name="calendar-outline" size={80} color={Colors.gray[300]} />
+      {isLoading ? (
+        <View style={styles.centered}>
+          <ActivityIndicator size="large" color={Colors.primary[500]} />
+          <Text style={styles.loadingText}>Carregando histórico...</Text>
+        </View>
+      ) : sortedDates.length === 0 ? (
+        /* ── Empty state ── */
+        <View style={styles.centered}>
+          <Ionicons name="calendar-outline" size={72} color={Colors.gray[300]} />
           <Text style={styles.emptyTitle}>Nenhum treino registrado</Text>
           <Text style={styles.emptyText}>
-            Comece a treinar para ver seu histórico aqui.
+            Nenhum treino nos últimos {activeDays} dias.{'\n'}
+            Complete um treino para ver aqui!
           </Text>
         </View>
       ) : (
-        <View style={styles.historyList}>
-          {sortedDates.map((date) => {
-            const workouts = history[date];
-            const totalDuration = getTotalDuration(workouts);
-            const totalCalories = getTotalCalories(workouts);
+        <ScrollView showsVerticalScrollIndicator={false}>
+          {/* ── Summary banner ── */}
+          <View style={styles.summaryBanner}>
+            <View style={styles.summaryItem}>
+              <Text style={styles.summaryValue}>{totalWorkoutsCount}</Text>
+              <Text style={styles.summaryLabel}>Treinos</Text>
+            </View>
+            <View style={styles.summarySep} />
+            <View style={styles.summaryItem}>
+              <Text style={styles.summaryValue}>{formatDuration(totalTimeSeconds)}</Text>
+              <Text style={styles.summaryLabel}>Tempo</Text>
+            </View>
+            <View style={styles.summarySep} />
+            <View style={styles.summaryItem}>
+              <Text style={styles.summaryValue}>{totalCals}</Text>
+              <Text style={styles.summaryLabel}>Calorias</Text>
+            </View>
+          </View>
 
-            return (
-              <View key={date} style={styles.dayCard}>
-                <View style={styles.dayHeader}>
-                  <Text style={styles.dayDate}>{formatDate(date)}</Text>
-                  <View style={styles.dayStats}>
-                    <View style={styles.statBadge}>
-                      <Ionicons name="time-outline" size={14} color={Colors.white} />
-                      <Text style={styles.statBadgeText}>{formatDuration(totalDuration)}</Text>
-                    </View>
-                    <View style={[styles.statBadge, styles.statBadgeSecondary]}>
-                      <Ionicons name="flame-outline" size={14} color={Colors.white} />
-                      <Text style={styles.statBadgeText}>{totalCalories}</Text>
+          {/* ── Day cards ── */}
+          <View style={styles.list}>
+            {sortedDates.map(date => {
+              const workouts = history[date];
+              const dur = totalDuration(workouts);
+              const cals = totalCalories(workouts);
+
+              return (
+                <View key={date} style={styles.dayCard}>
+                  {/* Day header */}
+                  <View style={styles.dayHeader}>
+                    <Text style={styles.dayDate}>{formatDateHeader(date)}</Text>
+                    <View style={styles.dayBadges}>
+                      <View style={styles.badge}>
+                        <Ionicons name="time-outline" size={13} color={Colors.white} />
+                        <Text style={styles.badgeText}>{formatDuration(dur)}</Text>
+                      </View>
+                      {cals > 0 && (
+                        <View style={[styles.badge, styles.badgeOrange]}>
+                          <Ionicons name="flame-outline" size={13} color={Colors.white} />
+                          <Text style={styles.badgeText}>{cals} kcal</Text>
+                        </View>
+                      )}
                     </View>
                   </View>
-                </View>
 
-                <View style={styles.workoutList}>
-                  {workouts.map((workout) => (
-                    <View key={workout.id} style={styles.workoutItem}>
-                      <View style={styles.workoutIcon}>
-                        <Ionicons name="fitness" size={20} color={Colors.primary[600]} />
-                      </View>
-                      <View style={styles.workoutInfo}>
-                        <Text style={styles.workoutTitle}>{workout.workout_title}</Text>
-                        <Text style={styles.workoutTime}>
-                          {format(new Date(workout.completed_at), 'HH:mm', { locale: ptBR })}
-                        </Text>
-                      </View>
-                      <View style={styles.workoutStats}>
-                        <Text style={styles.workoutDuration}>
-                          {formatDuration(workout.duration_seconds)}
-                        </Text>
-                        {workout.calories > 0 && (
-                          <Text style={styles.workoutCalories}>
-                            {workout.calories} kcal
+                  {/* Workout items */}
+                  <View style={styles.workoutList}>
+                    {workouts.map((w, idx) => (
+                      <View
+                        key={w.id}
+                        style={[
+                          styles.workoutRow,
+                          idx < workouts.length - 1 && styles.workoutRowBorder,
+                        ]}
+                      >
+                        <View style={styles.workoutIcon}>
+                          <Ionicons name="fitness" size={18} color={Colors.primary[600]} />
+                        </View>
+                        <View style={styles.workoutInfo}>
+                          <Text style={styles.workoutTitle} numberOfLines={1}>
+                            {w.workout_title}
                           </Text>
-                        )}
+                          <Text style={styles.workoutTime}>
+                            {format(new Date(w.completed_at), 'HH:mm', { locale: ptBR })}
+                          </Text>
+                        </View>
+                        <View style={styles.workoutRight}>
+                          <Text style={styles.workoutDur}>
+                            {formatDuration(w.duration_seconds)}
+                          </Text>
+                          {w.calories > 0 && (
+                            <Text style={styles.workoutCals}>{w.calories} kcal</Text>
+                          )}
+                        </View>
                       </View>
-                    </View>
-                  ))}
+                    ))}
+                  </View>
                 </View>
-              </View>
-            );
-          })}
-        </View>
+              );
+            })}
+
+            {/* Bottom padding */}
+            <View style={{ height: 24 }} />
+          </View>
+        </ScrollView>
       )}
-    </ScrollView>
+    </View>
   );
 };
 
+// ─── Styles ───────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.gray[50],
   },
   header: {
-    paddingHorizontal: 20,
-    paddingBottom: 20,
-    paddingTop: 8,
     backgroundColor: Colors.white,
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    paddingBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.gray[100],
   },
   title: {
-    fontSize: 28,
+    fontSize: 26,
     fontWeight: '700',
     color: Colors.gray[900],
+    marginBottom: 12,
   },
-  subtitle: {
-    fontSize: 14,
-    color: Colors.gray[500],
-    marginTop: 4,
+  filterRow: {
+    flexDirection: 'row',
+    gap: 8,
   },
-  emptyState: {
+  filterPill: {
+    paddingHorizontal: 16,
+    paddingVertical: 7,
+    borderRadius: 20,
+    backgroundColor: Colors.gray[100],
+  },
+  filterPillActive: {
+    backgroundColor: Colors.primary[600],
+  },
+  filterText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: Colors.gray[600],
+  },
+  filterTextActive: {
+    color: Colors.white,
+  },
+  centered: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 40,
-    marginTop: 60,
+    gap: 12,
+    padding: 32,
+  },
+  loadingText: {
+    fontSize: 14,
+    color: Colors.gray[500],
   },
   emptyTitle: {
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: '700',
     color: Colors.gray[700],
-    marginTop: 20,
-    marginBottom: 8,
+    textAlign: 'center',
   },
   emptyText: {
-    fontSize: 16,
+    fontSize: 14,
     color: Colors.gray[500],
     textAlign: 'center',
-    lineHeight: 24,
+    lineHeight: 22,
   },
-  historyList: {
+  summaryBanner: {
+    flexDirection: 'row',
+    backgroundColor: Colors.primary[600],
+    marginHorizontal: 20,
+    marginTop: 20,
+    borderRadius: 14,
+    paddingVertical: 16,
+    paddingHorizontal: 8,
+    alignItems: 'center',
+    justifyContent: 'space-around',
+  },
+  summaryItem: {
+    alignItems: 'center',
+    flex: 1,
+  },
+  summaryValue: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: Colors.white,
+  },
+  summaryLabel: {
+    fontSize: 11,
+    color: 'rgba(255,255,255,0.75)',
+    marginTop: 2,
+  },
+  summarySep: {
+    width: 1,
+    height: 40,
+    backgroundColor: 'rgba(255,255,255,0.25)',
+  },
+  list: {
     padding: 20,
-    gap: 16,
+    paddingTop: 12,
+    gap: 12,
   },
   dayCard: {
     backgroundColor: Colors.white,
-    borderRadius: 16,
+    borderRadius: 14,
     overflow: 'hidden',
+    elevation: 2,
     shadowColor: Colors.gray[900],
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.07,
+    shadowRadius: 6,
   },
   dayHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     backgroundColor: Colors.gray[50],
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.gray[100],
   },
   dayDate: {
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: '700',
     color: Colors.gray[900],
+    textTransform: 'capitalize',
   },
-  dayStats: {
+  dayBadges: {
     flexDirection: 'row',
-    gap: 8,
+    gap: 6,
   },
-  statBadge: {
+  badge: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: Colors.primary[600],
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
-    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+    gap: 3,
   },
-  statBadgeSecondary: {
+  badgeOrange: {
     backgroundColor: Colors.orange[500],
   },
-  statBadgeText: {
+  badgeText: {
     color: Colors.white,
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '600',
   },
   workoutList: {
-    padding: 12,
+    paddingVertical: 4,
   },
-  workoutItem: {
+  workoutRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 12,
-    borderRadius: 12,
-    backgroundColor: Colors.gray[50],
-    marginBottom: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  workoutRowBorder: {
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.gray[100],
   },
   workoutIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: Colors.white,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: Colors.primary[50],
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
@@ -256,25 +397,25 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   workoutTitle: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: Colors.gray[900],
-    marginBottom: 2,
-  },
-  workoutTime: {
-    fontSize: 12,
-    color: Colors.gray[500],
-  },
-  workoutStats: {
-    alignItems: 'flex-end',
-  },
-  workoutDuration: {
     fontSize: 14,
     fontWeight: '600',
     color: Colors.gray[900],
   },
-  workoutCalories: {
+  workoutTime: {
     fontSize: 12,
+    color: Colors.gray[500],
+    marginTop: 1,
+  },
+  workoutRight: {
+    alignItems: 'flex-end',
+  },
+  workoutDur: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: Colors.gray[800],
+  },
+  workoutCals: {
+    fontSize: 11,
     color: Colors.gray[500],
     marginTop: 2,
   },

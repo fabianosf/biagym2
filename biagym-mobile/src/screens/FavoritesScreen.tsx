@@ -1,9 +1,17 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, FlatList } from 'react-native';
+import React, { useState, useCallback } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  FlatList,
+  ActivityIndicator,
+  RefreshControl,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import { workoutService } from '@/services/workoutService';
 import { WorkoutCard } from '@/components/WorkoutCard';
-import { Colors } from '@/constants';
+import { Colors, Screens } from '@/constants';
 import type { Workout } from '@/types';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -11,37 +19,54 @@ export const FavoritesScreen = ({ navigation }: any) => {
   const insets = useSafeAreaInsets();
   const [favorites, setFavorites] = useState<Workout[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
-  useEffect(() => {
-    loadFavorites();
-  }, []);
-
-  const loadFavorites = async () => {
+  const loadFavorites = useCallback(async (refresh = false) => {
+    if (refresh) setIsRefreshing(true);
+    else setIsLoading(true);
     try {
       const data = await workoutService.getFavorites();
-      setFavorites(data);
-    } catch (error) {
-      console.error('Error loading favorites:', error);
+      setFavorites(data.map(w => ({ ...w, is_favorite: true })));
+    } catch (err) {
+      console.error('Error loading favorites:', err);
     } finally {
       setIsLoading(false);
+      setIsRefreshing(false);
+    }
+  }, []);
+
+  // Reload whenever the tab gains focus (user might have unfavorited elsewhere)
+  useFocusEffect(
+    useCallback(() => { loadFavorites(); }, [loadFavorites]),
+  );
+
+  const handleFavoriteToggle = async (workout: Workout) => {
+    // Optimistic remove
+    setFavorites(prev => prev.filter(w => w.id !== workout.id));
+    try {
+      await workoutService.toggleFavorite(workout.id);
+    } catch {
+      // Restore on failure
+      setFavorites(prev => [{ ...workout, is_favorite: true }, ...prev]);
     }
   };
 
   if (isLoading) {
     return (
-      <View style={[styles.container, { paddingTop: insets.top }]}>
-        <Text>Carregando favoritos...</Text>
+      <View style={[styles.centered, { paddingTop: insets.top }]}>
+        <ActivityIndicator size="large" color={Colors.primary[500]} />
+        <Text style={styles.loadingText}>Carregando favoritos...</Text>
       </View>
     );
   }
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
+      {/* Header */}
       <View style={styles.header}>
         <Text style={styles.title}>Favoritos</Text>
         <Text style={styles.subtitle}>
-          {favorites.length} {favorites.length === 1 ? 'treino' : 'treinos'} favoritado
-          {favorites.length !== 1 ? 's' : ''}
+          {favorites.length} {favorites.length === 1 ? 'treino favoritado' : 'treinos favoritados'}
         </Text>
       </View>
 
@@ -50,7 +75,7 @@ export const FavoritesScreen = ({ navigation }: any) => {
           <Ionicons name="heart-outline" size={80} color={Colors.gray[300]} />
           <Text style={styles.emptyTitle}>Nenhum favorito ainda</Text>
           <Text style={styles.emptyText}>
-            Toque no ícone de coração em qualquer treino para adicioná-lo aqui.
+            Toque no coração de qualquer treino para salvá-lo aqui.
           </Text>
         </View>
       ) : (
@@ -60,11 +85,20 @@ export const FavoritesScreen = ({ navigation }: any) => {
           renderItem={({ item }) => (
             <WorkoutCard
               workout={item}
-              onPress={() => navigation.navigate('workout-detail', { id: item.id })}
+              onPress={() => navigation.navigate(Screens.WORKOUT_DETAIL, { id: item.id })}
+              onFavoriteToggle={() => handleFavoriteToggle(item)}
             />
           )}
           contentContainerStyle={styles.list}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={isRefreshing}
+              onRefresh={() => loadFavorites(true)}
+              tintColor={Colors.primary[500]}
+              colors={[Colors.primary[500]]}
+            />
+          }
         />
       )}
     </View>
@@ -76,11 +110,24 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: Colors.gray[50],
   },
+  centered: {
+    flex: 1,
+    backgroundColor: Colors.gray[50],
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 12,
+  },
+  loadingText: {
+    fontSize: 14,
+    color: Colors.gray[500],
+  },
   header: {
     paddingHorizontal: 20,
-    paddingBottom: 20,
+    paddingBottom: 16,
     paddingTop: 8,
     backgroundColor: Colors.white,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.gray[100],
   },
   title: {
     fontSize: 28,
@@ -88,7 +135,7 @@ const styles = StyleSheet.create({
     color: Colors.gray[900],
   },
   subtitle: {
-    fontSize: 14,
+    fontSize: 13,
     color: Colors.gray[500],
     marginTop: 4,
   },
@@ -97,22 +144,23 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 40,
-    marginTop: 60,
   },
   emptyTitle: {
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: '700',
     color: Colors.gray[700],
     marginTop: 20,
     marginBottom: 8,
+    textAlign: 'center',
   },
   emptyText: {
-    fontSize: 16,
+    fontSize: 14,
     color: Colors.gray[500],
     textAlign: 'center',
-    lineHeight: 24,
+    lineHeight: 22,
   },
   list: {
     padding: 20,
+    paddingBottom: 40,
   },
 });

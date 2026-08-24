@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import { ArrowLeft, UserCheck, UserX, Dumbbell, ListChecks } from 'lucide-react'
+import { ArrowLeft, UserCheck, UserX, Dumbbell, ListChecks, Trash2 } from 'lucide-react'
 import { MainLayout } from '../layouts/MainLayout'
 import { Card, CardHeader, CardTitle } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
 import { StatusBadge } from '../components/ui/Badge'
 import { Table, TableHead, TableBody, Th, Td } from '../components/ui/Table'
 import { studentService } from '../services/studentService'
+import { assignmentService } from '../services/assignmentService'
 import type { Student, StudentProgress, Assignment } from '../types'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
@@ -18,6 +19,7 @@ export default function StudentDetail() {
   const [progress, setProgress] = useState<StudentProgress | null>(null)
   const [assignments, setAssignments] = useState<Assignment[]>([])
   const [loading, setLoading] = useState(true)
+  const [revokingId, setRevokingId] = useState<string | null>(null)
 
   useEffect(() => {
     if (!id) return
@@ -36,6 +38,16 @@ export default function StudentDetail() {
     if (!id) return
     const updated = await studentService.updateStatus(id, newStatus)
     setStudent(updated)
+  }
+
+  const handleRevoke = async (assignmentId: string) => {
+    setRevokingId(assignmentId)
+    try {
+      await assignmentService.revoke(assignmentId)
+      setAssignments((prev) => prev.filter((a) => a.id !== assignmentId))
+    } finally {
+      setRevokingId(null)
+    }
   }
 
   if (loading) {
@@ -189,12 +201,13 @@ export default function StudentDetail() {
               <Th>Tipo</Th>
               <Th>Status</Th>
               <Th>Atribuído em</Th>
+              <Th>Ações</Th>
             </tr>
           </TableHead>
           <TableBody>
             {assignments.length === 0 && (
               <tr>
-                <td colSpan={4} className="text-center py-10 text-gray-400">
+                <td colSpan={5} className="text-center py-10 text-gray-400">
                   Nenhuma atribuição encontrada
                 </td>
               </tr>
@@ -217,6 +230,19 @@ export default function StudentDetail() {
                 <Td><StatusBadge status={a.status} /></Td>
                 <Td className="text-xs text-gray-500">
                   {format(new Date(a.created_at), "dd MMM yyyy", { locale: ptBR })}
+                </Td>
+                <Td>
+                  <button
+                    onClick={() => handleRevoke(a.id)}
+                    disabled={revokingId === a.id}
+                    className="p-1.5 hover:bg-red-50 rounded text-gray-400 hover:text-red-500 transition-colors disabled:opacity-40"
+                    title="Revogar atribuição"
+                  >
+                    {revokingId === a.id
+                      ? <div className="w-3.5 h-3.5 border-2 border-red-400 border-t-transparent rounded-full animate-spin" />
+                      : <Trash2 size={14} />
+                    }
+                  </button>
                 </Td>
               </tr>
             ))}

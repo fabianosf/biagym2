@@ -9,23 +9,29 @@ import { Input } from '../components/ui/Input'
 import { Label } from '../components/ui/Label'
 import { Select } from '../components/ui/Select'
 import { Textarea } from '../components/ui/Textarea'
+import { FileUpload } from '../components/ui/FileUpload'
 import { workoutService } from '../services/workoutService'
 import { programService } from '../services/programService'
+import { useToast } from '../lib/toast'
 import type { WorkoutFormData, Program } from '../types'
 
 export default function WorkoutForm() {
   const { id } = useParams<{ id?: string }>()
   const isEdit = !!id
   const navigate = useNavigate()
+  const toast = useToast()
   const [success, setSuccess] = useState(false)
   const [programs, setPrograms] = useState<Program[]>([])
   const [equipment, setEquipment] = useState<string[]>([])
   const [newEquipment, setNewEquipment] = useState('')
+  const [videoUrl, setVideoUrl] = useState('')
+  const [thumbnailUrl, setThumbnailUrl] = useState('')
 
   const {
     register,
     handleSubmit,
     reset,
+    setValue,
     formState: { isSubmitting, errors },
   } = useForm<WorkoutFormData>({
     defaultValues: {
@@ -59,6 +65,8 @@ export default function WorkoutForm() {
         order: w.order,
       })
       setEquipment(w.equipment ?? [])
+      setVideoUrl(w.video_url ?? '')
+      setThumbnailUrl(w.thumbnail_url ?? '')
     })
   }, [id, reset])
 
@@ -75,14 +83,19 @@ export default function WorkoutForm() {
   }
 
   const onSubmit = async (values: WorkoutFormData) => {
-    const payload = { ...values, equipment }
-    if (isEdit && id) {
-      await workoutService.update(id, payload)
-    } else {
-      await workoutService.create(payload)
+    const payload = { ...values, equipment, video_url: videoUrl, thumbnail_url: thumbnailUrl }
+    try {
+      if (isEdit && id) {
+        await workoutService.update(id, payload)
+      } else {
+        await workoutService.create(payload)
+      }
+      toast.success(`Treino ${isEdit ? 'atualizado' : 'criado'} com sucesso!`)
+      setSuccess(true)
+      setTimeout(() => navigate('/workouts'), 1500)
+    } catch (err: any) {
+      toast.error(err?.readableMessage ?? 'Erro ao salvar treino.')
     }
-    setSuccess(true)
-    setTimeout(() => navigate('/workouts'), 1500)
   }
 
   return (
@@ -150,26 +163,26 @@ export default function WorkoutForm() {
               />
             </div>
 
-            <div>
-              <Label htmlFor="video_url">URL do Vídeo *</Label>
-              <Input
-                id="video_url"
-                type="url"
-                placeholder="https://youtube.com/..."
-                {...register('video_url', { required: 'URL do vídeo é obrigatória' })}
-                error={errors.video_url?.message}
-              />
-            </div>
+            <FileUpload
+              kind="video"
+              folder="workouts"
+              value={videoUrl}
+              onChange={(url) => { setVideoUrl(url); setValue('video_url', url) }}
+              label="Vídeo do Treino *"
+              hint="MP4, WebM ou MOV — até 500 MB"
+            />
+            {!videoUrl && errors.video_url && (
+              <p className="text-xs text-red-500 mt-1">{errors.video_url.message}</p>
+            )}
 
-            <div>
-              <Label htmlFor="thumbnail_url">URL da Thumbnail</Label>
-              <Input
-                id="thumbnail_url"
-                type="url"
-                placeholder="https://..."
-                {...register('thumbnail_url')}
-              />
-            </div>
+            <FileUpload
+              kind="image"
+              folder="thumbnails"
+              value={thumbnailUrl}
+              onChange={(url) => { setThumbnailUrl(url); setValue('thumbnail_url', url) }}
+              label="Thumbnail (imagem de capa)"
+              hint="JPG, PNG ou WebP — até 10 MB"
+            />
 
             <div className="grid grid-cols-2 gap-4">
               <div>

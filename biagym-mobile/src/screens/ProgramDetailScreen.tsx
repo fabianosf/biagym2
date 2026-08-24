@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { programService, workoutService } from '@/services/programService';
+import { programService } from '@/services/programService';
 import { WorkoutCard } from '@/components/WorkoutCard';
 import { Button } from '@/components/Button';
 import { Colors, WorkoutLevels } from '@/constants';

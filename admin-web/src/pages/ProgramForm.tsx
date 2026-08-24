@@ -9,19 +9,24 @@ import { Input } from '../components/ui/Input'
 import { Label } from '../components/ui/Label'
 import { Select } from '../components/ui/Select'
 import { Textarea } from '../components/ui/Textarea'
+import { FileUpload } from '../components/ui/FileUpload'
 import { programService } from '../services/programService'
+import { useToast } from '../lib/toast'
 import type { ProgramFormData } from '../types'
 
 export default function ProgramForm() {
   const { id } = useParams<{ id?: string }>()
   const isEdit = !!id
   const navigate = useNavigate()
+  const toast = useToast()
   const [success, setSuccess] = useState(false)
+  const [coverUrl, setCoverUrl] = useState('')
 
   const {
     register,
     handleSubmit,
     reset,
+    setValue,
     formState: { isSubmitting, errors },
   } = useForm<ProgramFormData>({
     defaultValues: { is_active: true, order: 0, duration_weeks: 4, level: 'todos' },
@@ -39,17 +44,24 @@ export default function ProgramForm() {
         is_active: p.is_active,
         order: p.order,
       })
+      setCoverUrl(p.cover_image ?? '')
     })
   }, [id, reset])
 
   const onSubmit = async (values: ProgramFormData) => {
-    if (isEdit && id) {
-      await programService.update(id, values)
-    } else {
-      await programService.create(values)
+    const payload = { ...values, cover_image: coverUrl }
+    try {
+      if (isEdit && id) {
+        await programService.update(id, payload)
+      } else {
+        await programService.create(payload)
+      }
+      toast.success(`Programa ${isEdit ? 'atualizado' : 'criado'} com sucesso!`)
+      setSuccess(true)
+      setTimeout(() => navigate('/programs'), 1500)
+    } catch (err: any) {
+      toast.error(err?.readableMessage ?? 'Erro ao salvar programa.')
     }
-    setSuccess(true)
-    setTimeout(() => navigate('/programs'), 1500)
   }
 
   return (
@@ -97,15 +109,14 @@ export default function ProgramForm() {
               />
             </div>
 
-            <div>
-              <Label htmlFor="cover_image">URL da Imagem de Capa</Label>
-              <Input
-                id="cover_image"
-                type="url"
-                placeholder="https://..."
-                {...register('cover_image')}
-              />
-            </div>
+            <FileUpload
+              kind="image"
+              folder="programs"
+              value={coverUrl}
+              onChange={(url) => { setCoverUrl(url); setValue('cover_image', url) }}
+              label="Imagem de Capa"
+              hint="JPG, PNG ou WebP — até 10 MB"
+            />
 
             <div className="grid grid-cols-2 gap-4">
               <div>

@@ -13,8 +13,19 @@ export const WorkoutCompleteScreen = ({ route, navigation }: any) => {
   const insets = useSafeAreaInsets();
   const { workout, durationSeconds, calories } = route.params;
   const user = useAuthStore(state => state.user);
+  const refreshUser = useAuthStore(state => state.refreshUser);
   const [isFavorited, setIsFavorited] = useState(workout.is_favorite || false);
   const [streak, setStreak] = useState(user?.current_streak || 0);
+
+  useEffect(() => {
+    refreshUser().catch(() => null);
+  }, []);
+
+  useEffect(() => {
+    if (user?.current_streak !== undefined) {
+      setStreak(user.current_streak);
+    }
+  }, [user?.current_streak]);
 
   const handleToggleFavorite = async () => {
     try {
@@ -36,11 +47,11 @@ export const WorkoutCompleteScreen = ({ route, navigation }: any) => {
   };
 
   const handleBackToHome = () => {
-    navigation.navigate(Screens.HOME);
+    navigation.navigate('tabs', { screen: Screens.HOME });
   };
 
   const handleGoToWorkouts = () => {
-    navigation.navigate(Screens.WORKOUTS);
+    navigation.navigate('tabs', { screen: Screens.WORKOUTS });
   };
 
   const formatTime = (seconds: number) => {

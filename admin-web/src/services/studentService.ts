@@ -3,7 +3,9 @@ import type { Student, StudentProgress, PaginatedResponse } from '../types'
 
 export const studentService = {
   async list(params?: { search?: string; status?: string; page?: number }) {
-    const { data } = await api.get<PaginatedResponse<Student>>('/api/users/', { params })
+    const { data } = await api.get<PaginatedResponse<Student>>('/api/users/', {
+      params: { role: 'student', ...params },
+    })
     return data
   },
 

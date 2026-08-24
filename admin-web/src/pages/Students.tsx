@@ -35,8 +35,12 @@ export default function Students() {
   useEffect(() => { load() }, [load])
 
   const handleStatus = async (id: string, newStatus: 'active' | 'blocked') => {
-    await studentService.updateStatus(id, newStatus)
-    load()
+    try {
+      await studentService.updateStatus(id, newStatus)
+      load()
+    } catch (err: any) {
+      console.error('Error updating status:', err)
+    }
   }
 
   const perPage = 20

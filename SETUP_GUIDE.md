@@ -40,8 +40,8 @@ createdb biagym
 python manage.py makemigrations
 python manage.py migrate
 
-# Crie superusuário (admin)
-python manage.py createsuperuser
+# Crie os usuários padrão (Admin e Aluno Teste)
+python manage.py seed_users
 
 # Rode o servidor
 python manage.py runserver
@@ -112,7 +112,7 @@ npx expo start
 
 ```bash
 # Navegue para a pasta admin
-cd biagym-admin
+cd admin-web
 
 # Instale dependências
 npm install
@@ -132,10 +132,9 @@ npm run dev
 
 ### 1. Configurar Admin
 ```bash
-# Acesse o Django Admin
-http://localhost:8000/admin
-
-# Login com o superusuário criado
+# O script `seed_users` já gera um admin padrão
+# Acesse o painel Admin Web em http://localhost:3000 (ou 3001)
+# Login com o admin gerado (fabiano.freitas@gmail.com / 260281xx)
 ```
 
 ### 2. Gerar Códigos de Acesso

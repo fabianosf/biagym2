@@ -40,8 +40,8 @@ cp .env.example .env
 python manage.py makemigrations
 python manage.py migrate
 
-# Criar superusuário admin
-python manage.py createsuperuser
+# Criar contas iniciais de admin e aluno teste
+python manage.py seed_users
 
 # Rodar servidor
 python manage.py runserver

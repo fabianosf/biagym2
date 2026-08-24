@@ -9,6 +9,7 @@ import {
   LogOut,
   ChevronLeft,
   ChevronRight,
+  UserPlus,
 } from 'lucide-react'
 import { useState } from 'react'
 import clsx from 'clsx'
@@ -17,6 +18,7 @@ import { useAuthStore } from '../store/authStore'
 const navItems = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, exact: true },
   { to: '/students', label: 'Alunos', icon: Users },
+  { to: '/assignments/bulk', label: 'Atribuições', icon: UserPlus },
   { to: '/programs', label: 'Programas', icon: ListChecks },
   { to: '/workouts', label: 'Treinos', icon: Dumbbell },
   { to: '/access-codes', label: 'Códigos', icon: Key },
