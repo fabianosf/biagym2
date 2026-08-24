@@ -1,5 +1,0 @@
-feat: finalize core mobile flows, admin features, and Supabase integration
-
-- **Mobile:** Implemented full video player screen with duration tracking and auto-complete, added `ProgressScreen` with SVG charts and streak tracking, `HistoryScreen` with period filters, and improved `FavoritesScreen` with optimistic updates. Fixed styling and navigation issues across screens.
-- **Admin Web:** Added Supabase JS client for direct video/thumbnail uploads via new `FileUpload` component used in `WorkoutForm` and `ProgramForm`. Created `BulkAssign` page for assigning content to multiple students. Added global toast notification system and enhanced data tables/dashboard metrics.
-- **Backend:** Fixed progress calculation bug in `services.py` (changed `Max` to `Sum` for durations and calories). Added query param filtering (`role`, `status`, `search`) to `UserViewSet` to support Admin Web pagination natively.

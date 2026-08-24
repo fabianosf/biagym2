@@ -1,0 +1,7 @@
+chore: update mobile config and ignore cloudflared
+
+- Remove static output from Expo config
+- Update tsconfig.json to suppress Node 10 deprecation warning
+- Ignore cloudflared.exe binary
+- Add dummy assets for expo compatibility
+- Update package-lock.json
