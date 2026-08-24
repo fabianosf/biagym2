@@ -1,0 +1,247 @@
+import { useEffect, useState } from 'react'
+import { useParams, useNavigate, Link } from 'react-router-dom'
+import { ArrowLeft, UserCheck, UserX, Dumbbell, ListChecks } from 'lucide-react'
+import { MainLayout } from '../layouts/MainLayout'
+import { Card, CardHeader, CardTitle } from '../components/ui/Card'
+import { Button } from '../components/ui/Button'
+import { StatusBadge } from '../components/ui/Badge'
+import { Table, TableHead, TableBody, Th, Td } from '../components/ui/Table'
+import { studentService } from '../services/studentService'
+import type { Student, StudentProgress, Assignment } from '../types'
+import { format } from 'date-fns'
+import { ptBR } from 'date-fns/locale'
+
+export default function StudentDetail() {
+  const { id } = useParams<{ id: string }>()
+  const navigate = useNavigate()
+  const [student, setStudent] = useState<Student | null>(null)
+  const [progress, setProgress] = useState<StudentProgress | null>(null)
+  const [assignments, setAssignments] = useState<Assignment[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    if (!id) return
+    Promise.all([
+      studentService.get(id),
+      studentService.getProgress(id).catch(() => null),
+      studentService.getAssignments(id).catch(() => []),
+    ]).then(([s, p, a]) => {
+      setStudent(s)
+      setProgress(p)
+      setAssignments(Array.isArray(a) ? a : a?.results ?? [])
+    }).finally(() => setLoading(false))
+  }, [id])
+
+  const handleStatus = async (newStatus: 'active' | 'blocked' | 'pending') => {
+    if (!id) return
+    const updated = await studentService.updateStatus(id, newStatus)
+    setStudent(updated)
+  }
+
+  if (loading) {
+    return (
+      <MainLayout title="Detalhes do Aluno">
+        <div className="flex items-center justify-center h-64">
+          <div className="animate-spin w-10 h-10 border-4 border-[#E91E8C] border-t-transparent rounded-full" />
+        </div>
+      </MainLayout>
+    )
+  }
+
+  if (!student) {
+    return (
+      <MainLayout title="Aluno não encontrado">
+        <p className="text-gray-500">Aluno não encontrado.</p>
+      </MainLayout>
+    )
+  }
+
+  return (
+    <MainLayout title="Detalhes do Aluno">
+      {/* Header */}
+      <div className="flex items-center gap-4 mb-6">
+        <button
+          onClick={() => navigate(-1)}
+          className="p-2 hover:bg-gray-100 rounded-lg transition-colors text-gray-500"
+        >
+          <ArrowLeft size={18} />
+        </button>
+        <div className="flex items-center gap-4 flex-1">
+          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#E91E8C] to-[#7C3AED] flex items-center justify-center">
+            <span className="text-white text-xl font-black">
+              {student.first_name?.[0]?.toUpperCase() ?? '?'}
+            </span>
+          </div>
+          <div>
+            <h2 className="text-xl font-bold text-gray-900">
+              {student.first_name} {student.last_name}
+            </h2>
+            <p className="text-sm text-gray-500">{student.email}</p>
+          </div>
+          <div className="ml-2">
+            <StatusBadge status={student.status} />
+          </div>
+        </div>
+        <div className="flex gap-2">
+          <Link to={`/students/${id}/assign`}>
+            <Button variant="secondary" size="sm">
+              <ListChecks size={14} /> Atribuir Conteúdo
+            </Button>
+          </Link>
+          {student.status !== 'active' && (
+            <Button size="sm" onClick={() => handleStatus('active')}>
+              <UserCheck size={14} /> Ativar
+            </Button>
+          )}
+          {student.status === 'active' && (
+            <Button variant="danger" size="sm" onClick={() => handleStatus('blocked')}>
+              <UserX size={14} /> Bloquear
+            </Button>
+          )}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Info */}
+        <Card>
+          <CardHeader><CardTitle>Informações Pessoais</CardTitle></CardHeader>
+          <dl className="space-y-3 text-sm">
+            <InfoRow label="E-mail" value={student.email} />
+            <InfoRow label="Telefone" value={student.phone ?? '—'} />
+            <InfoRow
+              label="Nascimento"
+              value={student.birth_date
+                ? format(new Date(student.birth_date), 'dd/MM/yyyy')
+                : '—'}
+            />
+            <InfoRow label="Objetivo" value={student.fitness_goal ?? '—'} />
+            <InfoRow label="Peso" value={student.weight ? `${student.weight} kg` : '—'} />
+            <InfoRow label="Altura" value={student.height ? `${student.height} cm` : '—'} />
+            <InfoRow
+              label="Cadastro"
+              value={format(new Date(student.created_at), "dd MMM yyyy", { locale: ptBR })}
+            />
+          </dl>
+        </Card>
+
+        {/* Progress */}
+        <Card>
+          <CardHeader><CardTitle>Progresso</CardTitle></CardHeader>
+          <div className="grid grid-cols-2 gap-3">
+            <ProgressStat
+              label="Streak Atual"
+              value={`${progress?.current_streak ?? student.current_streak} dias`}
+              icon="🔥"
+            />
+            <ProgressStat
+              label="Maior Streak"
+              value={`${progress?.longest_streak ?? student.longest_streak} dias`}
+              icon="🏆"
+            />
+            <ProgressStat
+              label="Treinos Concluídos"
+              value={progress?.total_workouts_completed ?? 0}
+              icon="✅"
+            />
+            <ProgressStat
+              label="Taxa de Conclusão"
+              value={`${progress?.completion_rate ?? 0}%`}
+              icon="📈"
+            />
+          </div>
+        </Card>
+
+        {/* Stats summary */}
+        <Card>
+          <CardHeader><CardTitle>Conteúdo Atribuído</CardTitle></CardHeader>
+          <div className="space-y-4">
+            <div className="flex items-center justify-between p-3 bg-purple-50 rounded-xl">
+              <div className="flex items-center gap-2">
+                <ListChecks size={16} className="text-purple-500" />
+                <span className="text-sm font-medium text-gray-700">Programas</span>
+              </div>
+              <span className="font-bold text-gray-900">
+                {assignments.filter((a) => a.program).length}
+              </span>
+            </div>
+            <div className="flex items-center justify-between p-3 bg-blue-50 rounded-xl">
+              <div className="flex items-center gap-2">
+                <Dumbbell size={16} className="text-blue-500" />
+                <span className="text-sm font-medium text-gray-700">Treinos Avulsos</span>
+              </div>
+              <span className="font-bold text-gray-900">
+                {assignments.filter((a) => a.workout && !a.program).length}
+              </span>
+            </div>
+          </div>
+        </Card>
+      </div>
+
+      {/* Assignments table */}
+      <Card className="mt-6" padding="none">
+        <div className="p-4 border-b border-gray-100">
+          <CardTitle>Atribuições</CardTitle>
+        </div>
+        <Table>
+          <TableHead>
+            <tr>
+              <Th>Conteúdo</Th>
+              <Th>Tipo</Th>
+              <Th>Status</Th>
+              <Th>Atribuído em</Th>
+            </tr>
+          </TableHead>
+          <TableBody>
+            {assignments.length === 0 && (
+              <tr>
+                <td colSpan={4} className="text-center py-10 text-gray-400">
+                  Nenhuma atribuição encontrada
+                </td>
+              </tr>
+            )}
+            {assignments.map((a) => (
+              <tr key={a.id} className="hover:bg-gray-50">
+                <Td>
+                  <p className="font-medium text-gray-900">
+                    {a.program_title ?? a.workout_title ?? '—'}
+                  </p>
+                  {a.notes && <p className="text-xs text-gray-500 mt-0.5">{a.notes}</p>}
+                </Td>
+                <Td>
+                  {a.program ? (
+                    <span className="text-xs text-purple-600 font-medium">Programa</span>
+                  ) : (
+                    <span className="text-xs text-blue-600 font-medium">Treino</span>
+                  )}
+                </Td>
+                <Td><StatusBadge status={a.status} /></Td>
+                <Td className="text-xs text-gray-500">
+                  {format(new Date(a.created_at), "dd MMM yyyy", { locale: ptBR })}
+                </Td>
+              </tr>
+            ))}
+          </TableBody>
+        </Table>
+      </Card>
+    </MainLayout>
+  )
+}
+
+function InfoRow({ label, value }: { label: string; value: string | number }) {
+  return (
+    <div className="flex justify-between">
+      <dt className="text-gray-500">{label}</dt>
+      <dd className="font-medium text-gray-900 text-right">{value}</dd>
+    </div>
+  )
+}
+
+function ProgressStat({ label, value, icon }: { label: string; value: string | number; icon: string }) {
+  return (
+    <div className="bg-gray-50 rounded-xl p-3 text-center">
+      <p className="text-2xl mb-1">{icon}</p>
+      <p className="text-lg font-black text-gray-900">{value}</p>
+      <p className="text-xs text-gray-500 leading-tight">{label}</p>
+    </div>
+  )
+}

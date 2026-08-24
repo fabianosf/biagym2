@@ -1,0 +1,36 @@
+import api from './api'
+import type { LoginCredentials, AuthUser } from '../types'
+
+export const authService = {
+  async login(credentials: LoginCredentials) {
+    const { data } = await api.post('/api/auth/login/', credentials)
+    const { access, refresh, user } = data
+
+    localStorage.setItem('access_token', access)
+    localStorage.setItem('refresh_token', refresh)
+
+    return { tokens: { access, refresh }, user: user as AuthUser }
+  },
+
+  async logout() {
+    const refresh = localStorage.getItem('refresh_token')
+    try {
+      if (refresh) {
+        await api.post('/api/auth/logout/', { refresh })
+      }
+    } finally {
+      localStorage.removeItem('access_token')
+      localStorage.removeItem('refresh_token')
+    }
+  },
+
+  async getProfile(): Promise<AuthUser> {
+    const { data } = await api.get('/api/auth/user/')
+    return data
+  },
+
+  async refreshToken(refresh: string) {
+    const { data } = await api.post('/api/auth/token/refresh/', { refresh })
+    return data.access as string
+  },
+}

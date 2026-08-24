@@ -1,0 +1,173 @@
+import { useEffect, useState } from 'react'
+import { useParams, useNavigate } from 'react-router-dom'
+import { ArrowLeft, CheckCircle } from 'lucide-react'
+import { useForm } from 'react-hook-form'
+import { MainLayout } from '../layouts/MainLayout'
+import { Card, CardHeader, CardTitle } from '../components/ui/Card'
+import { Button } from '../components/ui/Button'
+import { Input } from '../components/ui/Input'
+import { Label } from '../components/ui/Label'
+import { Select } from '../components/ui/Select'
+import { Textarea } from '../components/ui/Textarea'
+import { programService } from '../services/programService'
+import type { ProgramFormData } from '../types'
+
+export default function ProgramForm() {
+  const { id } = useParams<{ id?: string }>()
+  const isEdit = !!id
+  const navigate = useNavigate()
+  const [success, setSuccess] = useState(false)
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { isSubmitting, errors },
+  } = useForm<ProgramFormData>({
+    defaultValues: { is_active: true, order: 0, duration_weeks: 4, level: 'todos' },
+  })
+
+  useEffect(() => {
+    if (!id) return
+    programService.get(id).then((p) => {
+      reset({
+        title: p.title,
+        description: p.description,
+        cover_image: p.cover_image ?? '',
+        duration_weeks: p.duration_weeks,
+        level: p.level,
+        is_active: p.is_active,
+        order: p.order,
+      })
+    })
+  }, [id, reset])
+
+  const onSubmit = async (values: ProgramFormData) => {
+    if (isEdit && id) {
+      await programService.update(id, values)
+    } else {
+      await programService.create(values)
+    }
+    setSuccess(true)
+    setTimeout(() => navigate('/programs'), 1500)
+  }
+
+  return (
+    <MainLayout title={isEdit ? 'Editar Programa' : 'Novo Programa'}>
+      <div className="flex items-center gap-3 mb-6">
+        <button onClick={() => navigate(-1)} className="p-2 hover:bg-gray-100 rounded-lg text-gray-500 transition-colors">
+          <ArrowLeft size={18} />
+        </button>
+      </div>
+
+      {success && (
+        <div className="mb-4 flex items-center gap-2 p-4 bg-green-50 border border-green-200 rounded-xl text-green-700">
+          <CheckCircle size={18} />
+          <span className="font-medium">
+            Programa {isEdit ? 'atualizado' : 'criado'} com sucesso! Redirecionando...
+          </span>
+        </div>
+      )}
+
+      <div className="max-w-2xl">
+        <Card>
+          <CardHeader>
+            <CardTitle>{isEdit ? 'Editar Programa' : 'Criar Novo Programa'}</CardTitle>
+          </CardHeader>
+
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+            <div>
+              <Label htmlFor="title">Título *</Label>
+              <Input
+                id="title"
+                placeholder="Ex: Programa 30 Dias Iniciante"
+                {...register('title', { required: 'Título é obrigatório' })}
+                error={errors.title?.message}
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="description">Descrição *</Label>
+              <Textarea
+                id="description"
+                placeholder="Descreva o programa..."
+                rows={3}
+                {...register('description', { required: 'Descrição é obrigatória' })}
+                error={errors.description?.message}
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="cover_image">URL da Imagem de Capa</Label>
+              <Input
+                id="cover_image"
+                type="url"
+                placeholder="https://..."
+                {...register('cover_image')}
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="duration_weeks">Duração (semanas) *</Label>
+                <Input
+                  id="duration_weeks"
+                  type="number"
+                  min={1}
+                  {...register('duration_weeks', {
+                    required: 'Obrigatório',
+                    valueAsNumber: true,
+                    min: { value: 1, message: 'Mínimo 1 semana' },
+                  })}
+                  error={errors.duration_weeks?.message}
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="level">Nível *</Label>
+                <Select id="level" {...register('level')}>
+                  <option value="todos">Todos os Níveis</option>
+                  <option value="iniciante">Iniciante</option>
+                  <option value="intermediario">Intermediário</option>
+                  <option value="avancado">Avançado</option>
+                </Select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="order">Ordem de exibição</Label>
+                <Input
+                  id="order"
+                  type="number"
+                  min={0}
+                  {...register('order', { valueAsNumber: true })}
+                />
+              </div>
+
+              <div className="flex items-end gap-3 pb-1">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    {...register('is_active')}
+                    className="w-4 h-4 accent-[#E91E8C]"
+                  />
+                  <span className="text-sm font-medium text-gray-700">Programa ativo</span>
+                </label>
+              </div>
+            </div>
+
+            <div className="flex gap-3 pt-2">
+              <Button type="button" variant="secondary" onClick={() => navigate('/programs')} className="flex-1">
+                Cancelar
+              </Button>
+              <Button type="submit" isLoading={isSubmitting} className="flex-1">
+                {isEdit ? 'Salvar Alterações' : 'Criar Programa'}
+              </Button>
+            </div>
+          </form>
+        </Card>
+      </div>
+    </MainLayout>
+  )
+}
