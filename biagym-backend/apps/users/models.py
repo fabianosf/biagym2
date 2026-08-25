@@ -1,5 +1,6 @@
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
+from django.db.models import Q, CheckConstraint
 import uuid
 
 
@@ -41,44 +42,63 @@ class User(AbstractUser):
         BLOCKED = 'blocked', 'Blocked'
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    username = None  # Remove username, use email only
-    email = models.EmailField(unique=True)
+    username = None
+    email = models.EmailField(unique=True, db_index=True)
 
     role = models.CharField(
         max_length=10,
         choices=Role.choices,
         default=Role.STUDENT,
+        db_index=True,
     )
     status = models.CharField(
         max_length=10,
         choices=Status.choices,
         default=Status.PENDING,
+        db_index=True,
     )
 
     access_code = models.CharField(max_length=20, unique=True, blank=True, null=True)
-    avatar_url = models.URLField(blank=True, null=True)
+    avatar_url = models.URLField(blank=True, null=True, max_length=500)
     phone = models.CharField(max_length=20, blank=True, null=True)
     birth_date = models.DateField(blank=True, null=True)
 
-    # Student specific
-    weight = models.FloatField(blank=True, null=True)   # kg
-    height = models.FloatField(blank=True, null=True)   # cm
+    weight = models.DecimalField(max_digits=5, decimal_places=2, blank=True, null=True)
+    height = models.DecimalField(max_digits=5, decimal_places=2, blank=True, null=True)
     fitness_goal = models.CharField(max_length=50, blank=True, null=True)
 
-    # Streak
-    current_streak = models.IntegerField(default=0)
-    longest_streak = models.IntegerField(default=0)
+    current_streak = models.PositiveIntegerField(default=0)
+    longest_streak = models.PositiveIntegerField(default=0)
 
-    # Onboarding
     has_seen_onboarding = models.BooleanField(default=False)
 
-    created_at = models.DateTimeField(auto_now_add=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     USERNAME_FIELD = 'email'
-    REQUIRED_FIELDS = ['first_name']   # used by createsuperuser prompt
+    REQUIRED_FIELDS = ['first_name']
 
     objects = UserManager()
+
+    class Meta:
+        indexes = [
+            models.Index(fields=['role', 'status'], name='users_role_status_idx'),
+            models.Index(fields=['role', '-created_at'], name='users_role_created_idx'),
+        ]
+        constraints = [
+            CheckConstraint(
+                check=Q(current_streak__gte=0) & Q(longest_streak__gte=0),
+                name='users_streak_non_negative',
+            ),
+            CheckConstraint(
+                check=Q(weight__isnull=True) | Q(weight__gt=0),
+                name='users_weight_positive',
+            ),
+            CheckConstraint(
+                check=Q(height__isnull=True) | Q(height__gt=0),
+                name='users_height_positive',
+            ),
+        ]
 
     def __str__(self):
         return f"{self.get_full_name()} ({self.email})"
@@ -97,7 +117,7 @@ class User(AbstractUser):
 
 class AccessCode(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    code = models.CharField(max_length=20, unique=True)
+    code = models.CharField(max_length=20, unique=True, db_index=True)
     user = models.OneToOneField(
         User,
         on_delete=models.SET_NULL,
@@ -112,13 +132,21 @@ class AccessCode(models.Model):
         related_name='created_access_codes',
     )
 
-    is_used = models.BooleanField(default=False)
+    is_used = models.BooleanField(default=False, db_index=True)
     expires_at = models.DateTimeField(blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     used_at = models.DateTimeField(blank=True, null=True)
 
-    def __str__(self):
-        return self.code
-
     class Meta:
         ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['is_used', '-created_at'], name='accesscode_used_created_idx'),
+            models.Index(
+                fields=['is_used'],
+                name='accesscode_available_idx',
+                condition=Q(is_used=False),
+            ),
+        ]
+
+    def __str__(self):
+        return self.code

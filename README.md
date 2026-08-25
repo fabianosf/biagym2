@@ -116,3 +116,4 @@ Cada projeto tem um `.env.example` com todas as variáveis necessárias document
 - `biagym-backend/.env.example`
 - `biagym-mobile/.env.example`
 - `admin-web/.env.example`
+- supagase - 304050xx@F#&*|!23%G
