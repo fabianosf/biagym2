@@ -169,10 +169,10 @@ class LoginSerializer(serializers.Serializer):
 
     def validate(self, attrs):
         email = attrs.get('email')
-        access_code = attrs.get('access_code')
+        access_code = (attrs.get('access_code') or '').strip().upper()
 
         try:
-            user = User.objects.get(email=email)
+            user = User.objects.get(email__iexact=email)
 
             if user.status != User.Status.ACTIVE:
                 if user.status == User.Status.PENDING:
@@ -184,10 +184,12 @@ class LoginSerializer(serializers.Serializer):
                         "Sua conta está bloqueada. Contate o administrador."
                     )
 
-            if user.access_code != access_code:
+            stored = (user.access_code or '').strip().upper()
+            if stored != access_code:
                 raise serializers.ValidationError("Código de acesso inválido.")
 
             attrs['user'] = user
+            attrs['access_code'] = access_code
             return attrs
 
         except User.DoesNotExist:

@@ -12,6 +12,19 @@ export const authService = {
     return { tokens: { access, refresh }, user: user as AuthUser }
   },
 
+  async loginWithCode(email: string, access_code: string) {
+    const { data } = await api.post('/api/users/login_with_code/', {
+      email,
+      access_code,
+    })
+    const { access, refresh, user } = data
+
+    localStorage.setItem('access_token', access)
+    localStorage.setItem('refresh_token', refresh)
+
+    return { tokens: { access, refresh }, user: user as AuthUser }
+  },
+
   async logout() {
     const refresh = localStorage.getItem('refresh_token')
     try {
@@ -32,5 +45,10 @@ export const authService = {
   async refreshToken(refresh: string) {
     const { data } = await api.post('/api/auth/token/refresh/', { refresh })
     return data.access as string
+  },
+
+  async getStudentDashboard() {
+    const { data } = await api.get('/api/users/dashboard/student/')
+    return data
   },
 }

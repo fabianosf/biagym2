@@ -39,7 +39,9 @@ export default function Login() {
         {/* Card */}
         <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-8">
           <h2 className="text-xl font-bold text-gray-900 mb-1">Entrar</h2>
-          <p className="text-sm text-gray-500 mb-6">Acesso exclusivo para administradores</p>
+          <p className="text-sm text-gray-500 mb-6">
+            Acesso exclusivo para administradores.
+          </p>
 
           {error && (
             <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-600">
@@ -89,7 +91,13 @@ export default function Login() {
           </form>
         </div>
 
-        <p className="text-center text-xs text-gray-400 mt-6">
+        <p className="text-center text-sm text-gray-500 mt-6">
+          É aluno?{' '}
+          <a href="/aluno/login" className="text-[#E91E8C] font-semibold hover:underline">
+            Entrar na área do aluno
+          </a>
+        </p>
+        <p className="text-center text-xs text-gray-400 mt-3">
           © 2024 BiaGym. Todos os direitos reservados.
         </p>
       </div>

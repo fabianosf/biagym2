@@ -5,8 +5,8 @@ from rest_framework_simplejwt.views import TokenRefreshView
 from .views import UserViewSet, AccessCodeViewSet, StudentDashboardView
 
 router = DefaultRouter()
-router.register(r'', UserViewSet, basename='user')
 router.register(r'access-codes', AccessCodeViewSet, basename='accesscode')
+router.register(r'', UserViewSet, basename='user')
 
 urlpatterns = [
     path('', include(router.urls)),

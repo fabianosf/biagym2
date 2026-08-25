@@ -12,21 +12,51 @@ export const LoginScreen = ({ navigation }: any) => {
   
   const [email, setEmail] = useState('');
   const [accessCode, setAccessCode] = useState('');
-  const [errors, setErrors] = useState<{ email?: string; access_code?: string }>({});
+  const [errors, setErrors] = useState<{ email?: string; access_code?: string; form?: string }>({});
   const [isLoading, setIsLoading] = useState(false);
+
+  const pickError = (value: unknown): string | undefined => {
+    if (!value) return undefined;
+    if (typeof value === 'string') return value;
+    if (Array.isArray(value)) return String(value[0]);
+    return String(value);
+  };
 
   const handleLogin = async () => {
     setErrors({});
     setIsLoading(true);
 
+    const normalizedEmail = email.trim().toLowerCase();
+    const normalizedCode = accessCode.trim().toUpperCase();
+
+    if (!normalizedEmail || !normalizedCode) {
+      setErrors({
+        email: !normalizedEmail ? 'Informe o e-mail.' : undefined,
+        access_code: !normalizedCode ? 'Informe o código de acesso.' : undefined,
+      });
+      setIsLoading(false);
+      return;
+    }
+
     try {
-      await login(email, accessCode);
-      // Navigation will be handled by auth state
+      await login(normalizedEmail, normalizedCode);
     } catch (error: any) {
-      if (error.response?.data) {
-        setErrors(error.response.data);
+      const data = error.response?.data;
+      if (data) {
+        setErrors({
+          email: pickError(data.email),
+          access_code: pickError(data.access_code),
+          form:
+            pickError(data.non_field_errors) ||
+            pickError(data.detail) ||
+            'Não foi possível entrar. Verifique e-mail e código.',
+        });
+      } else if (error.message?.includes('Network')) {
+        setErrors({
+          form: 'Sem conexão com o servidor. Confira se o backend está rodando e a URL da API.',
+        });
       } else {
-        setErrors({ access_code: 'E-mail ou código de acesso inválidos' });
+        setErrors({ form: 'E-mail ou código de acesso inválidos.' });
       }
     } finally {
       setIsLoading(false);
@@ -49,6 +79,12 @@ export const LoginScreen = ({ navigation }: any) => {
         </View>
 
         <View style={styles.form}>
+          {errors.form ? (
+            <View style={styles.errorBanner}>
+              <Text style={styles.errorBannerText}>{errors.form}</Text>
+            </View>
+          ) : null}
+
           <Input
             label="E-mail"
             placeholder="seu@email.com"
@@ -133,6 +169,16 @@ const styles = StyleSheet.create({
   },
   form: {
     width: '100%',
+  },
+  errorBanner: {
+    backgroundColor: '#fee2e2',
+    borderRadius: 10,
+    padding: 12,
+    marginBottom: 16,
+  },
+  errorBannerText: {
+    color: '#b91c1c',
+    fontSize: 14,
   },
   input: {
     marginBottom: 20,
