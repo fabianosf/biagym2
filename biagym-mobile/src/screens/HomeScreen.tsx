@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, FlatList } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, FlatList, ActivityIndicator, RefreshControl } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuthStore } from '@/store/authStore';
@@ -15,26 +15,47 @@ export const HomeScreen = ({ navigation }: any) => {
   const user = useAuthStore(state => state.user);
   const [dashboard, setDashboard] = useState<StudentDashboard | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     loadDashboard();
   }, []);
 
   const loadDashboard = async () => {
+    setError(null);
     try {
       const data = await dashboardService.getDashboard();
       setDashboard(data);
-    } catch (error) {
-      console.error('Error loading dashboard:', error);
+    } catch (err) {
+      setError('Não foi possível carregar. Verifique sua conexão.');
     } finally {
       setIsLoading(false);
+      setRefreshing(false);
     }
   };
 
-  if (isLoading || !dashboard) {
+  const onRefresh = () => {
+    setRefreshing(true);
+    loadDashboard();
+  };
+
+  if (isLoading) {
     return (
-      <View style={[styles.container, { paddingTop: insets.top }]}>
-        <Text>Carregando...</Text>
+      <View style={[styles.container, styles.centered, { paddingTop: insets.top }]}>
+        <ActivityIndicator size="large" color={Colors.primary[600]} />
+      </View>
+    );
+  }
+
+  if (error || !dashboard) {
+    return (
+      <View style={[styles.container, styles.centered, { paddingTop: insets.top }]}>
+        <Ionicons name="wifi-outline" size={48} color={Colors.gray[300]} />
+        <Text style={styles.errorText}>{error ?? 'Erro ao carregar.'}</Text>
+        <TouchableOpacity style={styles.retryButton} onPress={loadDashboard}>
+          <Text style={styles.retryText}>Tentar novamente</Text>
+        </TouchableOpacity>
       </View>
     );
   }
@@ -340,5 +361,29 @@ const styles = StyleSheet.create({
     color: Colors.white,
     fontSize: 12,
     fontWeight: '600',
+  },
+  centered: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+  },
+  errorText: {
+    fontSize: 15,
+    color: Colors.gray[500],
+    textAlign: 'center',
+    marginTop: 12,
+    marginBottom: 20,
+  },
+  retryButton: {
+    paddingHorizontal: 24,
+    paddingVertical: 10,
+    backgroundColor: Colors.primary[600],
+    borderRadius: 20,
+  },
+  retryText: {
+    color: Colors.white,
+    fontWeight: '600',
+    fontSize: 14,
   },
 });

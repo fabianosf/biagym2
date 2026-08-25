@@ -1,10 +1,9 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { View, Text, Image, StyleSheet, Dimensions, ScrollView } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { StorageKeys } from '@/constants';
+import { Colors, Screens, StorageKeys } from '@/constants';
 import { storage } from '@/utils/storage';
-import { useAuthStore } from '@/store/authStore';
 import { Button } from '@/components/Button';
 
 const { width } = Dimensions.get('window');
@@ -13,24 +12,24 @@ const slides = [
   {
     title: 'Treinos Personalizados',
     description: 'Receba programas e treinos exclusivos selecionados pelo seu treinador.',
-    image: 'https://via.placeholder.com/400x500?text=Workout+1',
+    image: 'https://via.placeholder.com/400x500?text=Workout',
   },
   {
     title: 'Acompanhe Seu Progresso',
     description: 'Veja sua evolução, sequência de treinos e conquistas em tempo real.',
-    image: 'https://via.placeholder.com/400x500?text=Progress+2',
+    image: 'https://via.placeholder.com/400x500?text=Progress',
   },
   {
     title: 'Treine Onde Quiser',
     description: 'Acesse seus treinos em casa, na academia ou onde preferir.',
-    image: 'https://via.placeholder.com/400x500?text=Anywhere+3',
+    image: 'https://via.placeholder.com/400x500?text=Anywhere',
   },
 ];
 
-export const OnboardingScreen = () => {
+export const OnboardingScreen = ({ navigation }: any) => {
   const insets = useSafeAreaInsets();
   const [currentIndex, setCurrentIndex] = React.useState(0);
-  const refreshUser = useAuthStore(state => state.refreshUser);
+  const scrollRef = useRef<ScrollView>(null);
 
   useEffect(() => {
     checkOnboarding();
@@ -39,23 +38,29 @@ export const OnboardingScreen = () => {
   const checkOnboarding = async () => {
     const hasSeen = await storage.getItem(StorageKeys.HAS_SEEN_ONBOARDING);
     if (hasSeen) {
-      await refreshUser();
-      // Navigate to appropriate screen based on auth state
+      navigation.replace(Screens.LOGIN);
     }
+  };
+
+  const handleNext = () => {
+    const next = currentIndex + 1;
+    scrollRef.current?.scrollTo({ x: next * width, animated: true });
+    setCurrentIndex(next);
   };
 
   const handleGetStarted = async () => {
     await storage.setItem(StorageKeys.HAS_SEEN_ONBOARDING, 'true');
-    await refreshUser();
-    // Navigate to login or home
+    navigation.replace(Screens.LOGIN);
   };
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <ScrollView
+        ref={scrollRef}
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
+        scrollEnabled={false}
         onMomentumScrollEnd={(e) => {
           const newIndex = Math.round(e.nativeEvent.contentOffset.x / width);
           setCurrentIndex(newIndex);
@@ -89,7 +94,7 @@ export const OnboardingScreen = () => {
 
         <Button
           title={currentIndex === slides.length - 1 ? 'Começar' : 'Próximo'}
-          onPress={currentIndex === slides.length - 1 ? handleGetStarted : () => {}}
+          onPress={currentIndex === slides.length - 1 ? handleGetStarted : handleNext}
           style={styles.button}
         />
       </View>

@@ -152,6 +152,7 @@ export default function App() {
         />
 
         <Route
+          path="/analytics"
           element={
             <ProtectedRoute>
               <Analytics />
