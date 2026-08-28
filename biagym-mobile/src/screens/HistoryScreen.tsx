@@ -11,7 +11,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { progressService } from '@/services/progressService';
-import { Colors } from '@/constants';
+import { useThemeColors, useThemedStyles } from '@/hooks/useThemedStyles';
+import type { ThemeColors } from '@/theme';
+import { shadow } from '@/utils/shadow';
 import type { WorkoutHistory } from '@/types';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -53,6 +55,8 @@ function totalCalories(workouts: any[]): number {
 // ─── Screen ───────────────────────────────────────────────────────────────────
 export const HistoryScreen = () => {
   const insets = useSafeAreaInsets();
+  const colors = useThemeColors();
+  const styles = useThemedStyles(createStyles);
   const [history, setHistory] = useState<WorkoutHistory>({});
   const [activeDays, setActiveDays] = useState(30);
   const [isLoading, setIsLoading] = useState(true);
@@ -121,13 +125,13 @@ export const HistoryScreen = () => {
 
       {isLoading ? (
         <View style={styles.centered}>
-          <ActivityIndicator size="large" color={Colors.primary[500]} />
+          <ActivityIndicator size="large" color={colors.primary[500]} />
           <Text style={styles.loadingText}>Carregando histórico...</Text>
         </View>
       ) : sortedDates.length === 0 ? (
         /* ── Empty state ── */
         <View style={styles.centered}>
-          <Ionicons name="calendar-outline" size={72} color={Colors.gray[300]} />
+          <Ionicons name="calendar-outline" size={72} color={colors.gray[300]} />
           <Text style={styles.emptyTitle}>Nenhum treino registrado</Text>
           <Text style={styles.emptyText}>
             Nenhum treino nos últimos {activeDays} dias.{'\n'}
@@ -168,12 +172,12 @@ export const HistoryScreen = () => {
                     <Text style={styles.dayDate}>{formatDateHeader(date)}</Text>
                     <View style={styles.dayBadges}>
                       <View style={styles.badge}>
-                        <Ionicons name="time-outline" size={13} color={Colors.white} />
+                        <Ionicons name="time-outline" size={13} color="#fff" />
                         <Text style={styles.badgeText}>{formatDuration(dur)}</Text>
                       </View>
                       {cals > 0 && (
                         <View style={[styles.badge, styles.badgeOrange]}>
-                          <Ionicons name="flame-outline" size={13} color={Colors.white} />
+                          <Ionicons name="flame-outline" size={13} color="#fff" />
                           <Text style={styles.badgeText}>{cals} kcal</Text>
                         </View>
                       )}
@@ -191,7 +195,7 @@ export const HistoryScreen = () => {
                         ]}
                       >
                         <View style={styles.workoutIcon}>
-                          <Ionicons name="fitness" size={18} color={Colors.primary[600]} />
+                          <Ionicons name="fitness" size={18} color={colors.primary[600]} />
                         </View>
                         <View style={styles.workoutInfo}>
                           <Text style={styles.workoutTitle} numberOfLines={1}>
@@ -226,23 +230,24 @@ export const HistoryScreen = () => {
 };
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.gray[50],
+    backgroundColor: colors.gray[50],
   },
   header: {
-    backgroundColor: Colors.white,
+    backgroundColor: colors.white,
     paddingHorizontal: 20,
     paddingTop: 8,
     paddingBottom: 12,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.gray[100],
+    borderBottomColor: colors.gray[100],
   },
   title: {
     fontSize: 26,
     fontWeight: '700',
-    color: Colors.gray[900],
+    color: colors.gray[900],
     marginBottom: 12,
   },
   filterRow: {
@@ -253,18 +258,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 7,
     borderRadius: 20,
-    backgroundColor: Colors.gray[100],
+    backgroundColor: colors.gray[100],
   },
   filterPillActive: {
-    backgroundColor: Colors.primary[600],
+    backgroundColor: colors.primary[600],
   },
   filterText: {
     fontSize: 13,
     fontWeight: '600',
-    color: Colors.gray[600],
+    color: colors.gray[600],
   },
   filterTextActive: {
-    color: Colors.white,
+    color: colors.white,
   },
   centered: {
     flex: 1,
@@ -275,23 +280,23 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     fontSize: 14,
-    color: Colors.gray[500],
+    color: colors.gray[500],
   },
   emptyTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: Colors.gray[700],
+    color: colors.gray[700],
     textAlign: 'center',
   },
   emptyText: {
     fontSize: 14,
-    color: Colors.gray[500],
+    color: colors.gray[500],
     textAlign: 'center',
     lineHeight: 22,
   },
   summaryBanner: {
     flexDirection: 'row',
-    backgroundColor: Colors.primary[600],
+    backgroundColor: colors.primary[600],
     marginHorizontal: 20,
     marginTop: 20,
     borderRadius: 14,
@@ -307,7 +312,7 @@ const styles = StyleSheet.create({
   summaryValue: {
     fontSize: 20,
     fontWeight: '800',
-    color: Colors.white,
+    color: colors.white,
   },
   summaryLabel: {
     fontSize: 11,
@@ -325,29 +330,25 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   dayCard: {
-    backgroundColor: Colors.white,
+    backgroundColor: colors.white,
     borderRadius: 14,
     overflow: 'hidden',
-    elevation: 2,
-    shadowColor: Colors.gray[900],
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.07,
-    shadowRadius: 6,
+    ...shadow({ offsetY: 1, opacity: 0.07, radius: 6, elevation: 2 }),
   },
   dayHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: Colors.gray[50],
+    backgroundColor: colors.gray[50],
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.gray[100],
+    borderBottomColor: colors.gray[100],
   },
   dayDate: {
     fontSize: 14,
     fontWeight: '700',
-    color: Colors.gray[900],
+    color: colors.gray[900],
     textTransform: 'capitalize',
   },
   dayBadges: {
@@ -357,17 +358,17 @@ const styles = StyleSheet.create({
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.primary[600],
+    backgroundColor: colors.primary[600],
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
     gap: 3,
   },
   badgeOrange: {
-    backgroundColor: Colors.orange[500],
+    backgroundColor: colors.orange[500],
   },
   badgeText: {
-    color: Colors.white,
+    color: colors.white,
     fontSize: 11,
     fontWeight: '600',
   },
@@ -382,13 +383,13 @@ const styles = StyleSheet.create({
   },
   workoutRowBorder: {
     borderBottomWidth: 1,
-    borderBottomColor: Colors.gray[100],
+    borderBottomColor: colors.gray[100],
   },
   workoutIcon: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: Colors.primary[50],
+    backgroundColor: colors.primary[50],
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
@@ -399,11 +400,11 @@ const styles = StyleSheet.create({
   workoutTitle: {
     fontSize: 14,
     fontWeight: '600',
-    color: Colors.gray[900],
+    color: colors.gray[900],
   },
   workoutTime: {
     fontSize: 12,
-    color: Colors.gray[500],
+    color: colors.gray[500],
     marginTop: 1,
   },
   workoutRight: {
@@ -412,11 +413,11 @@ const styles = StyleSheet.create({
   workoutDur: {
     fontSize: 13,
     fontWeight: '700',
-    color: Colors.gray[800],
+    color: colors.gray[800],
   },
   workoutCals: {
     fontSize: 11,
-    color: Colors.gray[500],
+    color: colors.gray[500],
     marginTop: 2,
   },
 });

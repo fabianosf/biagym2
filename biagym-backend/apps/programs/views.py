@@ -51,6 +51,9 @@ class ProgramViewSet(viewsets.ModelViewSet):
         if self.action in ['create', 'update', 'partial_update', 'destroy']:
             return [IsAuthenticated(), IsAdminUser()]
         return [IsAuthenticated()]
+
+    def perform_create(self, serializer):
+        serializer.save(created_by=self.request.user)
     
     @action(detail=False, methods=['get'])
     def student_programs(self, request):

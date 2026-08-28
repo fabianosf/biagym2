@@ -2,7 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { notificationService } from '@/services/notificationService';
-import { Colors } from '@/constants';
+import { useThemeColors, useThemedStyles } from '@/hooks/useThemedStyles';
+import type { ThemeColors } from '@/theme';
+import { shadow } from '@/utils/shadow';
 import type { Notification } from '@/types';
 import { Ionicons } from '@expo/vector-icons';
 import { formatDistanceToNow } from 'date-fns';
@@ -10,6 +12,8 @@ import { ptBR } from 'date-fns/locale';
 
 export const NotificationsScreen = () => {
   const insets = useSafeAreaInsets();
+  const colors = useThemeColors();
+  const styles = useThemedStyles(createStyles);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -64,20 +68,20 @@ export const NotificationsScreen = () => {
   const getNotificationColor = (type: string) => {
     switch (type) {
       case 'treino':
-        return Colors.primary[600];
+        return colors.primary[600];
       case 'programa':
-        return Colors.accent[500];
+        return colors.accent[500];
       case 'streak':
-        return Colors.orange[500];
+        return colors.orange[500];
       default:
-        return Colors.gray[600];
+        return colors.gray[600];
     }
   };
 
   if (isLoading) {
     return (
-      <View style={[styles.container, { paddingTop: insets.top }]}>
-        <Text>Carregando notificações...</Text>
+      <View style={[styles.container, styles.centered, { paddingTop: insets.top }]}>
+        <Text style={styles.loadingText}>Carregando notificações...</Text>
       </View>
     );
   }
@@ -103,7 +107,7 @@ export const NotificationsScreen = () => {
 
       {notifications.length === 0 ? (
         <View style={styles.emptyState}>
-          <Ionicons name="notifications-off-outline" size={80} color={Colors.gray[300]} />
+          <Ionicons name="notifications-off-outline" size={80} color={colors.gray[300]} />
           <Text style={styles.emptyTitle}>Nenhuma notificação</Text>
           <Text style={styles.emptyText}>
             Você não tem notificações no momento.
@@ -159,25 +163,34 @@ export const NotificationsScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.gray[50],
+    backgroundColor: colors.gray[50],
+  },
+  centered: {
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  loadingText: {
+    fontSize: 14,
+    color: colors.gray[500],
   },
   header: {
     paddingHorizontal: 20,
     paddingBottom: 16,
     paddingTop: 8,
-    backgroundColor: Colors.white,
+    backgroundColor: colors.white,
   },
   title: {
     fontSize: 28,
     fontWeight: '700',
-    color: Colors.gray[900],
+    color: colors.gray[900],
   },
   subtitle: {
     fontSize: 14,
-    color: Colors.gray[500],
+    color: colors.gray[500],
     marginTop: 4,
     marginBottom: 8,
   },
@@ -186,7 +199,7 @@ const styles = StyleSheet.create({
   },
   markAllButtonText: {
     fontSize: 14,
-    color: Colors.primary[600],
+    color: colors.primary[600],
     fontWeight: '600',
   },
   emptyState: {
@@ -199,34 +212,30 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 22,
     fontWeight: '700',
-    color: Colors.gray[700],
+    color: colors.gray[700],
     marginTop: 20,
     marginBottom: 8,
   },
   emptyText: {
     fontSize: 16,
-    color: Colors.gray[500],
+    color: colors.gray[500],
     textAlign: 'center',
     lineHeight: 24,
   },
   notificationItem: {
     flexDirection: 'row',
-    backgroundColor: Colors.white,
+    backgroundColor: colors.white,
     padding: 16,
     marginHorizontal: 20,
     marginTop: 12,
     borderRadius: 12,
     alignItems: 'flex-start',
-    shadowColor: Colors.gray[900],
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
+    ...shadow({ offsetY: 1, opacity: 0.05, radius: 4, elevation: 2 }),
   },
   notificationItemUnread: {
-    backgroundColor: Colors.primary[50],
+    backgroundColor: colors.primary[50],
     borderWidth: 1,
-    borderColor: Colors.primary[200],
+    borderColor: colors.primary[200],
   },
   notificationIcon: {
     width: 48,
@@ -242,28 +251,28 @@ const styles = StyleSheet.create({
   notificationTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: Colors.gray[900],
+    color: colors.gray[900],
     marginBottom: 4,
   },
   notificationTitleUnread: {
-    color: Colors.gray[900],
+    color: colors.gray[900],
     fontWeight: '700',
   },
   notificationMessage: {
     fontSize: 14,
-    color: Colors.gray[600],
+    color: colors.gray[600],
     lineHeight: 20,
     marginBottom: 4,
   },
   notificationTime: {
     fontSize: 12,
-    color: Colors.gray[400],
+    color: colors.gray[400],
   },
   unreadDot: {
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: Colors.primary[600],
+    backgroundColor: colors.primary[600],
     marginLeft: 8,
     marginTop: 4,
   },

@@ -176,8 +176,25 @@ export interface DashboardStats {
   total_programs: number
   total_workouts: number
   total_assignments: number
+  active_assignments: number
+  program_assignments: number
+  workout_assignments: number
   total_access_codes: number
   used_access_codes: number
+  total_completions: number
+  completions_this_week: number
+  completions_this_month: number
+  engagement_rate: number
+  engaged_students: number
+  activation_rate: number
+  code_usage_rate: number
+  avg_workouts_per_program: number
+  signups_by_week: { label: string; count: number }[]
+  completions_by_day: { date: string; label: string; count: number }[]
+  workouts_by_level: { level: string; count: number }[]
+  workouts_by_type: { type: string; count: number }[]
+  top_students: { id: string; name: string; email: string; completions: number }[]
+  popular_workouts: { id: string; title: string; completions: number }[]
   recent_signups: Student[]
 }
 

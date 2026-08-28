@@ -54,7 +54,7 @@ export default function StudentDetail() {
     return (
       <MainLayout title="Detalhes do Aluno">
         <div className="flex items-center justify-center h-64">
-          <div className="animate-spin w-10 h-10 border-4 border-[#E91E8C] border-t-transparent rounded-full" />
+          <div className="animate-spin w-10 h-10 border-4 border-primary-600 border-t-transparent rounded-full" />
         </div>
       </MainLayout>
     )
@@ -79,7 +79,7 @@ export default function StudentDetail() {
           <ArrowLeft size={18} />
         </button>
         <div className="flex items-center gap-4 flex-1">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#E91E8C] to-[#7C3AED] flex items-center justify-center">
+          <div className="w-14 h-14 rounded-2xl bg-primary-600 flex items-center justify-center">
             <span className="text-white text-xl font-black">
               {student.first_name?.[0]?.toUpperCase() ?? '?'}
             </span>

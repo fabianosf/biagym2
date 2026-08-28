@@ -4,6 +4,29 @@ from apps.programs.serializers import ProgramSerializer
 from apps.workouts.serializers import WorkoutListSerializer
 
 
+def send_assignment_notification(assignment):
+    """Notify student about a new program or workout assignment."""
+    if assignment.program:
+        title = f"Novo programa disponível: {assignment.program.title}"
+        message = f"Você recebeu o programa {assignment.program.title}. Acesse e comece agora!"
+        ref_id = str(assignment.program.id)
+        notif_type = 'programa'
+    else:
+        title = f"Novo treino disponível: {assignment.workout.title}"
+        message = f"Você recebeu o treino {assignment.workout.title}. Acesse e comece agora!"
+        ref_id = str(assignment.workout.id)
+        notif_type = 'treino'
+
+    from apps.notifications.services import NotificationService
+    NotificationService.create_notification(
+        user=assignment.user,
+        title=title,
+        message=message,
+        type=notif_type,
+        reference_id=ref_id
+    )
+
+
 class StudentAssignmentSerializer(serializers.ModelSerializer):
     user_email = serializers.ReadOnlyField(source='user.email')
     user_name = serializers.ReadOnlyField(source='user.get_full_name')
@@ -39,31 +62,10 @@ class StudentAssignmentCreateSerializer(serializers.ModelSerializer):
                 "Deve atribuir pelo menos um programa ou treino."
             )
         return attrs
-    
+
     def create(self, validated_data):
         assignment = StudentAssignment.objects.create(**validated_data)
-        
-        # Create notification for student
-        if assignment.program:
-            title = f"Novo programa disponível: {assignment.program.title}"
-            message = f"Você recebeu o programa {assignment.program.title}. Acesse e comece agora!"
-            ref_id = str(assignment.program.id)
-            notif_type = 'programa'
-        else:
-            title = f"Novo treino disponível: {assignment.workout.title}"
-            message = f"Você recebeu o treino {assignment.workout.title}. Acesse e comece agora!"
-            ref_id = str(assignment.workout.id)
-            notif_type = 'treino'
-        
-        from apps.notifications.services import NotificationService
-        NotificationService.create_notification(
-            user=assignment.user,
-            title=title,
-            message=message,
-            type=notif_type,
-            reference_id=ref_id
-        )
-        
+        send_assignment_notification(assignment)
         return assignment
 
 

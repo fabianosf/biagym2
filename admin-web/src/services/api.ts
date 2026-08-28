@@ -1,14 +1,41 @@
 import axios from 'axios'
 
-const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
+/** Usa o mesmo host do navegador em LAN (ex.: celular em 192.168.x.x:3000 → API em :8000). */
+export function getApiBaseUrl(): string {
+  const fromEnv = (import.meta.env.VITE_API_URL as string | undefined)?.trim()
+
+  if (typeof window !== 'undefined') {
+    const { hostname, protocol } = window.location
+    const isLocal = hostname === 'localhost' || hostname === '127.0.0.1'
+    if (!isLocal && protocol.startsWith('http')) {
+      return `${protocol}//${hostname}:8000`
+    }
+  }
+
+  return fromEnv || 'http://localhost:8000'
+}
+
+export const API_BASE_URL = getApiBaseUrl()
+
+export function getAxiosErrorMessage(err: unknown, fallback = 'Erro inesperado. Tente novamente.'): string {
+  if (err && typeof err === 'object' && 'readableMessage' in err) {
+    const message = String((err as { readableMessage: string }).readableMessage).trim()
+    if (message) return message
+  }
+  if (err instanceof Error && err.message && !/^Request failed with status code \d+$/.test(err.message)) {
+    return err.message
+  }
+  return fallback
+}
 
 export const api = axios.create({
-  baseURL: BASE_URL,
+  baseURL: API_BASE_URL,
   headers: { 'Content-Type': 'application/json' },
 })
 
 // Attach JWT access token to every request
 api.interceptors.request.use((config) => {
+  config.baseURL = getApiBaseUrl()
   const token = localStorage.getItem('access_token')
   if (token) config.headers.Authorization = `Bearer ${token}`
   return config
@@ -26,7 +53,7 @@ api.interceptors.response.use(
 
       if (refresh) {
         try {
-          const { data } = await axios.post(`${BASE_URL}/api/auth/token/refresh/`, { refresh })
+          const { data } = await axios.post(`${getApiBaseUrl()}/api/auth/token/refresh/`, { refresh })
           localStorage.setItem('access_token', data.access)
           original.headers.Authorization = `Bearer ${data.access}`
           return api(original)
@@ -40,7 +67,6 @@ api.interceptors.response.use(
       }
     }
 
-    // Build a human-readable error message and attach it to the error
     const data = error.response?.data
     const message: string =
       data?.detail ??

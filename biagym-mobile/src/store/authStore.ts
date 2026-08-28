@@ -7,7 +7,9 @@ interface AuthState {
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  
+  isHydrating: boolean;
+
+  hydrateSession: () => Promise<void>;
   login: (email: string, accessCode: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
@@ -17,19 +19,34 @@ interface AuthState {
 
 export const useAuthStore = create<AuthState>()(
   persist(
-    (set, get) => ({
+    (set) => ({
       user: null,
       isAuthenticated: false,
       isLoading: false,
+      isHydrating: true,
+
+      hydrateSession: async () => {
+        set({ isHydrating: true });
+        try {
+          const user = await authService.validateSession();
+          if (user) {
+            set({ user, isAuthenticated: true, isHydrating: false });
+          } else {
+            set({ user: null, isAuthenticated: false, isHydrating: false });
+          }
+        } catch {
+          set({ user: null, isAuthenticated: false, isHydrating: false });
+        }
+      },
 
       login: async (email: string, accessCode: string) => {
         set({ isLoading: true });
         try {
           const response = await authService.login({ email, access_code: accessCode });
-          set({ 
-            user: response.user, 
+          set({
+            user: response.user,
             isAuthenticated: true,
-            isLoading: false 
+            isLoading: false,
           });
         } catch (error) {
           set({ isLoading: false });
@@ -43,7 +60,7 @@ export const useAuthStore = create<AuthState>()(
       },
 
       refreshUser: async () => {
-        const user = await authService.getCurrentUser();
+        const user = await authService.validateSession();
         if (user) {
           set({ user, isAuthenticated: true });
         } else {
@@ -59,16 +76,21 @@ export const useAuthStore = create<AuthState>()(
       setOnboardingSeen: async () => {
         await authService.markOnboardingSeen();
         set((state) => ({
-          user: state.user ? { ...state.user, has_seen_onboarding: true } : null
+          user: state.user ? { ...state.user, has_seen_onboarding: true } : null,
         }));
       },
     }),
     {
       name: 'auth-storage',
-      partialize: (state) => ({ 
-        user: state.user, 
-        isAuthenticated: state.isAuthenticated 
+      partialize: (state) => ({
+        user: state.user,
+        isAuthenticated: state.isAuthenticated,
       }),
-    }
-  )
+      onRehydrateStorage: () => (state) => {
+        if (state) {
+          state.isHydrating = true;
+        }
+      },
+    },
+  ),
 );

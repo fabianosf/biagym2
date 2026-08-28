@@ -14,7 +14,7 @@ export function Card({ className, children, padding = 'md', ...props }: CardProp
   }[padding]
 
   return (
-    <div className={clsx('bg-white rounded-xl border border-gray-200 shadow-sm', paddingClass, className)} {...props}>
+    <div className={clsx('bg-white rounded-2xl border border-gray-200 shadow-sm dark:bg-gray-900 dark:border-gray-800', paddingClass, className)} {...props}>
       {children}
     </div>
   )
@@ -30,7 +30,7 @@ export function CardHeader({ className, children, ...props }: HTMLAttributes<HTM
 
 export function CardTitle({ className, children, ...props }: HTMLAttributes<HTMLHeadingElement>) {
   return (
-    <h3 className={clsx('text-lg font-semibold text-gray-900', className)} {...props}>
+    <h3 className={clsx('text-lg font-semibold text-gray-900 dark:text-gray-100', className)} {...props}>
       {children}
     </h3>
   )

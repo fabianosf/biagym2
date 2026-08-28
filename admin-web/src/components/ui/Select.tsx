@@ -14,7 +14,7 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(({ className, error, c
           'w-full border rounded-lg px-3 py-2 text-sm bg-white transition-all outline-none appearance-none cursor-pointer',
           error
             ? 'border-red-400 focus:ring-2 focus:ring-red-200'
-            : 'border-gray-300 focus:ring-2 focus:ring-pink-200 focus:border-[#E91E8C]',
+            : 'border-gray-300 focus:ring-2 focus:ring-primary-200 focus:border-primary-600',
           className
         )}
         {...props}

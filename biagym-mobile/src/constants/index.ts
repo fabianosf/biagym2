@@ -76,6 +76,12 @@ export const Colors = {
   black: '#000000',
 };
 
+// Local assets (avoid external placeholder URLs)
+export const Images = {
+  logo: require('../../assets/icon.png'),
+  placeholder: require('../../assets/splash.png'),
+};
+
 // API
 export const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000/api';
 
@@ -85,6 +91,8 @@ export const StorageKeys = {
   REFRESH_TOKEN: 'refresh_token',
   USER_DATA: 'user_data',
   HAS_SEEN_ONBOARDING: 'has_seen_onboarding',
+  THEME: 'app_theme',
+  LOCALE: 'app_locale',
 };
 
 // Workout Levels

@@ -8,28 +8,42 @@ export default {
     extend: {
       colors: {
         primary: {
-          50: '#fff0f3',
-          100: '#ffe0e8',
-          200: '#ffc0d4',
-          300: '#ff91b2',
-          400: '#ff5288',
-          500: '#ff2060',
-          600: '#f00050',
-          700: '#cc0043',
-          800: '#a8003d',
-          900: '#8f0039',
-          950: '#500019',
+          50: '#fef2f2',
+          100: '#fee2e2',
+          200: '#fecaca',
+          300: '#fca5a5',
+          400: '#f87171',
+          500: '#ef4444',
+          600: '#dc2626',
+          700: '#b91c1c',
+          800: '#991b1b',
+          900: '#7f1d1d',
         },
-        brand: {
-          pink: '#E91E8C',
-          coral: '#FF6B6B',
-          purple: '#7C3AED',
-        }
+        accent: {
+          50: '#f0f9ff',
+          100: '#e0f2fe',
+          200: '#bae6fd',
+          300: '#7dd3fc',
+          400: '#38bdf8',
+          500: '#0ea5e9',
+          600: '#0284c7',
+          700: '#0369a1',
+          800: '#075985',
+          900: '#0c4a6e',
+        },
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],
       },
+      borderRadius: {
+        card: '1rem',
+        button: '0.75rem',
+      },
+      boxShadow: {
+        card: '0 1px 3px 0 rgb(0 0 0 / 0.06), 0 1px 2px -1px rgb(0 0 0 / 0.06)',
+      },
     },
   },
   plugins: [],
+  darkMode: 'class',
 }

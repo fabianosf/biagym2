@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { MainLayout } from '../layouts/MainLayout'
 import { Card, CardHeader, CardTitle } from '../components/ui/Card'
-import { dashboardService } from '../services/dashboardService'
-import type { DashboardStats } from '../types'
+import { DataLoadError } from '../components/DataLoadError'
+import { useDashboardStats } from '../hooks/useDashboardStats'
+import { useChartTheme } from '../hooks/useChartTheme'
+import { chartColors } from '../theme/brand'
 import {
   ResponsiveContainer,
   BarChart,
@@ -14,109 +16,192 @@ import {
   PieChart,
   Pie,
   Cell,
+  AreaChart,
+  Area,
 } from 'recharts'
 
-export default function Analytics() {
-  const [stats, setStats] = useState<DashboardStats | null>(null)
-  const [loading, setLoading] = useState(true)
+const LEVEL_LABELS: Record<string, string> = {
+  iniciante: 'Iniciante',
+  intermediario: 'Intermediário',
+  avancado: 'Avançado',
+  todos: 'Todos',
+}
 
-  useEffect(() => {
-    dashboardService.getStats()
-      .then(setStats)
-      .finally(() => setLoading(false))
-  }, [])
+const TYPE_LABELS: Record<string, string> = {
+  casa: 'Em Casa',
+  academia: 'Academia',
+  hiit: 'HIIT',
+  mobilidade: 'Mobilidade',
+  forca: 'Força',
+  cardio: 'Cardio',
+  yoga: 'Yoga',
+  pilates: 'Pilates',
+}
+
+export default function Analytics() {
+  const { stats, loading, error, reload } = useDashboardStats()
+  const chart = useChartTheme()
 
   if (loading) {
     return (
       <MainLayout title="Analytics">
         <div className="flex items-center justify-center h-64">
-          <div className="animate-spin w-10 h-10 border-4 border-[#E91E8C] border-t-transparent rounded-full" />
+          <div className="animate-spin w-10 h-10 border-4 border-primary-600 border-t-transparent rounded-full" />
         </div>
       </MainLayout>
     )
   }
 
+  if (!stats) {
+    return (
+      <MainLayout title="Analytics" subtitle="Métricas e indicadores da plataforma">
+        <DataLoadError
+          message={error ?? 'Não foi possível carregar analytics.'}
+          onRetry={reload}
+          loading={loading}
+        />
+      </MainLayout>
+    )
+  }
+
   const studentStatusData = [
-    { name: 'Ativos', value: stats?.active_students ?? 0, color: '#22c55e' },
-    { name: 'Pendentes', value: stats?.pending_students ?? 0, color: '#f59e0b' },
-    { name: 'Bloqueados', value: stats?.blocked_students ?? 0, color: '#ef4444' },
+    { name: 'Ativos', value: stats.active_students, color: '#22c55e' },
+    { name: 'Pendentes', value: stats.pending_students, color: '#f59e0b' },
+    { name: 'Bloqueados', value: stats.blocked_students, color: '#ef4444' },
   ]
 
-  const contentData = [
-    { name: 'Programas', value: stats?.total_programs ?? 0, fill: '#7C3AED' },
-    { name: 'Treinos', value: stats?.total_workouts ?? 0, fill: '#3b82f6' },
-    { name: 'Atribuições', value: stats?.total_assignments ?? 0, fill: '#E91E8C' },
+  const assignmentData = [
+    { name: 'Programas', value: stats.program_assignments, fill: chartColors.accent },
+    { name: 'Treinos', value: stats.workout_assignments, fill: chartColors.primary },
   ]
 
-  const codeData = [
-    { name: 'Usados', value: stats?.used_access_codes ?? 0, color: '#E91E8C' },
-    {
-      name: 'Disponíveis',
-      value: (stats?.total_access_codes ?? 0) - (stats?.used_access_codes ?? 0),
-      color: '#7C3AED',
-    },
-  ]
+  const levelData = stats.workouts_by_level.map((row) => ({
+    name: LEVEL_LABELS[row.level] ?? row.level,
+    value: row.count,
+    fill: '#3b82f6',
+  }))
+
+  const typeData = stats.workouts_by_type.map((row) => ({
+    name: TYPE_LABELS[row.type] ?? row.type,
+    value: row.count,
+    fill: chartColors.primary,
+  }))
 
   const kpis = [
     {
+      label: 'Engajamento',
+      value: `${stats.engagement_rate}%`,
+      description: `${stats.engaged_students} alunos ativos treinaram`,
+      color: 'text-green-600 dark:text-green-400',
+      bg: 'bg-green-50 dark:bg-green-950/40',
+    },
+    {
       label: 'Taxa de Ativação',
-      value:
-        stats && stats.total_students > 0
-          ? `${Math.round((stats.active_students / stats.total_students) * 100)}%`
-          : '0%',
+      value: `${stats.activation_rate}%`,
       description: 'Alunos ativos vs total',
-      color: 'text-green-600',
-      bg: 'bg-green-50',
+      color: 'text-primary-600 dark:text-primary-400',
+      bg: 'bg-primary-50 dark:bg-primary-950/40',
     },
     {
-      label: 'Taxa de Uso de Códigos',
-      value:
-        stats && stats.total_access_codes > 0
-          ? `${Math.round((stats.used_access_codes / stats.total_access_codes) * 100)}%`
-          : '0%',
-      description: 'Códigos usados vs total',
-      color: 'text-pink-600',
-      bg: 'bg-pink-50',
+      label: 'Completos (7 dias)',
+      value: stats.completions_this_week,
+      description: `${stats.completions_this_month} no mês`,
+      color: 'text-orange-600 dark:text-orange-400',
+      bg: 'bg-orange-50 dark:bg-orange-950/40',
     },
     {
-      label: 'Alunos Pendentes',
-      value: stats?.pending_students ?? 0,
-      description: 'Aguardando ativação',
-      color: 'text-yellow-600',
-      bg: 'bg-yellow-50',
+      label: 'Atribuições ativas',
+      value: stats.active_assignments,
+      description: `${stats.total_assignments} no total`,
+      color: 'text-indigo-600 dark:text-indigo-400',
+      bg: 'bg-indigo-50 dark:bg-indigo-950/40',
     },
     {
-      label: 'Média treinos/programa',
-      value:
-        stats && stats.total_programs > 0
-          ? (stats.total_workouts / stats.total_programs).toFixed(1)
-          : '0',
-      description: 'Treinos por programa',
-      color: 'text-blue-600',
-      bg: 'bg-blue-50',
+      label: 'Uso de Códigos',
+      value: `${stats.code_usage_rate}%`,
+      description: `${stats.used_access_codes}/${stats.total_access_codes} usados`,
+      color: 'text-purple-600 dark:text-purple-400',
+      bg: 'bg-purple-50 dark:bg-purple-950/40',
+    },
+    {
+      label: 'Treinos / Programa',
+      value: stats.avg_workouts_per_program,
+      description: 'Média na biblioteca',
+      color: 'text-blue-600 dark:text-blue-400',
+      bg: 'bg-blue-50 dark:bg-blue-950/40',
     },
   ]
 
+  const tooltipStyle = {
+    backgroundColor: chart.tooltipBg,
+    borderColor: chart.tooltipBorder,
+    color: chart.tooltipText,
+  }
+
   return (
     <MainLayout title="Analytics" subtitle="Métricas e indicadores da plataforma">
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-6">
         {kpis.map((kpi) => (
           <Card key={kpi.label}>
-            <div className={`inline-flex px-2 py-1 rounded-lg text-xs font-medium mb-2 ${kpi.bg} ${kpi.color}`}>
+            <div
+              className={`inline-flex px-2 py-1 rounded-lg text-xs font-medium mb-2 ${kpi.bg} ${kpi.color}`}
+            >
               {kpi.description}
             </div>
-            <p className={`text-3xl font-black ${kpi.color}`}>{kpi.value}</p>
-            <p className="text-sm font-medium text-gray-700 mt-1">{kpi.label}</p>
+            <p className={`text-3xl font-black tabular-nums ${kpi.color}`}>{kpi.value}</p>
+            <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mt-1">{kpi.label}</p>
           </Card>
         ))}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-        {/* Student status pie */}
         <Card>
           <CardHeader>
-            <CardTitle>Distribuição de Status dos Alunos</CardTitle>
+            <CardTitle>Treinos completados (14 dias)</CardTitle>
+          </CardHeader>
+          <ResponsiveContainer width="100%" height={260}>
+            <AreaChart data={stats.completions_by_day}>
+              <defs>
+                <linearGradient id="completionGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor={chartColors.primary} stopOpacity={0.35} />
+                  <stop offset="95%" stopColor={chartColors.primary} stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chart.grid} />
+              <XAxis dataKey="label" tick={{ fontSize: 11, fill: chart.axis }} />
+              <YAxis tick={{ fontSize: 12, fill: chart.axis }} allowDecimals={false} />
+              <Tooltip contentStyle={tooltipStyle} />
+              <Area
+                type="monotone"
+                dataKey="count"
+                stroke={chartColors.primary}
+                fill="url(#completionGrad)"
+                strokeWidth={2}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Novos cadastros (6 semanas)</CardTitle>
+          </CardHeader>
+          <ResponsiveContainer width="100%" height={260}>
+            <BarChart data={stats.signups_by_week} barSize={32}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chart.grid} />
+              <XAxis dataKey="label" tick={{ fontSize: 11, fill: chart.axis }} />
+              <YAxis tick={{ fontSize: 12, fill: chart.axis }} allowDecimals={false} />
+              <Tooltip contentStyle={tooltipStyle} />
+              <Bar dataKey="count" fill={chartColors.accent} radius={[6, 6, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </Card>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Status dos Alunos</CardTitle>
           </CardHeader>
           <div className="flex items-center justify-center">
             <PieChart width={280} height={200}>
@@ -134,94 +219,163 @@ export default function Analytics() {
                   <Cell key={index} fill={entry.color} />
                 ))}
               </Pie>
-              <Tooltip />
+              <Tooltip contentStyle={tooltipStyle} />
             </PieChart>
-          </div>
-          <div className="flex justify-center gap-4 mt-2">
-            {studentStatusData.map((item) => (
-              <div key={item.name} className="flex items-center gap-1.5">
-                <div className="w-3 h-3 rounded-full" style={{ backgroundColor: item.color }} />
-                <span className="text-xs text-gray-600">{item.name}</span>
-              </div>
-            ))}
           </div>
         </Card>
 
-        {/* Content bar chart */}
         <Card>
           <CardHeader>
-            <CardTitle>Conteúdo da Plataforma</CardTitle>
+            <CardTitle>Atribuições por tipo</CardTitle>
           </CardHeader>
-          <ResponsiveContainer width="100%" height={220}>
-            <BarChart data={contentData} barSize={40}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0f0f0" />
-              <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-              <YAxis tick={{ fontSize: 12 }} allowDecimals={false} />
-              <Tooltip />
+          <ResponsiveContainer width="100%" height={200}>
+            <BarChart data={assignmentData} barSize={48}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chart.grid} />
+              <XAxis dataKey="name" tick={{ fontSize: 12, fill: chart.axis }} />
+              <YAxis tick={{ fontSize: 12, fill: chart.axis }} allowDecimals={false} />
+              <Tooltip contentStyle={tooltipStyle} />
               <Bar dataKey="value" radius={[6, 6, 0, 0]}>
-                {contentData.map((entry, i) => (
+                {assignmentData.map((entry, i) => (
                   <Cell key={i} fill={entry.fill} />
                 ))}
               </Bar>
             </BarChart>
           </ResponsiveContainer>
         </Card>
-      </div>
 
-      {/* Access codes pie */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card>
           <CardHeader>
-            <CardTitle>Uso de Códigos de Acesso</CardTitle>
+            <CardTitle>Conteúdo ativo</CardTitle>
           </CardHeader>
-          <div className="flex items-center justify-center">
-            <PieChart width={200} height={180}>
-              <Pie
-                data={codeData}
-                cx={100}
-                cy={90}
-                outerRadius={70}
-                innerRadius={35}
-                dataKey="value"
-              >
-                {codeData.map((entry, index) => (
-                  <Cell key={index} fill={entry.color} />
-                ))}
-              </Pie>
-              <Tooltip />
-            </PieChart>
-          </div>
-          <div className="flex justify-center gap-4 mt-2">
-            {codeData.map((item) => (
-              <div key={item.name} className="flex items-center gap-1.5">
-                <div className="w-3 h-3 rounded-full" style={{ backgroundColor: item.color }} />
-                <span className="text-xs text-gray-600">{item.name}</span>
+          <div className="space-y-3 pt-2">
+            {[
+              { label: 'Programas', value: stats.total_programs, color: 'bg-purple-500' },
+              { label: 'Treinos', value: stats.total_workouts, color: 'bg-blue-500' },
+              { label: 'Completos totais', value: stats.total_completions, color: 'bg-primary-500' },
+            ].map((row) => (
+              <div key={row.label} className="flex items-center gap-3">
+                <div className={`w-2 h-8 rounded-full ${row.color}`} />
+                <div className="flex-1">
+                  <p className="text-sm text-gray-500 dark:text-gray-400">{row.label}</p>
+                  <p className="text-xl font-bold text-gray-900 dark:text-gray-50 tabular-nums">
+                    {row.value}
+                  </p>
+                </div>
               </div>
             ))}
           </div>
         </Card>
+      </div>
 
-        {/* Summary table */}
-        <Card className="lg:col-span-2">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        <Card>
           <CardHeader>
-            <CardTitle>Resumo Geral</CardTitle>
+            <CardTitle>Treinos por nível</CardTitle>
+          </CardHeader>
+          <ResponsiveContainer width="100%" height={220}>
+            <BarChart data={levelData} layout="vertical" barSize={20}>
+              <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={chart.grid} />
+              <XAxis type="number" tick={{ fontSize: 12, fill: chart.axis }} allowDecimals={false} />
+              <YAxis
+                type="category"
+                dataKey="name"
+                width={90}
+                tick={{ fontSize: 11, fill: chart.axis }}
+              />
+              <Tooltip contentStyle={tooltipStyle} />
+              <Bar dataKey="value" fill="#3b82f6" radius={[0, 4, 4, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Treinos por tipo</CardTitle>
+          </CardHeader>
+          <ResponsiveContainer width="100%" height={220}>
+            <BarChart data={typeData} layout="vertical" barSize={20}>
+              <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={chart.grid} />
+              <XAxis type="number" tick={{ fontSize: 12, fill: chart.axis }} allowDecimals={false} />
+              <YAxis
+                type="category"
+                dataKey="name"
+                width={90}
+                tick={{ fontSize: 11, fill: chart.axis }}
+              />
+              <Tooltip contentStyle={tooltipStyle} />
+              <Bar dataKey="value" fill={chartColors.primary} radius={[0, 4, 4, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </Card>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Top alunos (completos)</CardTitle>
           </CardHeader>
           <div className="space-y-3">
-            {[
-              { label: 'Total de Alunos', value: stats?.total_students ?? 0 },
-              { label: 'Alunos Ativos', value: stats?.active_students ?? 0 },
-              { label: 'Alunos Pendentes', value: stats?.pending_students ?? 0 },
-              { label: 'Programas Cadastrados', value: stats?.total_programs ?? 0 },
-              { label: 'Treinos Cadastrados', value: stats?.total_workouts ?? 0 },
-              { label: 'Total de Atribuições', value: stats?.total_assignments ?? 0 },
-              { label: 'Códigos Gerados', value: stats?.total_access_codes ?? 0 },
-              { label: 'Códigos Utilizados', value: stats?.used_access_codes ?? 0 },
-            ].map(({ label, value }) => (
-              <div key={label} className="flex items-center justify-between py-2 border-b border-gray-50 last:border-0">
-                <span className="text-sm text-gray-600">{label}</span>
-                <span className="font-bold text-gray-900">{value}</span>
+            {stats.top_students.length === 0 && (
+              <p className="text-sm text-gray-400 text-center py-6">Sem dados ainda</p>
+            )}
+            {stats.top_students.map((student, i) => (
+              <div
+                key={student.id}
+                className="flex items-center gap-3 py-2 border-b border-gray-50 dark:border-gray-800 last:border-0"
+              >
+                <span className="w-7 h-7 rounded-full bg-primary-100 dark:bg-primary-950/50 text-primary-600 dark:text-primary-400 text-xs font-bold flex items-center justify-center">
+                  {i + 1}
+                </span>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
+                    {student.name}
+                  </p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{student.email}</p>
+                </div>
+                <span className="text-sm font-bold text-gray-900 dark:text-gray-50 tabular-nums">
+                  {student.completions}
+                </span>
               </div>
             ))}
+            <Link
+              to="/students"
+              className="text-sm text-primary-600 hover:underline font-medium block text-center pt-2"
+            >
+              Ver todos os alunos
+            </Link>
+          </div>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Treinos mais populares</CardTitle>
+          </CardHeader>
+          <div className="space-y-3">
+            {stats.popular_workouts.length === 0 && (
+              <p className="text-sm text-gray-400 text-center py-6">Sem completos ainda</p>
+            )}
+            {stats.popular_workouts.map((workout, i) => (
+              <div
+                key={workout.id}
+                className="flex items-center gap-3 py-2 border-b border-gray-50 dark:border-gray-800 last:border-0"
+              >
+                <span className="w-7 h-7 rounded-full bg-blue-100 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 text-xs font-bold flex items-center justify-center">
+                  {i + 1}
+                </span>
+                <p className="flex-1 text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
+                  {workout.title}
+                </p>
+                <span className="text-sm font-bold text-gray-900 dark:text-gray-50 tabular-nums">
+                  {workout.completions}
+                </span>
+              </div>
+            ))}
+            <Link
+              to="/workouts"
+              className="text-sm text-primary-600 hover:underline font-medium block text-center pt-2"
+            >
+              Ver biblioteca de treinos
+            </Link>
           </div>
         </Card>
       </div>

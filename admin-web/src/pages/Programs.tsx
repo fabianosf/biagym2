@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import { Link } from 'react-router-dom'
-import { Search, Plus, Pencil, Trash2 } from 'lucide-react'
+import { Search, Plus, Pencil, Trash2, UserPlus } from 'lucide-react'
 import { MainLayout } from '../layouts/MainLayout'
 import { Card } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
@@ -10,6 +10,7 @@ import { Badge } from '../components/ui/Badge'
 import { Table, TableHead, TableBody, Th, Td } from '../components/ui/Table'
 import { Dialog } from '../components/ui/Dialog'
 import { programService } from '../services/programService'
+import { isBrokenStorageUrl } from '../lib/supabase'
 import type { Program } from '../types'
 
 const LEVEL_LABELS: Record<string, string> = {
@@ -89,7 +90,7 @@ export default function Programs() {
       <Card padding="none">
         {loading ? (
           <div className="flex items-center justify-center h-40">
-            <div className="animate-spin w-8 h-8 border-4 border-[#E91E8C] border-t-transparent rounded-full" />
+            <div className="animate-spin w-8 h-8 border-4 border-primary-600 border-t-transparent rounded-full" />
           </div>
         ) : (
           <Table>
@@ -116,14 +117,14 @@ export default function Programs() {
                 <tr key={program.id} className="hover:bg-gray-50 transition-colors">
                   <Td>
                     <div className="flex items-center gap-3">
-                      {program.cover_image ? (
+                      {program.cover_image && !isBrokenStorageUrl(program.cover_image) ? (
                         <img
                           src={program.cover_image}
                           alt={program.title}
                           className="w-10 h-10 rounded-lg object-cover flex-shrink-0"
                         />
                       ) : (
-                        <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-[#E91E8C]/20 to-[#7C3AED]/20 flex items-center justify-center flex-shrink-0">
+                        <div className="w-10 h-10 rounded-lg bg-primary-50 dark:bg-primary-950/30 flex items-center justify-center flex-shrink-0">
                           <span className="text-lg">📋</span>
                         </div>
                       )}
@@ -148,6 +149,13 @@ export default function Programs() {
                   </Td>
                   <Td>
                     <div className="flex items-center gap-1">
+                      <Link
+                        to={`/programs/${program.id}/assign`}
+                        className="p-1.5 hover:bg-primary-50 rounded text-gray-400 hover:text-primary-600 transition-colors"
+                        title="Atribuir alunos"
+                      >
+                        <UserPlus size={14} />
+                      </Link>
                       <Link
                         to={`/programs/${program.id}/edit`}
                         className="p-1.5 hover:bg-blue-50 rounded text-gray-400 hover:text-blue-500 transition-colors"

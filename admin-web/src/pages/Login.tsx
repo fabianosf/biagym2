@@ -5,6 +5,7 @@ import { useAuthStore } from '../store/authStore'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import { Label } from '../components/ui/Label'
+import { BrandLogo } from '../components/BrandLogo'
 
 export default function Login() {
   const [email, setEmail] = useState('')
@@ -25,19 +26,15 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#E91E8C]/10 via-white to-[#7C3AED]/10 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
-        {/* Logo */}
         <div className="text-center mb-8">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#E91E8C] to-[#7C3AED] flex items-center justify-center mx-auto mb-4 shadow-lg">
-            <span className="text-white font-black text-3xl">B</span>
-          </div>
-          <h1 className="text-3xl font-black text-gray-900">BiaGym</h1>
-          <p className="text-gray-500 mt-1">Painel Administrativo</p>
+          <BrandLogo size="lg" className="mx-auto mb-4 shadow-md" />
+          <h1 className="text-3xl font-bold text-gray-900">Bem-vindo ao BiaGym</h1>
+          <p className="text-gray-500 mt-1">Painel administrativo</p>
         </div>
 
-        {/* Card */}
-        <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-8">
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
           <h2 className="text-xl font-bold text-gray-900 mb-1">Entrar</h2>
           <p className="text-sm text-gray-500 mb-6">
             Acesso exclusivo para administradores.
@@ -55,6 +52,11 @@ export default function Login() {
               <Input
                 id="email"
                 type="email"
+                inputMode="email"
+                autoComplete="email"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 placeholder="admin@biagym.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -69,6 +71,7 @@ export default function Login() {
                 <Input
                   id="password"
                   type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
                   placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}

@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import { Link } from 'react-router-dom'
-import { Search, Plus, Pencil, Trash2, Clock, Flame } from 'lucide-react'
+import { Search, Plus, Pencil, Trash2, Clock, Flame, UserPlus } from 'lucide-react'
 import { MainLayout } from '../layouts/MainLayout'
 import { Card } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
@@ -10,6 +10,7 @@ import { Badge } from '../components/ui/Badge'
 import { Table, TableHead, TableBody, Th, Td } from '../components/ui/Table'
 import { Dialog } from '../components/ui/Dialog'
 import { workoutService } from '../services/workoutService'
+import { isBrokenStorageUrl } from '../lib/supabase'
 import type { Workout } from '../types'
 
 const LEVEL_LABELS: Record<string, string> = {
@@ -106,7 +107,7 @@ export default function Workouts() {
       <Card padding="none">
         {loading ? (
           <div className="flex items-center justify-center h-40">
-            <div className="animate-spin w-8 h-8 border-4 border-[#E91E8C] border-t-transparent rounded-full" />
+            <div className="animate-spin w-8 h-8 border-4 border-primary-600 border-t-transparent rounded-full" />
           </div>
         ) : (
           <Table>
@@ -134,7 +135,7 @@ export default function Workouts() {
                 <tr key={workout.id} className="hover:bg-gray-50 transition-colors">
                   <Td>
                     <div className="flex items-center gap-3">
-                      {workout.thumbnail_url ? (
+                      {workout.thumbnail_url && !isBrokenStorageUrl(workout.thumbnail_url) ? (
                         <img
                           src={workout.thumbnail_url}
                           alt={workout.title}
@@ -192,6 +193,13 @@ export default function Workouts() {
                   </Td>
                   <Td>
                     <div className="flex items-center gap-1">
+                      <Link
+                        to={`/workouts/${workout.id}/assign`}
+                        className="p-1.5 hover:bg-primary-50 rounded text-gray-400 hover:text-primary-600 transition-colors"
+                        title="Atribuir alunos"
+                      >
+                        <UserPlus size={14} />
+                      </Link>
                       <Link
                         to={`/workouts/${workout.id}/edit`}
                         className="p-1.5 hover:bg-blue-50 rounded text-gray-400 hover:text-blue-500 transition-colors"

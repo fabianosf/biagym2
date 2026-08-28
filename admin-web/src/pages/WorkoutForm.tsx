@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { ArrowLeft, CheckCircle, Plus, X } from 'lucide-react'
+import { ArrowLeft, Plus, X } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { MainLayout } from '../layouts/MainLayout'
 import { Card, CardHeader, CardTitle } from '../components/ui/Card'
@@ -16,11 +16,12 @@ import { useToast } from '../lib/toast'
 import type { WorkoutFormData, Program } from '../types'
 
 export default function WorkoutForm() {
-  const { id } = useParams<{ id?: string }>()
-  const isEdit = !!id
+  const { id: routeId } = useParams<{ id?: string }>()
+  const id = routeId && routeId !== 'new' && routeId !== 'undefined' ? routeId : undefined
+  const isEdit = Boolean(id)
   const navigate = useNavigate()
   const toast = useToast()
-  const [success, setSuccess] = useState(false)
+  const savingRef = useRef(false)
   const [programs, setPrograms] = useState<Program[]>([])
   const [equipment, setEquipment] = useState<string[]>([])
   const [newEquipment, setNewEquipment] = useState('')
@@ -83,18 +84,36 @@ export default function WorkoutForm() {
   }
 
   const onSubmit = async (values: WorkoutFormData) => {
-    const payload = { ...values, equipment, video_url: videoUrl, thumbnail_url: thumbnailUrl }
+    if (savingRef.current) return
+    savingRef.current = true
+
+    const payload = {
+      ...values,
+      program: values.program || undefined,
+      equipment,
+      video_url: videoUrl,
+      thumbnail_url: thumbnailUrl || undefined,
+    }
+
     try {
       if (isEdit && id) {
         await workoutService.update(id, payload)
+        toast.success('Treino atualizado com sucesso!')
+        navigate('/workouts')
       } else {
-        await workoutService.create(payload)
+        const created = await workoutService.create(payload)
+        if (!created?.id) {
+          toast.success('Treino criado com sucesso!')
+          toast.info('Use "Atribuir alunos" na lista de treinos.')
+          navigate('/workouts')
+          return
+        }
+        toast.success('Treino criado! Agora selecione os alunos.')
+        navigate(`/workouts/${created.id}/assign`)
       }
-      toast.success(`Treino ${isEdit ? 'atualizado' : 'criado'} com sucesso!`)
-      setSuccess(true)
-      setTimeout(() => navigate('/workouts'), 1500)
     } catch (err: any) {
       toast.error(err?.readableMessage ?? 'Erro ao salvar treino.')
+      savingRef.current = false
     }
   }
 
@@ -105,15 +124,6 @@ export default function WorkoutForm() {
           <ArrowLeft size={18} />
         </button>
       </div>
-
-      {success && (
-        <div className="mb-4 flex items-center gap-2 p-4 bg-green-50 border border-green-200 rounded-xl text-green-700">
-          <CheckCircle size={18} />
-          <span className="font-medium">
-            Treino {isEdit ? 'atualizado' : 'criado'} com sucesso! Redirecionando...
-          </span>
-        </div>
-      )}
 
       <div className="max-w-2xl">
         <Card>
@@ -279,7 +289,7 @@ export default function WorkoutForm() {
               </div>
               <div className="flex items-end pb-1">
                 <label className="flex items-center gap-2 cursor-pointer">
-                  <input type="checkbox" {...register('is_active')} className="w-4 h-4 accent-[#E91E8C]" />
+                  <input type="checkbox" {...register('is_active')} className="w-4 h-4 accent-primary-600" />
                   <span className="text-sm font-medium text-gray-700">Treino ativo</span>
                 </label>
               </div>

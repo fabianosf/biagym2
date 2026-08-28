@@ -42,6 +42,20 @@ export const authService = {
     return data
   },
 
+  async validateSession(): Promise<AuthUser | null> {
+    const token = localStorage.getItem('access_token')
+    if (!token) return null
+
+    try {
+      const user = await this.getProfile()
+      return user
+    } catch {
+      localStorage.removeItem('access_token')
+      localStorage.removeItem('refresh_token')
+      return null
+    }
+  },
+
   async refreshToken(refresh: string) {
     const { data } = await api.post('/api/auth/token/refresh/', { refresh })
     return data.access as string

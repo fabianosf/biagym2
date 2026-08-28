@@ -8,7 +8,20 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = config('SECRET_KEY', default='django-insecure-change-me-in-production')
 DEBUG = config('DEBUG', default=True, cast=bool)
-ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='localhost,127.0.0.1,0.0.0.0').split(',')
+ALLOWED_HOSTS = [h.strip() for h in config('ALLOWED_HOSTS', default='localhost,127.0.0.1,0.0.0.0').split(',') if h.strip()]
+
+# Em desenvolvimento, aceita o IP da máquina na rede local (acesso pelo celular)
+if DEBUG:
+    import socket
+    try:
+        _sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        _sock.connect(('8.8.8.8', 80))
+        _lan_ip = _sock.getsockname()[0]
+        _sock.close()
+        if _lan_ip not in ALLOWED_HOSTS:
+            ALLOWED_HOSTS.append(_lan_ip)
+    except OSError:
+        pass
 
 INSTALLED_APPS = [
     'django.contrib.admin',

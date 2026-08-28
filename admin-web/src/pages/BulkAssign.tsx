@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, CheckCircle, Users, Search, ListChecks, Dumbbell } from 'lucide-react'
 import { MainLayout } from '../layouts/MainLayout'
-import { Card, CardHeader, CardTitle } from '../components/ui/Card'
+import { Card, CardTitle } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import { Label } from '../components/ui/Label'
@@ -114,7 +114,7 @@ export default function BulkAssign() {
     return (
       <MainLayout title="Atribuição em Massa">
         <div className="flex items-center justify-center h-64">
-          <div className="animate-spin w-10 h-10 border-4 border-[#E91E8C] border-t-transparent rounded-full" />
+          <div className="animate-spin w-10 h-10 border-4 border-primary-600 border-t-transparent rounded-full" />
         </div>
       </MainLayout>
     )
@@ -155,11 +155,11 @@ export default function BulkAssign() {
           <div className="p-4 border-b border-gray-100">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
-                <Users size={16} className="text-pink-500" />
+                <Users size={16} className="text-primary-500" />
                 <CardTitle>
                   Alunos
                   {selectedStudents.size > 0 && (
-                    <span className="ml-2 px-2 py-0.5 rounded-full bg-pink-100 text-pink-700 text-xs font-bold">
+                    <span className="ml-2 px-2 py-0.5 rounded-full bg-primary-100 text-primary-700 text-xs font-bold">
                       {selectedStudents.size} selecionado{selectedStudents.size !== 1 ? 's' : ''}
                     </span>
                   )}
@@ -167,7 +167,7 @@ export default function BulkAssign() {
               </div>
               <button
                 onClick={toggleAllStudents}
-                className="text-xs font-medium text-[#E91E8C] hover:underline"
+                className="text-xs font-medium text-primary-600 hover:underline"
               >
                 {selectedStudents.size === filteredStudents.length && filteredStudents.length > 0
                   ? 'Desmarcar todos'
@@ -195,22 +195,22 @@ export default function BulkAssign() {
                 <label
                   key={s.id}
                   className={`flex items-center gap-3 px-4 py-3 cursor-pointer transition-colors ${
-                    checked ? 'bg-pink-50' : 'hover:bg-gray-50'
+                    checked ? 'bg-primary-50' : 'hover:bg-gray-50'
                   }`}
                 >
                   <input
                     type="checkbox"
                     checked={checked}
                     onChange={() => toggleStudent(s.id)}
-                    className="w-4 h-4 accent-[#E91E8C] flex-shrink-0"
+                    className="w-4 h-4 accent-primary-600 flex-shrink-0"
                   />
-                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#E91E8C] to-[#7C3AED] flex items-center justify-center flex-shrink-0">
+                  <div className="w-8 h-8 rounded-full bg-primary-600 flex items-center justify-center flex-shrink-0">
                     <span className="text-white text-xs font-bold">
                       {s.first_name?.[0]?.toUpperCase() ?? '?'}
                     </span>
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className={`text-sm font-medium truncate ${checked ? 'text-[#E91E8C]' : 'text-gray-900'}`}>
+                    <p className={`text-sm font-medium truncate ${checked ? 'text-primary-600' : 'text-gray-900'}`}>
                       {s.first_name} {s.last_name}
                     </p>
                     <p className="text-xs text-gray-500 truncate">{s.email}</p>
@@ -242,7 +242,7 @@ export default function BulkAssign() {
                     onClick={() => setContentMode(mode)}
                     className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-medium border transition-all ${
                       contentMode === mode
-                        ? 'border-[#E91E8C] bg-pink-50 text-[#E91E8C]'
+                        ? 'border-primary-600 bg-primary-50 text-primary-600'
                         : 'border-gray-200 text-gray-600 hover:border-gray-300'
                     }`}
                   >
@@ -251,7 +251,7 @@ export default function BulkAssign() {
                       : <><Dumbbell size={15} /> Treinos</>
                     }
                     {selectedContent.size > 0 && contentMode === mode && (
-                      <span className="px-1.5 py-0.5 rounded-full bg-pink-200 text-pink-800 text-xs font-bold">
+                      <span className="px-1.5 py-0.5 rounded-full bg-primary-200 text-primary-800 text-xs font-bold">
                         {selectedContent.size}
                       </span>
                     )}
@@ -279,17 +279,17 @@ export default function BulkAssign() {
                   <label
                     key={item.id}
                     className={`flex items-center gap-3 px-4 py-3 cursor-pointer transition-colors ${
-                      checked ? 'bg-pink-50' : 'hover:bg-gray-50'
+                      checked ? 'bg-primary-50' : 'hover:bg-gray-50'
                     }`}
                   >
                     <input
                       type="checkbox"
                       checked={checked}
                       onChange={() => toggleContent(item.id)}
-                      className="w-4 h-4 accent-[#E91E8C] flex-shrink-0"
+                      className="w-4 h-4 accent-primary-600 flex-shrink-0"
                     />
                     <div className="flex-1 min-w-0">
-                      <p className={`text-sm font-medium truncate ${checked ? 'text-[#E91E8C]' : 'text-gray-900'}`}>
+                      <p className={`text-sm font-medium truncate ${checked ? 'text-primary-600' : 'text-gray-900'}`}>
                         {item.title}
                       </p>
                       {'duration_minutes' in item && (
@@ -333,7 +333,7 @@ export default function BulkAssign() {
                       : `treino${selectedContent.size !== 1 ? 's' : ''}`}{' '}
                     selecionado{selectedContent.size !== 1 ? 's' : ''}
                   </p>
-                  <p className="text-[#E91E8C] font-medium">
+                  <p className="text-primary-600 font-medium">
                     Total: {selectedStudents.size * selectedContent.size} atribuição{
                       selectedStudents.size * selectedContent.size !== 1 ? 'ões' : ''
                     } a criar

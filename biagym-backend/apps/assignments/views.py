@@ -8,7 +8,8 @@ from .models import StudentAssignment
 from .serializers import (
     StudentAssignmentSerializer, 
     StudentAssignmentCreateSerializer,
-    BulkAssignmentSerializer
+    BulkAssignmentSerializer,
+    send_assignment_notification,
 )
 from apps.users.permissions import IsAdminUser
 from apps.users.models import User
@@ -80,6 +81,7 @@ class StudentAssignmentViewSet(viewsets.ModelViewSet):
                                 assigned_by=request.user,
                                 notes=notes
                             )
+                            send_assignment_notification(assignment)
                             created_assignments.append(assignment)
             
             # Assign workouts
@@ -99,6 +101,7 @@ class StudentAssignmentViewSet(viewsets.ModelViewSet):
                                 assigned_by=request.user,
                                 notes=notes
                             )
+                            send_assignment_notification(assignment)
                             created_assignments.append(assignment)
             
             return Response({

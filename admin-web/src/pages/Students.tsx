@@ -77,7 +77,7 @@ export default function Students() {
 
         {loading ? (
           <div className="flex items-center justify-center h-40">
-            <div className="animate-spin w-8 h-8 border-4 border-[#E91E8C] border-t-transparent rounded-full" />
+            <div className="animate-spin w-8 h-8 border-4 border-primary-600 border-t-transparent rounded-full" />
           </div>
         ) : (
           <Table>
@@ -102,7 +102,7 @@ export default function Students() {
                 <tr key={student.id} className="hover:bg-gray-50 transition-colors">
                   <Td>
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#E91E8C] to-[#7C3AED] flex items-center justify-center flex-shrink-0">
+                      <div className="w-8 h-8 rounded-full bg-primary-600 flex items-center justify-center flex-shrink-0">
                         <span className="text-white text-xs font-bold">
                           {student.first_name?.[0]?.toUpperCase() ?? '?'}
                         </span>
@@ -128,7 +128,7 @@ export default function Students() {
                     <div className="flex items-center gap-2">
                       <Link
                         to={`/students/${student.id}`}
-                        className="text-xs font-medium text-[#E91E8C] hover:underline"
+                        className="text-xs font-medium text-primary-600 hover:underline"
                       >
                         Ver
                       </Link>

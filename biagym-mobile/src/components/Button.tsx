@@ -1,17 +1,17 @@
-import React from 'react';
-import { TouchableOpacity, Text, ActivityIndicator, ViewStyle, TextStyle } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { Colors } from '@/constants';
+import React, { useMemo } from 'react'
+import { TouchableOpacity, Text, ActivityIndicator, ViewStyle, TextStyle } from 'react-native'
+import { useThemeColors } from '@/hooks/useThemedStyles'
+import type { ThemeColors } from '@/theme'
 
 interface ButtonProps {
-  title: string;
-  onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'outline' | 'ghost';
-  size?: 'small' | 'medium' | 'large';
-  disabled?: boolean;
-  loading?: boolean;
-  style?: ViewStyle;
-  textStyle?: TextStyle;
+  title: string
+  onPress: () => void
+  variant?: 'primary' | 'secondary' | 'outline' | 'ghost'
+  size?: 'small' | 'medium' | 'large'
+  disabled?: boolean
+  loading?: boolean
+  style?: ViewStyle
+  textStyle?: TextStyle
 }
 
 export const Button: React.FC<ButtonProps> = ({
@@ -24,72 +24,50 @@ export const Button: React.FC<ButtonProps> = ({
   style,
   textStyle,
 }) => {
-  const getSizeStyles = () => {
-    switch (size) {
-      case 'small':
-        return { paddingHorizontal: 16, paddingVertical: 8 };
-      case 'large':
-        return { paddingHorizontal: 32, paddingVertical: 16 };
-      default:
-        return { paddingHorizontal: 24, paddingVertical: 12 };
-    }
-  };
+  const colors = useThemeColors()
 
-  const getVariantStyles = () => {
+  const variantStyles = useMemo(() => {
     const baseStyle = {
       borderRadius: 12,
-      ...getSizeStyles(),
+      paddingHorizontal: size === 'small' ? 16 : size === 'large' ? 32 : 24,
+      paddingVertical: size === 'small' ? 8 : size === 'large' ? 16 : 12,
       justifyContent: 'center' as const,
       alignItems: 'center' as const,
-    };
+    }
 
     const baseTextStyle = {
       fontWeight: '600' as const,
       fontSize: size === 'small' ? 14 : 16,
-    };
+    }
 
     switch (variant) {
       case 'secondary':
         return {
-          button: { ...baseStyle, backgroundColor: Colors.accent[500] },
-          text: { ...baseTextStyle, color: Colors.white },
-        };
+          button: { ...baseStyle, backgroundColor: colors.accent[500] },
+          text: { ...baseTextStyle, color: colors.black },
+        }
       case 'outline':
         return {
-          button: { ...baseStyle, backgroundColor: 'transparent', borderWidth: 2, borderColor: Colors.primary[600] },
-          text: { ...baseTextStyle, color: Colors.primary[600] },
-        };
+          button: {
+            ...baseStyle,
+            backgroundColor: 'transparent',
+            borderWidth: 2,
+            borderColor: colors.primary[600],
+          },
+          text: { ...baseTextStyle, color: colors.primary[600] },
+        }
       case 'ghost':
         return {
           button: { ...baseStyle, backgroundColor: 'transparent' },
-          text: { ...baseTextStyle, color: Colors.primary[600] },
-        };
+          text: { ...baseTextStyle, color: colors.primary[600] },
+        }
       default:
         return {
-          button: { ...baseStyle, backgroundColor: Colors.primary[600] },
-          text: { ...baseTextStyle, color: Colors.white },
-        };
+          button: { ...baseStyle, backgroundColor: colors.primary[600] },
+          text: { ...baseTextStyle, color: '#ffffff' },
+        }
     }
-  };
-
-  const variantStyles = getVariantStyles();
-
-  if (variant === 'primary') {
-    return (
-      <TouchableOpacity
-        onPress={onPress}
-        disabled={disabled || loading}
-        activeOpacity={0.8}
-        style={[variantStyles.button, { opacity: disabled ? 0.5 : 1 }, style]}
-      >
-        {loading ? (
-          <ActivityIndicator color={Colors.white} />
-        ) : (
-          <Text style={[variantStyles.text, textStyle]}>{title}</Text>
-        )}
-      </TouchableOpacity>
-    );
-  }
+  }, [colors, size, variant])
 
   return (
     <TouchableOpacity
@@ -104,5 +82,5 @@ export const Button: React.FC<ButtonProps> = ({
         <Text style={[variantStyles.text, textStyle]}>{title}</Text>
       )}
     </TouchableOpacity>
-  );
-};
+  )
+}

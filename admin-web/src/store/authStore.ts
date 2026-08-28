@@ -2,13 +2,16 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { AuthUser } from '../types'
 import { authService } from '../services/authService'
+import { getAxiosErrorMessage } from '../services/api'
 
 interface AuthState {
   user: AuthUser | null
   isAuthenticated: boolean
   isLoading: boolean
+  isHydrating: boolean
   error: string | null
 
+  hydrateSession: () => Promise<void>
   login: (email: string, password: string) => Promise<void>
   loginStudent: (email: string, accessCode: string) => Promise<void>
   logout: () => Promise<void>
@@ -17,12 +20,7 @@ interface AuthState {
 }
 
 function extractError(err: unknown): string {
-  const ax = err as { readableMessage?: string; message?: string }
-  return (
-    ax.readableMessage ||
-    (err instanceof Error ? err.message : null) ||
-    'Credenciais inválidas. Tente novamente.'
-  )
+  return getAxiosErrorMessage(err, 'Credenciais inválidas. Tente novamente.')
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -31,12 +29,31 @@ export const useAuthStore = create<AuthState>()(
       user: null,
       isAuthenticated: false,
       isLoading: false,
+      isHydrating: true,
       error: null,
+
+      hydrateSession: async () => {
+        set({ isHydrating: true })
+        try {
+          const user = await authService.validateSession()
+          if (!user) {
+            set({ user: null, isAuthenticated: false, isHydrating: false })
+            return
+          }
+          set({ user, isAuthenticated: true, isHydrating: false })
+        } catch {
+          await authService.logout().catch(() => {})
+          set({ user: null, isAuthenticated: false, isHydrating: false })
+        }
+      },
 
       login: async (email, password) => {
         set({ isLoading: true, error: null })
         try {
-          const { user } = await authService.login({ email, password })
+          const { user } = await authService.login({
+            email: email.trim(),
+            password: password.trim(),
+          })
           if (user.role !== 'admin') {
             await authService.logout()
             throw new Error(
@@ -90,6 +107,10 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: 'biagym-admin-auth',
+      partialize: (state) => ({
+        user: state.user,
+        isAuthenticated: state.isAuthenticated,
+      }),
     }
   )
 )

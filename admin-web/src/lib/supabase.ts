@@ -1,13 +1,32 @@
 import { createClient } from '@supabase/supabase-js'
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string
+const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim() ?? ''
+const supabaseAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim() ?? ''
 
-if (!supabaseUrl || !supabaseAnonKey) {
-  console.warn(
-    '[BiaGym] Supabase não configurado. ' +
-    'Defina VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY no .env do admin-web.'
+const PLACEHOLDER_MARKERS = [
+  'SEU_PROJETO',
+  'seu_projeto',
+  'placeholder',
+  'xxxxxxxxxxxx',
+  'sua_anon_key',
+  'sua_anon_key_aqui',
+]
+
+export function isSupabaseConfigured(): boolean {
+  if (!supabaseUrl || !supabaseAnonKey) return false
+  if (!supabaseUrl.includes('supabase.co')) return false
+
+  const lowerUrl = supabaseUrl.toLowerCase()
+  const lowerKey = supabaseAnonKey.toLowerCase()
+  return !PLACEHOLDER_MARKERS.some(
+    (marker) => lowerUrl.includes(marker.toLowerCase()) || lowerKey.includes(marker.toLowerCase()),
   )
+}
+
+export function isBrokenStorageUrl(url?: string | null): boolean {
+  if (!url) return false
+  const lower = url.toLowerCase()
+  return PLACEHOLDER_MARKERS.some((marker) => lower.includes(marker.toLowerCase()))
 }
 
 export const supabase = createClient(
@@ -15,13 +34,11 @@ export const supabase = createClient(
   supabaseAnonKey || 'placeholder',
 )
 
-// Bucket names — crie esses buckets no painel do Supabase com política pública de leitura
 export const BUCKETS = {
   VIDEOS: 'videos',
   IMAGES: 'images',
 } as const
 
-/** Retorna a URL pública de um arquivo no storage */
 export function getPublicUrl(bucket: string, path: string): string {
   const { data } = supabase.storage.from(bucket).getPublicUrl(path)
   return data.publicUrl

@@ -1,10 +1,15 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, Switch } from 'react-native';
+import { AppImage } from '@/components/AppImage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuthStore } from '@/store/authStore';
+import { usePreferencesStore, useAppTheme } from '@/store/preferencesStore';
+import { getThemeColors } from '@/theme';
+import { useThemedStyles } from '@/hooks/useThemedStyles';
+import type { ThemeColors } from '@/theme';
+import { t } from '@/i18n';
 import { Button } from '@/components/Button';
 import { Input } from '@/components/Input';
-import { Colors } from '@/constants';
 import type { User } from '@/types';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -14,6 +19,13 @@ export const ProfileScreen = ({ navigation }: any) => {
   const user = useAuthStore(state => state.user);
   const logout = useAuthStore(state => state.logout);
   const updateUser = useAuthStore(state => state.updateUser);
+  const { isDark } = useAppTheme();
+  const colors = getThemeColors(isDark);
+  const styles = useThemedStyles(createStyles);
+  const theme = usePreferencesStore(state => state.theme);
+  const locale = usePreferencesStore(state => state.locale);
+  const setTheme = usePreferencesStore(state => state.setTheme);
+  const setLocale = usePreferencesStore(state => state.setLocale);
   
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({
@@ -36,27 +48,23 @@ export const ProfileScreen = ({ navigation }: any) => {
         fitness_goal: formData.fitness_goal || undefined,
       });
       setIsEditing(false);
-      Alert.alert('Sucesso', 'Perfil atualizado com sucesso!');
+      Alert.alert(t('settings.success'), t('profile.saveSuccess'));
     } catch (error) {
-      Alert.alert('Erro', 'Não foi possível atualizar o perfil');
+      Alert.alert(t('settings.danger'), t('profile.saveError'));
     }
   };
 
   const handleLogout = () => {
     Alert.alert(
-      'Sair da Conta',
-      'Tem certeza que deseja sair?',
+      t('profile.logoutConfirmTitle'),
+      t('profile.logoutConfirmMessage'),
       [
-        { text: 'Cancelar', style: 'cancel' },
+        { text: t('profile.cancel'), style: 'cancel' },
         {
-          text: 'Sair',
+          text: t('profile.logoutAction'),
           style: 'destructive',
           onPress: async () => {
             await logout();
-            navigation.reset({
-              index: 0,
-              routes: [{ name: 'login' }],
-            });
           },
         },
       ]
@@ -70,7 +78,7 @@ export const ProfileScreen = ({ navigation }: any) => {
   if (!user) {
     return (
       <View style={[styles.container, { paddingTop: insets.top }]}>
-        <Text>Carregando perfil...</Text>
+        <Text>{t('profile.loading')}</Text>
       </View>
     );
   }
@@ -80,12 +88,12 @@ export const ProfileScreen = ({ navigation }: any) => {
       {/* Header with Avatar */}
       <View style={styles.header}>
         <LinearGradient 
-          colors={[Colors.primary[600], Colors.primary[700]]} 
+          colors={[colors.primary[600], colors.primary[700]]} 
           style={styles.headerGradient}
         >
           <View style={styles.avatarContainer}>
             {user.avatar_url ? (
-              <Image source={{ uri: user.avatar_url }} style={styles.avatar} />
+              <AppImage source={{ uri: user.avatar_url }} style={styles.avatar} resizeMode="cover" />
             ) : (
               <View style={styles.avatarPlaceholder}>
                 <Text style={styles.avatarText}>
@@ -94,7 +102,7 @@ export const ProfileScreen = ({ navigation }: any) => {
               </View>
             )}
             <TouchableOpacity style={styles.editAvatarButton}>
-              <Ionicons name="camera" size={20} color={Colors.white} />
+              <Ionicons name="camera" size={20} color="#fff" />
             </TouchableOpacity>
           </View>
           
@@ -104,11 +112,11 @@ export const ProfileScreen = ({ navigation }: any) => {
           <View style={styles.statusBadge}>
             <View style={[
               styles.statusDot,
-              { backgroundColor: user.status === 'active' ? Colors.green[500] : Colors.gray[400] }
+              { backgroundColor: user.status === 'active' ? colors.green[500] : colors.gray[400] }
             ]} />
             <Text style={styles.statusText}>
-              {user.status === 'active' ? 'Conta Ativa' : 
-               user.status === 'pending' ? 'Aguardando Aprovação' : 'Bloqueada'}
+              {user.status === 'active' ? t('profile.active') :
+               user.status === 'pending' ? t('profile.pending') : t('profile.blocked')}
             </Text>
           </View>
         </LinearGradient>
@@ -120,8 +128,8 @@ export const ProfileScreen = ({ navigation }: any) => {
           style={styles.editButton}
           onPress={() => setIsEditing(true)}
         >
-          <Ionicons name="create-outline" size={20} color={Colors.primary[600]} />
-          <Text style={styles.editButtonText}>Editar Perfil</Text>
+          <Ionicons name="create-outline" size={20} color={colors.primary[600]} />
+          <Text style={styles.editButtonText}>{t('profile.editProfile')}</Text>
         </TouchableOpacity>
       )}
 
@@ -239,15 +247,81 @@ export const ProfileScreen = ({ navigation }: any) => {
 
         {/* Streak Info */}
         <View style={styles.streakCard}>
-          <Ionicons name="flame" size={32} color={Colors.primary[500]} />
+          <Ionicons name="flame" size={32} color={colors.primary[500]} />
           <View style={styles.streakContent}>
-            <Text style={styles.streakTitle}>Sequência Atual</Text>
+            <Text style={styles.streakTitle}>{t('profile.streak')}</Text>
             <Text style={styles.streakText}>
-              {user.current_streak} {user.current_streak === 1 ? 'dia' : 'dias'} consecutivos
+              {user.current_streak === 1
+                ? t('profile.streakDay', { count: user.current_streak })
+                : t('profile.streakDays', { count: user.current_streak })}
             </Text>
             <Text style={styles.strekSubtitle}>
-              Recorde: {user.longest_streak} {user.longest_streak === 1 ? 'dia' : 'dias'}
+              {user.longest_streak === 1
+                ? t('profile.recordOne', { count: user.longest_streak })
+                : t('profile.record', { count: user.longest_streak })}
             </Text>
+          </View>
+        </View>
+
+        {/* Preferences */}
+        <View style={[styles.preferencesCard, { backgroundColor: colors.white }]}>
+          <Text style={[styles.preferencesTitle, { color: colors.gray[900] }]}>
+            {t('profile.preferences')}
+          </Text>
+
+          <View style={styles.preferenceRow}>
+            <View style={styles.preferenceInfo}>
+              <Text style={[styles.preferenceLabel, { color: colors.gray[900] }]}>
+                {t('profile.darkMode')}
+              </Text>
+            </View>
+            <Switch
+              value={theme === 'dark'}
+              onValueChange={(value) => setTheme(value ? 'dark' : 'light')}
+              trackColor={{ false: colors.gray[300], true: colors.primary[600] }}
+            />
+          </View>
+
+          <Text style={[styles.preferenceLabel, { color: colors.gray[900], marginBottom: 8 }]}>
+            {t('profile.language')}
+          </Text>
+          <View style={styles.langRow}>
+            <TouchableOpacity
+              style={[
+                styles.langChip,
+                { borderColor: colors.gray[200] },
+                locale === 'pt' && { borderColor: colors.primary[600], backgroundColor: colors.primary[50] },
+              ]}
+              onPress={() => setLocale('pt')}
+            >
+              <Text
+                style={[
+                  styles.langChipText,
+                  { color: colors.gray[600] },
+                  locale === 'pt' && { color: colors.primary[600] },
+                ]}
+              >
+                PT
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[
+                styles.langChip,
+                { borderColor: colors.gray[200] },
+                locale === 'en' && { borderColor: colors.primary[600], backgroundColor: colors.primary[50] },
+              ]}
+              onPress={() => setLocale('en')}
+            >
+              <Text
+                style={[
+                  styles.langChipText,
+                  { color: colors.gray[600] },
+                  locale === 'en' && { color: colors.primary[600] },
+                ]}
+              >
+                EN
+              </Text>
+            </TouchableOpacity>
           </View>
         </View>
 
@@ -257,26 +331,26 @@ export const ProfileScreen = ({ navigation }: any) => {
             style={styles.actionButton}
             onPress={() => navigation.navigate('settings')}
           >
-            <Ionicons name="settings-outline" size={24} color={Colors.gray[700]} />
-            <Text style={styles.actionButtonText}>Configurações</Text>
-            <Ionicons name="chevron-forward" size={24} color={Colors.gray[400]} />
+            <Ionicons name="settings-outline" size={24} color={colors.gray[700]} />
+            <Text style={styles.actionButtonText}>{t('profile.settings')}</Text>
+            <Ionicons name="chevron-forward" size={24} color={colors.gray[400]} />
           </TouchableOpacity>
 
           <TouchableOpacity 
             style={styles.actionButton}
             onPress={() => navigation.navigate('notifications')}
           >
-            <Ionicons name="notifications-outline" size={24} color={Colors.gray[700]} />
-            <Text style={styles.actionButtonText}>Notificações</Text>
-            <Ionicons name="chevron-forward" size={24} color={Colors.gray[400]} />
+            <Ionicons name="notifications-outline" size={24} color={colors.gray[700]} />
+            <Text style={styles.actionButtonText}>{t('profile.notifications')}</Text>
+            <Ionicons name="chevron-forward" size={24} color={colors.gray[400]} />
           </TouchableOpacity>
 
           <TouchableOpacity 
             style={[styles.actionButton, styles.logoutButton]}
             onPress={handleLogout}
           >
-            <Ionicons name="log-out-outline" size={24} color={Colors.primary[600]} />
-            <Text style={[styles.actionButtonText, styles.logoutButtonText]}>Sair da Conta</Text>
+            <Ionicons name="log-out-outline" size={24} color={colors.primary[600]} />
+            <Text style={[styles.actionButtonText, styles.logoutButtonText]}>{t('profile.logout')}</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -284,10 +358,11 @@ export const ProfileScreen = ({ navigation }: any) => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.gray[50],
+    backgroundColor: colors.gray[50],
   },
   header: {
     paddingBottom: 40,
@@ -311,14 +386,14 @@ const styles = StyleSheet.create({
     width: 100,
     height: 100,
     borderRadius: 50,
-    backgroundColor: Colors.white,
+    backgroundColor: colors.white,
     justifyContent: 'center',
     alignItems: 'center',
   },
   avatarText: {
     fontSize: 36,
     fontWeight: '700',
-    color: Colors.primary[600],
+    color: colors.primary[600],
   },
   editAvatarButton: {
     position: 'absolute',
@@ -327,19 +402,19 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: Colors.primary[600],
+    backgroundColor: colors.primary[600],
     justifyContent: 'center',
     alignItems: 'center',
   },
   userName: {
     fontSize: 24,
     fontWeight: '700',
-    color: Colors.white,
+    color: '#fff',
     marginBottom: 4,
   },
   userEmail: {
     fontSize: 14,
-    color: Colors.gray[200],
+    color: 'rgba(255,255,255,0.75)',
     marginBottom: 16,
   },
   statusBadge: {
@@ -358,7 +433,7 @@ const styles = StyleSheet.create({
   },
   statusText: {
     fontSize: 12,
-    color: Colors.white,
+    color: '#fff',
     fontWeight: '600',
   },
   editButton: {
@@ -367,24 +442,26 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 12,
     margin: 20,
-    backgroundColor: Colors.white,
+    backgroundColor: colors.white,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: Colors.primary[200],
+    borderColor: colors.primary[200],
     gap: 8,
   },
   editButtonText: {
     fontSize: 14,
     fontWeight: '600',
-    color: Colors.primary[600],
+    color: colors.primary[600],
   },
   content: {
     paddingHorizontal: 20,
   },
   form: {
-    backgroundColor: Colors.white,
+    backgroundColor: colors.white,
     borderRadius: 16,
     padding: 20,
+    borderWidth: 1,
+    borderColor: colors.gray[200],
   },
   input: {
     marginBottom: 16,
@@ -398,31 +475,35 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   info: {
-    backgroundColor: Colors.white,
+    backgroundColor: colors.white,
     borderRadius: 16,
     padding: 20,
+    borderWidth: 1,
+    borderColor: colors.gray[200],
   },
   infoGroup: {
     marginBottom: 20,
   },
   infoLabel: {
     fontSize: 12,
-    color: Colors.gray[500],
+    color: colors.gray[500],
     marginBottom: 4,
     textTransform: 'uppercase',
   },
   infoValue: {
     fontSize: 16,
-    color: Colors.gray[900],
+    color: colors.gray[900],
     fontWeight: '500',
   },
   streakCard: {
     flexDirection: 'row',
-    backgroundColor: Colors.primary[50],
+    backgroundColor: colors.primary[50],
     borderRadius: 16,
     padding: 20,
     alignItems: 'center',
     marginVertical: 20,
+    borderWidth: 1,
+    borderColor: colors.primary[100],
   },
   streakContent: {
     flex: 1,
@@ -431,42 +512,82 @@ const styles = StyleSheet.create({
   streakTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: Colors.gray[900],
+    color: colors.gray[900],
     marginBottom: 4,
   },
   streakText: {
     fontSize: 14,
-    color: Colors.gray[600],
+    color: colors.gray[600],
     marginBottom: 2,
   },
   strekSubtitle: {
     fontSize: 12,
-    color: Colors.gray[500],
+    color: colors.gray[500],
   },
   actions: {
-    backgroundColor: Colors.white,
+    backgroundColor: colors.white,
     borderRadius: 16,
     overflow: 'hidden',
     marginBottom: 20,
+    borderWidth: 1,
+    borderColor: colors.gray[200],
   },
   actionButton: {
     flexDirection: 'row',
     alignItems: 'center',
     padding: 16,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.gray[100],
+    borderBottomColor: colors.gray[100],
   },
   actionButtonText: {
     flex: 1,
     fontSize: 16,
-    color: Colors.gray[700],
+    color: colors.gray[700],
     marginLeft: 12,
   },
   logoutButton: {
     borderBottomWidth: 0,
   },
   logoutButtonText: {
-    color: Colors.primary[600],
+    color: colors.primary[600],
     fontWeight: '600',
+  },
+  preferencesCard: {
+    borderRadius: 16,
+    padding: 20,
+    marginBottom: 20,
+  },
+  preferencesTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    marginBottom: 16,
+  },
+  preferenceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 16,
+  },
+  preferenceInfo: {
+    flex: 1,
+  },
+  preferenceLabel: {
+    fontSize: 15,
+    fontWeight: '500',
+  },
+  langRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  langChip: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    alignItems: 'center',
+  },
+  langChipText: {
+    fontSize: 13,
+    fontWeight: '700',
   },
 });

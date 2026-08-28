@@ -1,5 +1,5 @@
 import axios, { AxiosInstance, InternalAxiosRequestConfig, AxiosError } from 'axios';
-import { API_BASE_URL, StorageKeys } from '@/constants';
+import { API_BASE_URL } from '@/constants';
 import { storage } from '@/utils/storage';
 
 export const api: AxiosInstance = axios.create({
@@ -52,8 +52,10 @@ api.interceptors.response.use(
 
         return api(originalRequest);
       } catch (refreshError) {
-        // Refresh failed - logout user
         await storage.clear();
+        void import('@/store/authStore').then(({ useAuthStore }) => {
+          useAuthStore.setState({ user: null, isAuthenticated: false });
+        });
         return Promise.reject(refreshError);
       }
     }

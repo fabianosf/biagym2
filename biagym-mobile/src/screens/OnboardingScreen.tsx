@@ -1,9 +1,14 @@
-import React, { useEffect, useRef } from 'react';
-import { View, Text, Image, StyleSheet, Dimensions, ScrollView } from 'react-native';
+import React, { useEffect } from 'react';
+import { View, Text, StyleSheet, Dimensions, ScrollView } from 'react-native';
+import { AppImage } from '@/components/AppImage';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Colors, Screens, StorageKeys } from '@/constants';
+import { useNavigation } from '@react-navigation/native';
+import { Screens, StorageKeys, Images } from '@/constants';
+import { useThemeColors, useThemedStyles } from '@/hooks/useThemedStyles';
+import type { ThemeColors } from '@/theme';
 import { storage } from '@/utils/storage';
+import { useAuthStore } from '@/store/authStore';
 import { Button } from '@/components/Button';
 
 const { width } = Dimensions.get('window');
@@ -12,24 +17,28 @@ const slides = [
   {
     title: 'Treinos Personalizados',
     description: 'Receba programas e treinos exclusivos selecionados pelo seu treinador.',
-    image: 'https://via.placeholder.com/400x500?text=Workout',
+    image: Images.placeholder,
   },
   {
     title: 'Acompanhe Seu Progresso',
     description: 'Veja sua evolução, sequência de treinos e conquistas em tempo real.',
-    image: 'https://via.placeholder.com/400x500?text=Progress',
+    image: Images.placeholder,
   },
   {
     title: 'Treine Onde Quiser',
     description: 'Acesse seus treinos em casa, na academia ou onde preferir.',
-    image: 'https://via.placeholder.com/400x500?text=Anywhere',
+    image: Images.placeholder,
   },
 ];
 
-export const OnboardingScreen = ({ navigation }: any) => {
+export const OnboardingScreen = () => {
   const insets = useSafeAreaInsets();
+  const colors = useThemeColors();
+  const styles = useThemedStyles(createStyles);
+  const navigation = useNavigation<any>();
+  const scrollRef = React.useRef<ScrollView>(null);
   const [currentIndex, setCurrentIndex] = React.useState(0);
-  const scrollRef = useRef<ScrollView>(null);
+  const refreshUser = useAuthStore(state => state.refreshUser);
 
   useEffect(() => {
     checkOnboarding();
@@ -38,19 +47,21 @@ export const OnboardingScreen = ({ navigation }: any) => {
   const checkOnboarding = async () => {
     const hasSeen = await storage.getItem(StorageKeys.HAS_SEEN_ONBOARDING);
     if (hasSeen) {
-      navigation.replace(Screens.LOGIN);
+      await refreshUser();
+      navigation.navigate(Screens.LOGIN);
     }
   };
 
-  const handleNext = () => {
-    const next = currentIndex + 1;
+  const goNext = () => {
+    const next = Math.min(currentIndex + 1, slides.length - 1);
     scrollRef.current?.scrollTo({ x: next * width, animated: true });
     setCurrentIndex(next);
   };
 
   const handleGetStarted = async () => {
     await storage.setItem(StorageKeys.HAS_SEEN_ONBOARDING, 'true');
-    navigation.replace(Screens.LOGIN);
+    await refreshUser();
+    navigation.navigate(Screens.LOGIN);
   };
 
   return (
@@ -60,7 +71,6 @@ export const OnboardingScreen = ({ navigation }: any) => {
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
-        scrollEnabled={false}
         onMomentumScrollEnd={(e) => {
           const newIndex = Math.round(e.nativeEvent.contentOffset.x / width);
           setCurrentIndex(newIndex);
@@ -68,7 +78,7 @@ export const OnboardingScreen = ({ navigation }: any) => {
       >
         {slides.map((slide, index) => (
           <View key={index} style={[styles.slide, { width }]}>
-            <Image source={{ uri: slide.image }} style={styles.slideImage} resizeMode="cover" />
+            <AppImage source={slide.image} style={styles.slideImage} resizeMode="cover" />
             <LinearGradient colors={['transparent', 'rgba(0,0,0,0.8)']} style={styles.slideGradient}>
               <View style={styles.slideContent}>
                 <Text style={styles.slideTitle}>{slide.title}</Text>
@@ -94,7 +104,7 @@ export const OnboardingScreen = ({ navigation }: any) => {
 
         <Button
           title={currentIndex === slides.length - 1 ? 'Começar' : 'Próximo'}
-          onPress={currentIndex === slides.length - 1 ? handleGetStarted : handleNext}
+          onPress={currentIndex === slides.length - 1 ? handleGetStarted : goNext}
           style={styles.button}
         />
       </View>
@@ -102,10 +112,11 @@ export const OnboardingScreen = ({ navigation }: any) => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.white,
+    backgroundColor: colors.gray[50],
   },
   slide: {
     justifyContent: 'center',
@@ -131,13 +142,13 @@ const styles = StyleSheet.create({
   slideTitle: {
     fontSize: 32,
     fontWeight: '700',
-    color: Colors.white,
+    color: '#fff',
     textAlign: 'center',
     marginBottom: 16,
   },
   slideDescription: {
     fontSize: 18,
-    color: Colors.gray[200],
+    color: 'rgba(255,255,255,0.8)',
     textAlign: 'center',
     lineHeight: 26,
   },
@@ -160,11 +171,11 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   activeDot: {
-    backgroundColor: Colors.primary[600],
+    backgroundColor: colors.primary[600],
     width: 24,
   },
   inactiveDot: {
-    backgroundColor: Colors.gray[300],
+    backgroundColor: colors.gray[300],
   },
   button: {
     marginTop: 16,

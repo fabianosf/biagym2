@@ -1,4 +1,5 @@
 import api from './api';
+import { StorageKeys } from '@/constants';
 import { storage } from '@/utils/storage';
 import type { LoginRequest, LoginResponse, RegisterRequest, User } from '@/types';
 
@@ -20,6 +21,23 @@ export const authService = {
 
   async logout(): Promise<void> {
     await storage.clear();
+  },
+
+  async validateSession(): Promise<User | null> {
+    const token = await storage.getAccessToken();
+    if (!token) {
+      await storage.clear();
+      return null;
+    }
+
+    try {
+      const response = await api.get<User>('/users/me/');
+      await storage.setUserData(JSON.stringify(response.data));
+      return response.data;
+    } catch {
+      await storage.clear();
+      return null;
+    }
   },
 
   async getCurrentUser(): Promise<User | null> {

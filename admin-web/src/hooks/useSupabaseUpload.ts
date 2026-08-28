@@ -1,10 +1,11 @@
 import { useState, useCallback } from 'react'
-import { supabase, BUCKETS, getPublicUrl } from '../lib/supabase'
+import api from '../services/api'
+import { supabase, BUCKETS, getPublicUrl, isSupabaseConfigured } from '../lib/supabase'
 
 export type UploadKind = 'video' | 'image'
 
 interface UploadState {
-  progress: number      // 0–100
+  progress: number
   uploading: boolean
   error: string | null
   url: string | null
@@ -16,8 +17,8 @@ const ACCEPT: Record<UploadKind, string> = {
 }
 
 const MAX_SIZE: Record<UploadKind, number> = {
-  video: 500 * 1024 * 1024,  // 500 MB
-  image: 10  * 1024 * 1024,  //  10 MB
+  video: 500 * 1024 * 1024,
+  image: 10 * 1024 * 1024,
 }
 
 const BUCKET_FOR: Record<UploadKind, string> = {
@@ -27,9 +28,21 @@ const BUCKET_FOR: Record<UploadKind, string> = {
 
 function sanitizeName(name: string): string {
   return name
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '') // strip accents
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-zA-Z0-9._-]/g, '-')
     .toLowerCase()
+}
+
+async function uploadToBackend(file: File, folder: string): Promise<string> {
+  const formData = new FormData()
+  formData.append('file', file)
+  formData.append('folder', folder || 'uploads')
+
+  const { data } = await api.post<{ url: string }>('/api/media/upload/', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  })
+
+  return data.url
 }
 
 export function useSupabaseUpload(kind: UploadKind, folder = '') {
@@ -43,9 +56,9 @@ export function useSupabaseUpload(kind: UploadKind, folder = '') {
   const acceptTypes = ACCEPT[kind]
   const maxBytes = MAX_SIZE[kind]
   const bucket = BUCKET_FOR[kind]
+  const useSupabase = isSupabaseConfigured()
 
   const upload = useCallback(async (file: File): Promise<string | null> => {
-    // Client-side validation
     if (!acceptTypes.split(',').some((t) => file.type.match(t.replace('*', '.*')))) {
       setState((s) => ({ ...s, error: `Tipo de arquivo inválido (${file.type})` }))
       return null
@@ -58,37 +71,51 @@ export function useSupabaseUpload(kind: UploadKind, folder = '') {
       return null
     }
 
-    const timestamp = Date.now()
-    const safe = sanitizeName(file.name)
-    const path = folder ? `${folder}/${timestamp}-${safe}` : `${timestamp}-${safe}`
+    setState({ progress: 10, uploading: true, error: null, url: null })
 
-    setState({ progress: 0, uploading: true, error: null, url: null })
+    try {
+      if (!useSupabase) {
+        const publicUrl = await uploadToBackend(file, folder)
+        setState({ progress: 100, uploading: false, error: null, url: publicUrl })
+        return publicUrl
+      }
 
-    const { error: uploadError } = await supabase.storage
-      .from(bucket)
-      .upload(path, file, {
-        cacheControl: '3600',
-        upsert: false,
-        // Simulate progress since Supabase JS v2 doesn't expose upload progress natively
-      })
+      const timestamp = Date.now()
+      const safe = sanitizeName(file.name)
+      const path = folder ? `${folder}/${timestamp}-${safe}` : `${timestamp}-${safe}`
 
-    if (uploadError) {
-      setState((s) => ({
-        ...s,
-        uploading: false,
-        error: uploadError.message || 'Erro ao fazer upload',
-      }))
+      const { error: uploadError } = await supabase.storage
+        .from(bucket)
+        .upload(path, file, {
+          cacheControl: '3600',
+          upsert: false,
+        })
+
+      if (uploadError) {
+        setState((s) => ({
+          ...s,
+          uploading: false,
+          error: uploadError.message || 'Erro ao fazer upload',
+        }))
+        return null
+      }
+
+      const publicUrl = getPublicUrl(bucket, path)
+      setState({ progress: 100, uploading: false, error: null, url: publicUrl })
+      return publicUrl
+    } catch (err: unknown) {
+      const message =
+        (err as { readableMessage?: string; response?: { data?: { detail?: string } } }).readableMessage ??
+        (err as { response?: { data?: { detail?: string } } }).response?.data?.detail ??
+        'Erro ao fazer upload'
+      setState((s) => ({ ...s, uploading: false, error: message }))
       return null
     }
-
-    const publicUrl = getPublicUrl(bucket, path)
-    setState({ progress: 100, uploading: false, error: null, url: publicUrl })
-    return publicUrl
-  }, [bucket, folder, acceptTypes, maxBytes])
+  }, [bucket, folder, acceptTypes, maxBytes, useSupabase])
 
   const reset = useCallback(() => {
     setState({ progress: 0, uploading: false, error: null, url: null })
   }, [])
 
-  return { ...state, upload, reset, acceptTypes }
+  return { ...state, upload, reset, acceptTypes, useSupabase }
 }

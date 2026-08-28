@@ -1,6 +1,7 @@
 import { useRef, useState, DragEvent } from 'react'
 import { Upload, X, Play, Image, Loader2, CheckCircle2, AlertCircle } from 'lucide-react'
 import { useSupabaseUpload, UploadKind } from '../../hooks/useSupabaseUpload'
+import { isBrokenStorageUrl } from '../../lib/supabase'
 
 interface FileUploadProps {
   kind: UploadKind
@@ -23,10 +24,10 @@ export function FileUpload({
 }: FileUploadProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
-  const { upload, uploading, progress, error, url: uploadedUrl, reset, acceptTypes } = useSupabaseUpload(kind, folder)
+  const { upload, uploading, progress, error, url: uploadedUrl, reset, acceptTypes, useSupabase } = useSupabaseUpload(kind, folder)
 
-  // The "active" URL: newly uploaded takes priority over the prop value
-  const activeUrl = uploadedUrl ?? value ?? null
+  const safeValue = value && !isBrokenStorageUrl(value) ? value : null
+  const activeUrl = uploadedUrl ?? safeValue ?? null
 
   const handleFile = async (file: File) => {
     const result = await upload(file)
@@ -71,8 +72,8 @@ export function FileUpload({
             relative flex flex-col items-center justify-center gap-3
             border-2 border-dashed rounded-xl p-8 cursor-pointer transition-all
             ${dragging
-              ? 'border-[#E91E8C] bg-pink-50'
-              : 'border-gray-300 hover:border-[#E91E8C] hover:bg-pink-50/40'
+              ? 'border-primary-600 bg-primary-50'
+              : 'border-gray-300 hover:border-primary-600 hover:bg-primary-50/40'
             }
           `}
         >
@@ -94,13 +95,15 @@ export function FileUpload({
 
       {/* Progress bar during upload */}
       {uploading && (
-        <div className="border-2 border-dashed border-[#E91E8C] rounded-xl p-8 bg-pink-50">
+        <div className="border-2 border-dashed border-primary-600 rounded-xl p-8 bg-primary-50">
           <div className="flex flex-col items-center gap-4">
-            <Loader2 size={32} className="text-[#E91E8C] animate-spin" />
-            <p className="text-sm font-medium text-[#E91E8C]">Enviando para Supabase...</p>
+            <Loader2 size={32} className="text-primary-600 animate-spin" />
+            <p className="text-sm font-medium text-primary-600">
+              {useSupabase ? 'Enviando para Supabase...' : 'Enviando arquivo...'}
+            </p>
             <div className="w-full bg-gray-200 rounded-full h-2">
               <div
-                className="bg-[#E91E8C] h-2 rounded-full transition-all duration-300"
+                className="bg-primary-600 h-2 rounded-full transition-all duration-300"
                 style={{ width: `${Math.max(progress, 10)}%` }}
               />
             </div>
@@ -123,6 +126,7 @@ export function FileUpload({
               src={activeUrl}
               alt="preview"
               className="w-full max-h-48 object-cover"
+              onError={() => handleClear()}
             />
           )}
 
@@ -131,7 +135,7 @@ export function FileUpload({
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
-              className="p-1.5 bg-white/90 hover:bg-white rounded-lg shadow text-gray-600 hover:text-[#E91E8C] transition-colors"
+              className="p-1.5 bg-white/90 hover:bg-white rounded-lg shadow text-gray-600 hover:text-primary-600 transition-colors"
               title="Trocar arquivo"
             >
               <Upload size={14} />
@@ -166,7 +170,7 @@ export function FileUpload({
           <input
             type="url"
             placeholder={isVideo ? 'https://..../video.mp4' : 'https://..../image.jpg'}
-            className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#E91E8C]/30 focus:border-[#E91E8C]"
+            className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-600/30 focus:border-primary-600"
             onChange={(e) => { if (e.target.value) onChange(e.target.value) }}
           />
         </div>

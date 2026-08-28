@@ -12,7 +12,10 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Input } from '@/components/Input';
 import { Button } from '@/components/Button';
-import { Colors, Screens } from '@/constants';
+import { Screens } from '@/constants';
+import { useThemedStyles } from '@/hooks/useThemedStyles';
+import { useResponsive } from '@/hooks/useResponsive';
+import type { ThemeColors } from '@/theme';
 import api from '@/services/api';
 
 interface RegisterForm {
@@ -28,6 +31,8 @@ type FormErrors = Partial<Record<keyof RegisterForm | 'non_field_errors', string
 
 export const RegisterScreen = ({ navigation }: any) => {
   const insets = useSafeAreaInsets();
+  const styles = useThemedStyles(createStyles);
+  const layout = useResponsive();
 
   const [form, setForm] = useState<RegisterForm>({
     name: '',
@@ -107,7 +112,15 @@ export const RegisterScreen = ({ navigation }: any) => {
       style={[styles.container, { paddingTop: insets.top }]}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingHorizontal: layout.contentPadding, alignItems: 'center' },
+        ]}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={[styles.formWrap, { maxWidth: layout.maxContentWidth, width: '100%' }]}>
         {/* Header */}
         <View style={styles.header}>
           <Text style={styles.title}>Criar Conta</Text>
@@ -200,20 +213,24 @@ export const RegisterScreen = ({ navigation }: any) => {
             <Text style={styles.footerLink}>Entrar</Text>
           </TouchableOpacity>
         </View>
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.white,
+    backgroundColor: colors.gray[50],
   },
   scrollContent: {
     flexGrow: 1,
-    paddingHorizontal: 24,
     paddingBottom: 40,
+  },
+  formWrap: {
+    width: '100%',
   },
   header: {
     marginTop: 32,
@@ -222,12 +239,12 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: '700',
-    color: Colors.gray[900],
+    color: colors.gray[900],
     marginBottom: 8,
   },
   subtitle: {
     fontSize: 15,
-    color: Colors.gray[500],
+    color: colors.gray[500],
     lineHeight: 22,
   },
   errorBanner: {
@@ -255,11 +272,11 @@ const styles = StyleSheet.create({
     marginTop: 28,
   },
   footerText: {
-    color: Colors.gray[600],
+    color: colors.gray[600],
     fontSize: 14,
   },
   footerLink: {
-    color: Colors.primary[600],
+    color: colors.primary[600],
     fontSize: 14,
     fontWeight: '600',
   },

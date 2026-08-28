@@ -13,7 +13,9 @@ import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Svg, Circle, G, Text as SvgText, Rect } from 'react-native-svg';
 import { progressService } from '@/services/progressService';
-import { Colors } from '@/constants';
+import { useThemeColors, useThemedStyles } from '@/hooks/useThemedStyles';
+import type { ThemeColors } from '@/theme';
+import { shadow } from '@/utils/shadow';
 import type { UserStats, WorkoutHistory } from '@/types';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -48,6 +50,7 @@ function buildWeeklyBars(history: WorkoutHistory): BarItem[] {
 
 // ─── Bar Chart (pure SVG, no extra libs) ─────────────────────────────────────
 const BarChart = ({ bars }: { bars: BarItem[] }) => {
+  const colors = useThemeColors();
   const maxCount = Math.max(...bars.map(b => b.count), 1);
   const barW = (CHART_W - 16) / bars.length;
   const gap = barW * 0.3;
@@ -61,10 +64,10 @@ const BarChart = ({ bars }: { bars: BarItem[] }) => {
         const x = i * barW + gap / 2;
         const y = maxBarH - barH;
         const color = bar.isToday
-          ? Colors.primary[600]
+          ? colors.primary[600]
           : bar.count > 0
-          ? Colors.primary[400]
-          : Colors.gray[200];
+          ? colors.primary[400]
+          : colors.gray[200];
 
         return (
           <G key={bar.label + i}>
@@ -84,7 +87,7 @@ const BarChart = ({ bars }: { bars: BarItem[] }) => {
                 y={y - 4}
                 fontSize={11}
                 fontWeight="700"
-                fill={Colors.gray[700]}
+                fill={colors.gray[700]}
                 textAnchor="middle"
               >
                 {bar.count}
@@ -95,7 +98,7 @@ const BarChart = ({ bars }: { bars: BarItem[] }) => {
               x={x + bW / 2}
               y={CHART_H - 2}
               fontSize={11}
-              fill={bar.isToday ? Colors.primary[600] : Colors.gray[500]}
+              fill={bar.isToday ? colors.primary[600] : colors.gray[500]}
               fontWeight={bar.isToday ? '700' : '400'}
               textAnchor="middle"
             >
@@ -110,6 +113,7 @@ const BarChart = ({ bars }: { bars: BarItem[] }) => {
 
 // ─── Ring Chart ───────────────────────────────────────────────────────────────
 const WeeklyRing = ({ done, goal }: { done: number; goal: number }) => {
+  const colors = useThemeColors();
   const radius = 64;
   const circumference = 2 * Math.PI * radius;
   const pct = Math.min(done / goal, 1);
@@ -117,10 +121,10 @@ const WeeklyRing = ({ done, goal }: { done: number; goal: number }) => {
   return (
     <Svg width={160} height={160}>
       <G rotation="-90" originX={80} originY={80}>
-        <Circle cx={80} cy={80} r={radius} stroke={Colors.gray[100]} strokeWidth={12} fill="none" />
+        <Circle cx={80} cy={80} r={radius} stroke={colors.gray[200]} strokeWidth={12} fill="none" />
         <Circle
           cx={80} cy={80} r={radius}
-          stroke={done >= goal ? Colors.green[500] : Colors.primary[600]}
+          stroke={done >= goal ? colors.green[500] : colors.primary[600]}
           strokeWidth={12}
           fill="none"
           strokeDasharray={circumference}
@@ -128,10 +132,10 @@ const WeeklyRing = ({ done, goal }: { done: number; goal: number }) => {
           strokeLinecap="round"
         />
       </G>
-      <SvgText x={80} y={74} fontSize={32} fontWeight="700" fill={Colors.gray[900]} textAnchor="middle">
+      <SvgText x={80} y={74} fontSize={32} fontWeight="700" fill={colors.gray[900]} textAnchor="middle">
         {done}
       </SvgText>
-      <SvgText x={80} y={92} fontSize={13} fill={Colors.gray[500]} textAnchor="middle">
+      <SvgText x={80} y={92} fontSize={13} fill={colors.gray[500]} textAnchor="middle">
         de {goal}
       </SvgText>
     </Svg>
@@ -139,7 +143,19 @@ const WeeklyRing = ({ done, goal }: { done: number; goal: number }) => {
 };
 
 // ─── Stat Card ────────────────────────────────────────────────────────────────
-const StatCard = ({ icon, value, label, color }: { icon: any; value: string | number; label: string; color: string }) => (
+const StatCard = ({
+  styles,
+  icon,
+  value,
+  label,
+  color,
+}: {
+  styles: ReturnType<typeof createStyles>;
+  icon: any;
+  value: string | number;
+  label: string;
+  color: string;
+}) => (
   <View style={styles.statCard}>
     <View style={[styles.iconContainer, { backgroundColor: `${color}22` }]}>
       <Ionicons name={icon} size={26} color={color} />
@@ -152,6 +168,8 @@ const StatCard = ({ icon, value, label, color }: { icon: any; value: string | nu
 // ─── Screen ───────────────────────────────────────────────────────────────────
 export const ProgressScreen = () => {
   const insets = useSafeAreaInsets();
+  const styles = useThemedStyles(createStyles);
+  const colors = useThemeColors();
   const [stats, setStats] = useState<UserStats | null>(null);
   const [bars, setBars] = useState<BarItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -181,7 +199,7 @@ export const ProgressScreen = () => {
   if (isLoading) {
     return (
       <View style={[styles.loadingContainer, { paddingTop: insets.top }]}>
-        <ActivityIndicator size="large" color={Colors.primary[500]} />
+        <ActivityIndicator size="large" color={colors.primary[500]} />
         <Text style={styles.loadingText}>Carregando progresso...</Text>
       </View>
     );
@@ -190,7 +208,7 @@ export const ProgressScreen = () => {
   if (!stats) {
     return (
       <View style={[styles.loadingContainer, { paddingTop: insets.top }]}>
-        <Ionicons name="alert-circle-outline" size={48} color={Colors.gray[400]} />
+        <Ionicons name="alert-circle-outline" size={48} color={colors.gray[400]} />
         <Text style={styles.loadingText}>Não foi possível carregar</Text>
         <TouchableOpacity style={styles.retryBtn} onPress={loadData}>
           <Text style={styles.retryText}>Tentar novamente</Text>
@@ -223,7 +241,7 @@ export const ProgressScreen = () => {
       {/* ── Streak ── */}
       <View style={styles.streakCard}>
         <View style={styles.streakLeft}>
-          <Ionicons name="flame" size={44} color={stats.current_streak > 0 ? Colors.primary[500] : Colors.gray[300]} />
+          <Ionicons name="flame" size={44} color={stats.current_streak > 0 ? colors.primary[500] : colors.gray[300]} />
           <View style={styles.streakInfo}>
             <Text style={styles.streakValue}>
               {stats.current_streak}
@@ -244,7 +262,7 @@ export const ProgressScreen = () => {
         <Text style={styles.cardTitle}>Treinos — últimos 7 dias</Text>
         {bars.length > 0
           ? <BarChart bars={bars} />
-          : <ActivityIndicator color={Colors.primary[500]} />
+          : <ActivityIndicator color={colors.primary[500]} />
         }
       </View>
 
@@ -259,7 +277,7 @@ export const ProgressScreen = () => {
           </Text>
           {stats.workouts_this_week >= WEEKLY_GOAL && (
             <View style={styles.goalBadge}>
-              <Ionicons name="checkmark-circle" size={16} color={Colors.green[600]} />
+              <Ionicons name="checkmark-circle" size={16} color={colors.green[600]} />
               <Text style={styles.goalBadgeText}>Parabéns!</Text>
             </View>
           )}
@@ -270,34 +288,38 @@ export const ProgressScreen = () => {
       {/* ── Stats Grid ── */}
       <View style={styles.statsGrid}>
         <StatCard
+          styles={styles}
           icon="barbell-outline"
           value={stats.total_workouts}
           label="Total de Treinos"
-          color={Colors.primary[500]}
+          color={colors.primary[500]}
         />
         <StatCard
+          styles={styles}
           icon="calendar-outline"
           value={stats.workouts_this_month}
           label="Este Mês"
-          color={Colors.accent[500]}
+          color={colors.accent[500]}
         />
         <StatCard
+          styles={styles}
           icon="time-outline"
           value={`${stats.total_hours}h`}
           label="Tempo Total"
-          color={Colors.green[500]}
+          color={colors.green[500]}
         />
         <StatCard
+          styles={styles}
           icon="flame-outline"
           value={stats.total_calories}
           label="Calorias"
-          color={Colors.orange[500]}
+          color={colors.orange[500]}
         />
       </View>
 
       {/* ── Motivação ── */}
       <View style={styles.motivationCard}>
-        <Ionicons name="trophy" size={38} color={Colors.primary[500]} />
+        <Ionicons name="trophy" size={38} color={colors.primary[500]} />
         <View style={styles.motivationBody}>
           <Text style={styles.motivationTitle}>Continue assim!</Text>
           <Text style={styles.motivationText}>{streakMsg}</Text>
@@ -308,63 +330,60 @@ export const ProgressScreen = () => {
 };
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
-const styles = StyleSheet.create({
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.gray[50],
+    backgroundColor: colors.gray[50],
   },
   loadingContainer: {
     flex: 1,
-    backgroundColor: Colors.gray[50],
+    backgroundColor: colors.gray[50],
     justifyContent: 'center',
     alignItems: 'center',
     gap: 12,
   },
   loadingText: {
     fontSize: 14,
-    color: Colors.gray[500],
+    color: colors.gray[500],
   },
   retryBtn: {
     marginTop: 4,
     paddingHorizontal: 24,
     paddingVertical: 10,
-    backgroundColor: Colors.primary[600],
+    backgroundColor: colors.primary[600],
     borderRadius: 10,
   },
   retryText: {
-    color: Colors.white,
+    color: colors.white,
     fontWeight: '600',
   },
   header: {
     paddingHorizontal: 20,
     paddingTop: 8,
     paddingBottom: 16,
-    backgroundColor: Colors.white,
+    backgroundColor: colors.white,
   },
   title: {
     fontSize: 28,
     fontWeight: '700',
-    color: Colors.gray[900],
+    color: colors.gray[900],
   },
   subtitle: {
     fontSize: 13,
-    color: Colors.gray[500],
+    color: colors.gray[500],
     marginTop: 2,
     textTransform: 'capitalize',
   },
   streakCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.white,
+    backgroundColor: colors.white,
     borderRadius: 16,
     padding: 20,
     margin: 20,
     marginBottom: 0,
-    elevation: 3,
-    shadowColor: Colors.gray[900],
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
+    ...shadow({ opacity: 0.08, elevation: 3 }),
   },
   streakLeft: {
     flex: 1,
@@ -376,22 +395,22 @@ const styles = StyleSheet.create({
   streakValue: {
     fontSize: 34,
     fontWeight: '800',
-    color: Colors.gray[900],
+    color: colors.gray[900],
     lineHeight: 40,
   },
   streakUnit: {
     fontSize: 16,
     fontWeight: '500',
-    color: Colors.gray[600],
+    color: colors.gray[600],
   },
   streakLabel: {
     fontSize: 13,
-    color: Colors.gray[500],
+    color: colors.gray[500],
   },
   streakDivider: {
     width: 1,
     height: 56,
-    backgroundColor: Colors.gray[200],
+    backgroundColor: colors.gray[200],
     marginHorizontal: 20,
   },
   streakRight: {
@@ -400,28 +419,24 @@ const styles = StyleSheet.create({
   streakRecordValue: {
     fontSize: 24,
     fontWeight: '700',
-    color: Colors.gray[900],
+    color: colors.gray[900],
   },
   streakRecordLabel: {
     fontSize: 12,
-    color: Colors.gray[500],
+    color: colors.gray[500],
   },
   card: {
-    backgroundColor: Colors.white,
+    backgroundColor: colors.white,
     borderRadius: 16,
     padding: 20,
     margin: 20,
     marginBottom: 0,
-    elevation: 3,
-    shadowColor: Colors.gray[900],
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
+    ...shadow({ opacity: 0.08, elevation: 3 }),
   },
   cardTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: Colors.gray[900],
+    color: colors.gray[900],
     marginBottom: 16,
   },
   ringCard: {
@@ -435,12 +450,12 @@ const styles = StyleSheet.create({
   },
   ringSubtitle: {
     fontSize: 14,
-    color: Colors.gray[600],
+    color: colors.gray[600],
   },
   goalBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.green[50],
+    backgroundColor: colors.green[50],
     alignSelf: 'flex-start',
     paddingHorizontal: 10,
     paddingVertical: 4,
@@ -451,7 +466,7 @@ const styles = StyleSheet.create({
   goalBadgeText: {
     fontSize: 13,
     fontWeight: '600',
-    color: Colors.green[700],
+    color: colors.green[700],
   },
   statsGrid: {
     flexDirection: 'row',
@@ -462,15 +477,11 @@ const styles = StyleSheet.create({
   },
   statCard: {
     width: (width - 52) / 2,
-    backgroundColor: Colors.white,
+    backgroundColor: colors.white,
     borderRadius: 16,
     padding: 18,
     alignItems: 'center',
-    elevation: 3,
-    shadowColor: Colors.gray[900],
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
+    ...shadow({ opacity: 0.08, elevation: 3 }),
   },
   iconContainer: {
     width: 52,
@@ -483,17 +494,17 @@ const styles = StyleSheet.create({
   statValue: {
     fontSize: 22,
     fontWeight: '700',
-    color: Colors.gray[900],
+    color: colors.gray[900],
     marginBottom: 2,
   },
   statLabel: {
     fontSize: 12,
-    color: Colors.gray[500],
+    color: colors.gray[500],
     textAlign: 'center',
   },
   motivationCard: {
     flexDirection: 'row',
-    backgroundColor: Colors.primary[50],
+    backgroundColor: colors.primary[50],
     borderRadius: 16,
     padding: 20,
     marginHorizontal: 20,
@@ -507,12 +518,13 @@ const styles = StyleSheet.create({
   motivationTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: Colors.gray[900],
+    color: colors.gray[900],
     marginBottom: 4,
   },
   motivationText: {
     fontSize: 13,
-    color: Colors.gray[600],
+    color: colors.gray[600],
     lineHeight: 19,
   },
-});
+  });
+}

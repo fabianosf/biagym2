@@ -18,7 +18,7 @@ export const assignmentService = {
     workout_ids?: string[]
     notes?: string
   }) {
-    const { data } = await api.post('/api/assignments/bulk-assign/', payload)
+    const { data } = await api.post('/api/assignments/bulk_assign/', payload)
     return data as { message: string; assignments: Assignment[] }
   },
 

@@ -11,12 +11,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { workoutService } from '@/services/workoutService';
 import { WorkoutCard } from '@/components/WorkoutCard';
-import { Colors, Screens } from '@/constants';
+import { Screens } from '@/constants';
+import { useThemeColors, useThemedStyles } from '@/hooks/useThemedStyles';
+import type { ThemeColors } from '@/theme';
 import type { Workout } from '@/types';
 import { Ionicons } from '@expo/vector-icons';
 
 export const FavoritesScreen = ({ navigation }: any) => {
   const insets = useSafeAreaInsets();
+  const colors = useThemeColors();
+  const styles = useThemedStyles(createStyles);
   const [favorites, setFavorites] = useState<Workout[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -54,7 +58,7 @@ export const FavoritesScreen = ({ navigation }: any) => {
   if (isLoading) {
     return (
       <View style={[styles.centered, { paddingTop: insets.top }]}>
-        <ActivityIndicator size="large" color={Colors.primary[500]} />
+        <ActivityIndicator size="large" color={colors.primary[500]} />
         <Text style={styles.loadingText}>Carregando favoritos...</Text>
       </View>
     );
@@ -72,7 +76,7 @@ export const FavoritesScreen = ({ navigation }: any) => {
 
       {favorites.length === 0 ? (
         <View style={styles.emptyState}>
-          <Ionicons name="heart-outline" size={80} color={Colors.gray[300]} />
+          <Ionicons name="heart-outline" size={80} color={colors.gray[300]} />
           <Text style={styles.emptyTitle}>Nenhum favorito ainda</Text>
           <Text style={styles.emptyText}>
             Toque no coração de qualquer treino para salvá-lo aqui.
@@ -95,8 +99,8 @@ export const FavoritesScreen = ({ navigation }: any) => {
             <RefreshControl
               refreshing={isRefreshing}
               onRefresh={() => loadFavorites(true)}
-              tintColor={Colors.primary[500]}
-              colors={[Colors.primary[500]]}
+              tintColor={colors.primary[500]}
+              colors={[colors.primary[500]]}
             />
           }
         />
@@ -105,38 +109,39 @@ export const FavoritesScreen = ({ navigation }: any) => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.gray[50],
+    backgroundColor: colors.gray[50],
   },
   centered: {
     flex: 1,
-    backgroundColor: Colors.gray[50],
+    backgroundColor: colors.gray[50],
     justifyContent: 'center',
     alignItems: 'center',
     gap: 12,
   },
   loadingText: {
     fontSize: 14,
-    color: Colors.gray[500],
+    color: colors.gray[500],
   },
   header: {
     paddingHorizontal: 20,
     paddingBottom: 16,
     paddingTop: 8,
-    backgroundColor: Colors.white,
+    backgroundColor: colors.white,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.gray[100],
+    borderBottomColor: colors.gray[100],
   },
   title: {
     fontSize: 28,
     fontWeight: '700',
-    color: Colors.gray[900],
+    color: colors.gray[900],
   },
   subtitle: {
     fontSize: 13,
-    color: Colors.gray[500],
+    color: colors.gray[500],
     marginTop: 4,
   },
   emptyState: {
@@ -148,14 +153,14 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: Colors.gray[700],
+    color: colors.gray[700],
     marginTop: 20,
     marginBottom: 8,
     textAlign: 'center',
   },
   emptyText: {
     fontSize: 14,
-    color: Colors.gray[500],
+    color: colors.gray[500],
     textAlign: 'center',
     lineHeight: 22,
   },

@@ -3,6 +3,9 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from django.utils import timezone
+from datetime import timedelta
+from django.db.models import Count
+from apps.core.media_urls import resolve_media_url
 
 from .models import User, AccessCode
 from .serializers import (
@@ -117,6 +120,11 @@ class UserViewSet(viewsets.ModelViewSet):
             'longest_streak': user.longest_streak,
         })
 
+    @action(detail=False, methods=['get'])
+    def me(self, request):
+        serializer = self.get_serializer(request.user)
+        return Response(serializer.data)
+
     @action(detail=False, methods=['post'], permission_classes=[AllowAny])
     def login_with_code(self, request):
         serializer = LoginSerializer(data=request.data)
@@ -202,15 +210,17 @@ class StudentDashboardView(generics.GenericAPIView):
             status='active',
         ).select_related('program', 'workout')
 
-        # --- Programs ---
+        # --- Programs (deduplicated by program id) ---
         programs_data = []
+        seen_program_ids = set()
         for a in assignments.filter(program__isnull=False):
             p = a.program
-            if p:
+            if p and p.id not in seen_program_ids:
+                seen_program_ids.add(p.id)
                 programs_data.append({
                     'id': str(p.id),
                     'title': p.title,
-                    'cover_image': p.cover_image,
+                    'cover_image': resolve_media_url(request, p.cover_image),
                     'description': p.description,
                     'duration_weeks': p.duration_weeks,
                     'level': p.level,
@@ -219,29 +229,32 @@ class StudentDashboardView(generics.GenericAPIView):
                     'is_assigned': True,
                 })
 
-        # --- Workouts ---
+        # --- Workouts (deduplicated by workout id) ---
         workouts_data = []
+        seen_workout_ids = set()
         for a in assignments.filter(workout__isnull=False):
             w = a.workout
-            if w:
+            if w and w.id not in seen_workout_ids:
+                seen_workout_ids.add(w.id)
                 workouts_data.append({
                     'id': str(w.id),
                     'title': w.title,
-                    'thumbnail_url': w.thumbnail_url,
+                    'thumbnail_url': resolve_media_url(
+                        request,
+                        w.thumbnail_url or (w.program.cover_image if w.program else None),
+                    ),
                     'duration_minutes': w.duration_minutes,
                     'level': w.level,
                     'type': w.type,
                     'calories_estimate': w.calories_estimate,
-                    'video_url': w.video_url,
+                    'video_url': resolve_media_url(request, w.video_url),
                     'description': w.description,
                     'equipment': w.equipment,
                     'is_assigned': True,
                 })
 
-        # --- Next recommended workout ---
-        next_workout = None
-        if workouts_data:
-            next_workout = workouts_data[0]
+        # --- Next recommended workout (hero on home — rest listed separately) ---
+        next_workout = workouts_data[0] if workouts_data else None
 
         # --- Stats ---
         total_completed = WorkoutProgress.objects.filter(user=user).count()
@@ -257,4 +270,167 @@ class StudentDashboardView(generics.GenericAPIView):
                 'current_streak': user.current_streak,
             },
             'unread_notifications': unread_notifications,
+        })
+
+
+class AdminAnalyticsView(generics.GenericAPIView):
+    permission_classes = [IsAuthenticated, IsAdminUser]
+
+    def get(self, request):
+        from apps.assignments.models import StudentAssignment
+        from apps.programs.models import Program
+        from apps.workouts.models import Workout
+        from apps.progress.models import WorkoutProgress
+
+        now = timezone.now()
+        week_start = now - timedelta(days=7)
+        month_start = now - timedelta(days=30)
+        fourteen_days_ago = now - timedelta(days=13)
+
+        students = User.objects.filter(role=User.Role.STUDENT)
+        total_students = students.count()
+        active_students = students.filter(status=User.Status.ACTIVE).count()
+        pending_students = students.filter(status=User.Status.PENDING).count()
+        blocked_students = students.filter(status=User.Status.BLOCKED).count()
+
+        assignments_qs = StudentAssignment.objects.all()
+        total_assignments = assignments_qs.count()
+        active_assignments = assignments_qs.filter(status='active').count()
+        program_assignments = assignments_qs.filter(program__isnull=False).count()
+        workout_assignments = assignments_qs.filter(workout__isnull=False).count()
+
+        progress_qs = WorkoutProgress.objects.all()
+        total_completions = progress_qs.count()
+        completions_this_week = progress_qs.filter(completed_at__gte=week_start).count()
+        completions_this_month = progress_qs.filter(completed_at__gte=month_start).count()
+
+        active_student_ids = students.filter(status=User.Status.ACTIVE).values_list('id', flat=True)
+        engaged_students = (
+            progress_qs.filter(user_id__in=active_student_ids)
+            .values('user_id')
+            .distinct()
+            .count()
+        )
+        engagement_rate = round(
+            (engaged_students / active_students * 100) if active_students > 0 else 0,
+            1,
+        )
+
+        codes_qs = AccessCode.objects.all()
+        total_access_codes = codes_qs.count()
+        used_access_codes = codes_qs.filter(is_used=True).count()
+
+        # Signups last 6 weeks
+        signups_by_week = []
+        for i in range(5, -1, -1):
+            start = (now - timedelta(weeks=i)).replace(hour=0, minute=0, second=0, microsecond=0)
+            end = start + timedelta(days=7)
+            count = students.filter(created_at__gte=start, created_at__lt=end).count()
+            signups_by_week.append({
+                'label': start.strftime('%d/%m'),
+                'count': count,
+            })
+
+        # Completions last 14 days
+        completions_by_day = []
+        for i in range(13, -1, -1):
+            day = (now - timedelta(days=i)).date()
+            count = progress_qs.filter(completed_at__date=day).count()
+            completions_by_day.append({
+                'date': day.isoformat(),
+                'label': day.strftime('%d/%m'),
+                'count': count,
+            })
+
+        workouts_by_level = list(
+            Workout.objects.filter(is_active=True)
+            .values('level')
+            .annotate(count=Count('id'))
+            .order_by('-count')
+        )
+        workouts_by_type = list(
+            Workout.objects.filter(is_active=True)
+            .values('type')
+            .annotate(count=Count('id'))
+            .order_by('-count')
+        )
+
+        top_students = list(
+            progress_qs.values('user__id', 'user__first_name', 'user__last_name', 'user__email')
+            .annotate(completions=Count('id'))
+            .order_by('-completions')[:5]
+        )
+        top_students_data = [
+            {
+                'id': str(row['user__id']),
+                'name': f"{row['user__first_name']} {row['user__last_name']}".strip() or row['user__email'],
+                'email': row['user__email'],
+                'completions': row['completions'],
+            }
+            for row in top_students
+        ]
+
+        popular_workouts = list(
+            progress_qs.values('workout__id', 'workout__title')
+            .annotate(completions=Count('id'))
+            .order_by('-completions')[:5]
+        )
+        popular_workouts_data = [
+            {
+                'id': str(row['workout__id']),
+                'title': row['workout__title'],
+                'completions': row['completions'],
+            }
+            for row in popular_workouts
+            if row['workout__id']
+        ]
+
+        recent_signups = list(
+            students.order_by('-created_at')[:5].values(
+                'id', 'email', 'first_name', 'last_name', 'status', 'created_at'
+            )
+        )
+        for s in recent_signups:
+            s['id'] = str(s['id'])
+
+        activation_rate = round(
+            (active_students / total_students * 100) if total_students > 0 else 0,
+            1,
+        )
+        code_usage_rate = round(
+            (used_access_codes / total_access_codes * 100) if total_access_codes > 0 else 0,
+            1,
+        )
+        avg_workouts_per_program = round(
+            Workout.objects.count() / Program.objects.count(), 1
+        ) if Program.objects.count() > 0 else 0
+
+        return Response({
+            'total_students': total_students,
+            'active_students': active_students,
+            'pending_students': pending_students,
+            'blocked_students': blocked_students,
+            'total_programs': Program.objects.count(),
+            'total_workouts': Workout.objects.count(),
+            'total_assignments': total_assignments,
+            'active_assignments': active_assignments,
+            'program_assignments': program_assignments,
+            'workout_assignments': workout_assignments,
+            'total_access_codes': total_access_codes,
+            'used_access_codes': used_access_codes,
+            'total_completions': total_completions,
+            'completions_this_week': completions_this_week,
+            'completions_this_month': completions_this_month,
+            'engagement_rate': engagement_rate,
+            'engaged_students': engaged_students,
+            'activation_rate': activation_rate,
+            'code_usage_rate': code_usage_rate,
+            'avg_workouts_per_program': avg_workouts_per_program,
+            'signups_by_week': signups_by_week,
+            'completions_by_day': completions_by_day,
+            'workouts_by_level': workouts_by_level,
+            'workouts_by_type': workouts_by_type,
+            'top_students': top_students_data,
+            'popular_workouts': popular_workouts_data,
+            'recent_signups': recent_signups,
         })

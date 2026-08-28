@@ -66,7 +66,7 @@ export default function StudentAssign() {
     return (
       <MainLayout title="Atribuir Conteúdo">
         <div className="flex items-center justify-center h-64">
-          <div className="animate-spin w-10 h-10 border-4 border-[#E91E8C] border-t-transparent rounded-full" />
+          <div className="animate-spin w-10 h-10 border-4 border-primary-600 border-t-transparent rounded-full" />
         </div>
       </MainLayout>
     )
@@ -79,7 +79,7 @@ export default function StudentAssign() {
           <ArrowLeft size={18} />
         </button>
         <h2 className="font-semibold text-gray-700">
-          Atribuir conteúdo para <span className="text-[#E91E8C]">{student?.first_name} {student?.last_name}</span>
+          Atribuir conteúdo para <span className="text-primary-600">{student?.first_name} {student?.last_name}</span>
         </h2>
       </div>
 
@@ -105,7 +105,7 @@ export default function StudentAssign() {
                     key={type}
                     className={`flex-1 flex items-center gap-2 p-3 rounded-xl border cursor-pointer transition-all ${
                       contentType === type
-                        ? 'border-[#E91E8C] bg-pink-50 text-[#E91E8C]'
+                        ? 'border-primary-600 bg-primary-50 text-primary-600'
                         : 'border-gray-200 hover:border-gray-300'
                     }`}
                   >

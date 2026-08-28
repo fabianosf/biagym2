@@ -11,7 +11,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantClasses: Record<Variant, string> = {
-  primary: 'bg-[#E91E8C] hover:bg-[#c41575] text-white shadow-sm',
+  primary: 'bg-primary-600 hover:bg-primary-700 text-white shadow-sm',
   secondary: 'bg-white hover:bg-gray-50 text-gray-700 border border-gray-300',
   danger: 'bg-red-500 hover:bg-red-600 text-white shadow-sm',
   ghost: 'hover:bg-gray-100 text-gray-600',
@@ -30,7 +30,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         disabled={disabled || isLoading}
         className={clsx(
-          'inline-flex items-center justify-center gap-2 font-semibold rounded-lg transition-colors',
+          'inline-flex items-center justify-center gap-2 font-semibold rounded-xl transition-colors',
           'disabled:opacity-50 disabled:cursor-not-allowed',
           variantClasses[variant],
           sizeClasses[size],

@@ -1,248 +1,257 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, FlatList, TouchableOpacity, ActivityIndicator } from 'react-native';
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  FlatList,
+  TouchableOpacity,
+  RefreshControl,
+  ActivityIndicator,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import { workoutService } from '@/services/workoutService';
 import { WorkoutCard } from '@/components/WorkoutCard';
-import { WorkoutLevels, WorkoutTypes, Colors } from '@/constants';
+import { Screens } from '@/constants';
+import { useThemeColors, useThemedStyles } from '@/hooks/useThemedStyles';
+import { useResponsive } from '@/hooks/useResponsive';
+import { t } from '@/i18n';
+import type { ThemeColors } from '@/theme';
 import type { Workout } from '@/types';
 import { Ionicons } from '@expo/vector-icons';
 
+const LEVELS = [
+  { key: null, label: t('workouts.all') },
+  { key: 'iniciante', label: 'Iniciante' },
+  { key: 'intermediario', label: 'Intermediário' },
+  { key: 'avancado', label: 'Avançado' },
+];
+
+const TYPES = [
+  { key: null, label: t('workouts.all') },
+  { key: 'casa', label: 'Casa' },
+  { key: 'academia', label: 'Academia' },
+  { key: 'hiit', label: 'HIIT' },
+];
+
 export const WorkoutsScreen = ({ navigation }: any) => {
   const insets = useSafeAreaInsets();
+  const colors = useThemeColors();
+  const styles = useThemedStyles(createStyles);
+  const layout = useResponsive();
   const [workouts, setWorkouts] = useState<Workout[]>([]);
-  const [filteredWorkouts, setFilteredWorkouts] = useState<Workout[]>([]);
   const [selectedLevel, setSelectedLevel] = useState<string | null>(null);
   const [selectedType, setSelectedType] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
 
-  useEffect(() => {
-    loadWorkouts();
-  }, []);
-
-  useEffect(() => {
-    filterWorkouts();
-  }, [selectedLevel, selectedType, workouts]);
-
-  const loadWorkouts = async () => {
-    setError(null);
+  const loadWorkouts = useCallback(async (refresh = false) => {
+    if (refresh) setRefreshing(true);
+    else setIsLoading(true);
     try {
       const data = await workoutService.getWorkouts();
       setWorkouts(data);
-    } catch (err) {
-      setError('Não foi possível carregar os treinos. Verifique sua conexão.');
+    } catch (error) {
+      console.error('Error loading workouts:', error);
     } finally {
       setIsLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadWorkouts();
+    }, [loadWorkouts]),
+  );
+
+  const filteredWorkouts = workouts.filter((w) => {
+    if (selectedLevel && w.level !== selectedLevel) return false;
+    if (selectedType && w.type !== selectedType) return false;
+    return true;
+  });
+
+  const handleFavoriteToggle = async (workout: Workout) => {
+    setWorkouts((prev) =>
+      prev.map((w) =>
+        w.id === workout.id ? { ...w, is_favorite: !w.is_favorite } : w,
+      ),
+    );
+    try {
+      await workoutService.toggleFavorite(workout.id);
+    } catch {
+      setWorkouts((prev) =>
+        prev.map((w) =>
+          w.id === workout.id ? { ...w, is_favorite: workout.is_favorite } : w,
+        ),
+      );
     }
   };
 
-  const filterWorkouts = () => {
-    let filtered = workouts;
-    
-    if (selectedLevel) {
-      filtered = filtered.filter(w => w.level === selectedLevel);
-    }
-    
-    if (selectedType) {
-      filtered = filtered.filter(w => w.type === selectedType);
-    }
-    
-    setFilteredWorkouts(filtered);
-  };
-
-  const renderFilterChip = (label: string, value: string | null, current: string | null, onSelect: () => void) => (
+  const renderChip = (
+    label: string,
+    active: boolean,
+    onPress: () => void,
+  ) => (
     <TouchableOpacity
-      style={[styles.filterChip, current === value && styles.filterChipActive]}
-      onPress={onSelect}
+      style={[styles.filterChip, active && styles.filterChipActive]}
+      onPress={onPress}
     >
-      <Text style={[styles.filterChipText, current === value && styles.filterChipTextActive]}>
+      <Text style={[styles.filterChipText, active && styles.filterChipTextActive]}>
         {label}
       </Text>
     </TouchableOpacity>
   );
 
-  if (isLoading) {
+  if (isLoading && !refreshing) {
     return (
       <View style={[styles.container, styles.centered, { paddingTop: insets.top }]}>
-        <ActivityIndicator size="large" color={Colors.primary[600]} />
-      </View>
-    );
-  }
-
-  if (error) {
-    return (
-      <View style={[styles.container, styles.centered, { paddingTop: insets.top }]}>
-        <Ionicons name="wifi-outline" size={48} color={Colors.gray[300]} />
-        <Text style={styles.errorText}>{error}</Text>
-        <TouchableOpacity style={styles.retryButton} onPress={loadWorkouts}>
-          <Text style={styles.retryText}>Tentar novamente</Text>
-        </TouchableOpacity>
+        <ActivityIndicator size="large" color={colors.primary[600]} />
+        <Text style={styles.loadingText}>{t('workouts.loading')}</Text>
       </View>
     );
   }
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Biblioteca de Treinos</Text>
-        <Text style={styles.subtitle}>{filteredWorkouts.length} treinos disponíveis</Text>
+      <View style={[styles.header, { paddingHorizontal: layout.contentPadding }]}>
+        <Text style={styles.title}>{t('workouts.title')}</Text>
+        <Text style={styles.subtitle}>
+          {filteredWorkouts.length === 0
+            ? t('workouts.empty')
+            : `${filteredWorkouts.length} treino${filteredWorkouts.length !== 1 ? 's' : ''}`}
+        </Text>
       </View>
 
-      <ScrollView 
-        style={styles.filtersContainer}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.filtersContent}
-      >
-        <View style={styles.filterSection}>
-          <Text style={styles.filterSectionTitle}>Nível</Text>
-          <View style={styles.filterRow}>
-            {renderFilterChip('Todos', null, selectedLevel, () => setSelectedLevel(null))}
-            {renderFilterChip('Iniciante', 'iniciante', selectedLevel, () => setSelectedLevel('iniciante'))}
-            {renderFilterChip('Intermediário', 'intermediario', selectedLevel, () => setSelectedLevel('intermediario'))}
-            {renderFilterChip('Avançado', 'avancado', selectedLevel, () => setSelectedLevel('avancado'))}
-          </View>
-        </View>
+      <View style={[styles.filtersWrap, { paddingHorizontal: layout.contentPadding }]}>
+        <Text style={styles.filterSectionTitle}>{t('workouts.filterLevel')}</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
+          {LEVELS.map((item) =>
+            renderChip(item.label, selectedLevel === item.key, () => setSelectedLevel(item.key)),
+          )}
+        </ScrollView>
 
-        <View style={styles.filterSection}>
-          <Text style={styles.filterSectionTitle}>Tipo</Text>
-          <View style={styles.filterRow}>
-            {renderFilterChip('Todos', null, selectedType, () => setSelectedType(null))}
-            {renderFilterChip('Casa', 'casa', selectedType, () => setSelectedType('casa'))}
-            {renderFilterChip('Academia', 'academia', selectedType, () => setSelectedType('academia'))}
-            {renderFilterChip('HIIT', 'hiit', selectedType, () => setSelectedType('hiit'))}
-          </View>
-        </View>
-      </ScrollView>
+        <Text style={[styles.filterSectionTitle, { marginTop: 10 }]}>{t('workouts.filterType')}</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
+          {TYPES.map((item) =>
+            renderChip(item.label, selectedType === item.key, () => setSelectedType(item.key)),
+          )}
+        </ScrollView>
+      </View>
 
       <FlatList
         data={filteredWorkouts}
         keyExtractor={(item) => item.id}
+        ListEmptyComponent={
+          <View style={styles.empty}>
+            <Ionicons name="barbell-outline" size={56} color={colors.gray[300]} />
+            <Text style={styles.emptyText}>{t('workouts.empty')}</Text>
+          </View>
+        }
         renderItem={({ item }) => (
           <WorkoutCard
             workout={item}
-            onPress={() => navigation.navigate('workout-detail', { id: item.id })}
+            onPress={() => navigation.navigate(Screens.WORKOUT_DETAIL, { id: item.id })}
+            onFavoriteToggle={() => handleFavoriteToggle(item)}
           />
         )}
-        contentContainerStyle={[styles.list, filteredWorkouts.length === 0 && styles.listEmpty]}
+        contentContainerStyle={[styles.list, { paddingHorizontal: layout.contentPadding }]}
         showsVerticalScrollIndicator={false}
-        ListEmptyComponent={
-          <View style={styles.emptyState}>
-            <Ionicons name="barbell-outline" size={48} color={Colors.gray[300]} />
-            <Text style={styles.emptyTitle}>Nenhum treino encontrado</Text>
-            <Text style={styles.emptySubtitle}>Tente ajustar os filtros ou aguarde seu treinador atribuir treinos.</Text>
-          </View>
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => loadWorkouts(true)}
+            tintColor={colors.primary[600]}
+            colors={[colors.primary[600]]}
+          />
         }
       />
     </View>
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.gray[50],
-  },
-  header: {
-    paddingHorizontal: 20,
-    paddingBottom: 16,
-    backgroundColor: Colors.white,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: '700',
-    color: Colors.gray[900],
-  },
-  subtitle: {
-    fontSize: 14,
-    color: Colors.gray[500],
-    marginTop: 4,
-  },
-  filtersContainer: {
-    backgroundColor: Colors.white,
-    paddingBottom: 16,
-  },
-  filtersContent: {
-    paddingHorizontal: 20,
-  },
-  filterSection: {
-    marginBottom: 12,
-  },
-  filterSectionTitle: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: Colors.gray[500],
-    marginBottom: 8,
-    textTransform: 'uppercase',
-  },
-  filterRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  filterChip: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: Colors.gray[100],
-  },
-  filterChipActive: {
-    backgroundColor: Colors.primary[600],
-  },
-  filterChipText: {
-    fontSize: 14,
-    color: Colors.gray[700],
-    fontWeight: '500',
-  },
-  filterChipTextActive: {
-    color: Colors.white,
-  },
-  list: {
-    padding: 20,
-  },
-  listEmpty: {
-    flexGrow: 1,
-  },
-  centered: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 24,
-  },
-  errorText: {
-    fontSize: 15,
-    color: Colors.gray[500],
-    textAlign: 'center',
-    marginTop: 12,
-    marginBottom: 20,
-  },
-  retryButton: {
-    paddingHorizontal: 24,
-    paddingVertical: 10,
-    backgroundColor: Colors.primary[600],
-    borderRadius: 20,
-  },
-  retryText: {
-    color: Colors.white,
-    fontWeight: '600',
-    fontSize: 14,
-  },
-  emptyState: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingTop: 60,
-    gap: 12,
-  },
-  emptyTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: Colors.gray[700],
-  },
-  emptySubtitle: {
-    fontSize: 14,
-    color: Colors.gray[400],
-    textAlign: 'center',
-    lineHeight: 20,
-    maxWidth: 260,
-  },
-});
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.gray[50],
+    },
+    centered: {
+      justifyContent: 'center',
+      alignItems: 'center',
+      gap: 12,
+    },
+    loadingText: {
+      fontSize: 14,
+      color: colors.gray[500],
+    },
+    header: {
+      paddingBottom: 12,
+      paddingTop: 8,
+      backgroundColor: colors.white,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.gray[200],
+    },
+    title: {
+      fontSize: 28,
+      fontWeight: '700',
+      color: colors.gray[900],
+    },
+    subtitle: {
+      fontSize: 14,
+      color: colors.gray[500],
+      marginTop: 4,
+    },
+    filtersWrap: {
+      backgroundColor: colors.white,
+      paddingBottom: 14,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.gray[200],
+    },
+    filterSectionTitle: {
+      fontSize: 11,
+      fontWeight: '700',
+      color: colors.gray[500],
+      marginBottom: 8,
+      textTransform: 'uppercase',
+    },
+    filterRow: {
+      flexDirection: 'row',
+      gap: 8,
+      paddingRight: 8,
+    },
+    filterChip: {
+      paddingHorizontal: 14,
+      paddingVertical: 8,
+      borderRadius: 20,
+      backgroundColor: colors.gray[100],
+    },
+    filterChipActive: {
+      backgroundColor: colors.primary[600],
+    },
+    filterChipText: {
+      fontSize: 13,
+      color: colors.gray[700],
+      fontWeight: '600',
+    },
+    filterChipTextActive: {
+      color: '#fff',
+    },
+    list: {
+      paddingTop: 16,
+      paddingBottom: 32,
+      flexGrow: 1,
+    },
+    empty: {
+      padding: 48,
+      alignItems: 'center',
+      gap: 12,
+    },
+    emptyText: {
+      color: colors.gray[500],
+      textAlign: 'center',
+      lineHeight: 22,
+    },
+  });
+}

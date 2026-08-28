@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { ArrowLeft, CheckCircle } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { MainLayout } from '../layouts/MainLayout'
 import { Card, CardHeader, CardTitle } from '../components/ui/Card'
@@ -15,11 +15,12 @@ import { useToast } from '../lib/toast'
 import type { ProgramFormData } from '../types'
 
 export default function ProgramForm() {
-  const { id } = useParams<{ id?: string }>()
-  const isEdit = !!id
+  const { id: routeId } = useParams<{ id?: string }>()
+  const id = routeId && routeId !== 'new' && routeId !== 'undefined' ? routeId : undefined
+  const isEdit = Boolean(id)
   const navigate = useNavigate()
   const toast = useToast()
-  const [success, setSuccess] = useState(false)
+  const savingRef = useRef(false)
   const [coverUrl, setCoverUrl] = useState('')
 
   const {
@@ -49,18 +50,29 @@ export default function ProgramForm() {
   }, [id, reset])
 
   const onSubmit = async (values: ProgramFormData) => {
-    const payload = { ...values, cover_image: coverUrl }
+    if (savingRef.current) return
+    savingRef.current = true
+
+    const payload = { ...values, cover_image: coverUrl || undefined }
     try {
       if (isEdit && id) {
         await programService.update(id, payload)
+        toast.success('Programa atualizado com sucesso!')
+        navigate('/programs')
       } else {
-        await programService.create(payload)
+        const created = await programService.create(payload)
+        if (!created?.id) {
+          toast.success('Programa criado com sucesso!')
+          toast.info('Use "Atribuir alunos" na lista de programas.')
+          navigate('/programs')
+          return
+        }
+        toast.success('Programa criado! Agora selecione os alunos.')
+        navigate(`/programs/${created.id}/assign`)
       }
-      toast.success(`Programa ${isEdit ? 'atualizado' : 'criado'} com sucesso!`)
-      setSuccess(true)
-      setTimeout(() => navigate('/programs'), 1500)
     } catch (err: any) {
       toast.error(err?.readableMessage ?? 'Erro ao salvar programa.')
+      savingRef.current = false
     }
   }
 
@@ -71,15 +83,6 @@ export default function ProgramForm() {
           <ArrowLeft size={18} />
         </button>
       </div>
-
-      {success && (
-        <div className="mb-4 flex items-center gap-2 p-4 bg-green-50 border border-green-200 rounded-xl text-green-700">
-          <CheckCircle size={18} />
-          <span className="font-medium">
-            Programa {isEdit ? 'atualizado' : 'criado'} com sucesso! Redirecionando...
-          </span>
-        </div>
-      )}
 
       <div className="max-w-2xl">
         <Card>
@@ -161,7 +164,7 @@ export default function ProgramForm() {
                   <input
                     type="checkbox"
                     {...register('is_active')}
-                    className="w-4 h-4 accent-[#E91E8C]"
+                    className="w-4 h-4 accent-primary-600"
                   />
                   <span className="text-sm font-medium text-gray-700">Programa ativo</span>
                 </label>

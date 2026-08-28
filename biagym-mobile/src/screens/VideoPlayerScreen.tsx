@@ -12,13 +12,18 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Video, ResizeMode, AVPlaybackStatus, AVPlaybackStatusSuccess } from 'expo-av';
 import { LinearGradient } from 'expo-linear-gradient';
 import { workoutService } from '@/services/workoutService';
-import { Colors, Screens } from '@/constants';
+import { Screens } from '@/constants';
+import { resolveMediaUrl } from '@/utils/mediaUrl';
+import { useThemeColors, useThemedStyles } from '@/hooks/useThemedStyles';
+import type { ThemeColors } from '@/theme';
 import { Ionicons } from '@expo/vector-icons';
 
 const { width, height } = Dimensions.get('window');
 
 export const VideoPlayerScreen = ({ route, navigation }: any) => {
   const insets = useSafeAreaInsets();
+  const colors = useThemeColors();
+  const styles = useThemedStyles(createStyles);
   const { workout } = route.params;
   const videoRef = useRef<Video>(null);
 
@@ -167,7 +172,7 @@ export const VideoPlayerScreen = ({ route, navigation }: any) => {
       >
         <Video
           ref={videoRef}
-          source={{ uri: workout.video_url }}
+          source={{ uri: resolveMediaUrl(workout.video_url) || workout.video_url }}
           style={styles.video}
           useNativeControls={false}
           resizeMode={ResizeMode.CONTAIN}
@@ -179,7 +184,7 @@ export const VideoPlayerScreen = ({ route, navigation }: any) => {
         {/* Buffering spinner */}
         {isBuffering && (
           <View style={styles.bufferingOverlay}>
-            <ActivityIndicator size="large" color={Colors.white} />
+            <ActivityIndicator size="large" color="#fff" />
           </View>
         )}
 
@@ -192,7 +197,7 @@ export const VideoPlayerScreen = ({ route, navigation }: any) => {
             {/* Top bar */}
             <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
               <TouchableOpacity style={styles.iconBtn} onPress={() => navigation.goBack()}>
-                <Ionicons name="arrow-back" size={26} color={Colors.white} />
+                <Ionicons name="arrow-back" size={26} color="#fff" />
               </TouchableOpacity>
 
               <Text style={styles.workoutTitle} numberOfLines={1}>{workout.title}</Text>
@@ -201,7 +206,7 @@ export const VideoPlayerScreen = ({ route, navigation }: any) => {
                 <Ionicons
                   name={isMuted ? 'volume-mute' : 'volume-high'}
                   size={24}
-                  color={Colors.white}
+                  color="#fff"
                 />
               </TouchableOpacity>
             </View>
@@ -209,7 +214,7 @@ export const VideoPlayerScreen = ({ route, navigation }: any) => {
             {/* Centre play/pause + skip */}
             <View style={styles.centreControls}>
               <TouchableOpacity style={styles.skipBtn} onPress={() => handleSkip(-10000)}>
-                <Ionicons name="play-back" size={30} color={Colors.white} />
+                <Ionicons name="play-back" size={30} color="#fff" />
                 <Text style={styles.skipLabel}>10s</Text>
               </TouchableOpacity>
 
@@ -217,12 +222,12 @@ export const VideoPlayerScreen = ({ route, navigation }: any) => {
                 <Ionicons
                   name={isPlaying ? 'pause' : 'play'}
                   size={40}
-                  color={Colors.primary[600]}
+                  color={colors.primary[600]}
                 />
               </TouchableOpacity>
 
               <TouchableOpacity style={styles.skipBtn} onPress={() => handleSkip(10000)}>
-                <Ionicons name="play-forward" size={30} color={Colors.white} />
+                <Ionicons name="play-forward" size={30} color="#fff" />
                 <Text style={styles.skipLabel}>10s</Text>
               </TouchableOpacity>
             </View>
@@ -251,10 +256,10 @@ export const VideoPlayerScreen = ({ route, navigation }: any) => {
                 disabled={isSubmitting}
               >
                 {isSubmitting ? (
-                  <ActivityIndicator size="small" color={Colors.white} />
+                  <ActivityIndicator size="small" color="#fff" />
                 ) : (
                   <>
-                    <Ionicons name="checkmark-circle" size={18} color={Colors.white} />
+                    <Ionicons name="checkmark-circle" size={18} color="#fff" />
                     <Text style={styles.completeBtnText}>Concluir Treino</Text>
                   </>
                 )}
@@ -289,15 +294,16 @@ export const VideoPlayerScreen = ({ route, navigation }: any) => {
 };
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.black,
+    backgroundColor: '#000',
   },
   videoWrapper: {
     width,
     height: height * 0.52,
-    backgroundColor: Colors.gray[900],
+    backgroundColor: colors.gray[900],
   },
   video: {
     width: '100%',
@@ -327,7 +333,7 @@ const styles = StyleSheet.create({
   },
   workoutTitle: {
     flex: 1,
-    color: Colors.white,
+    color: '#fff',
     fontSize: 16,
     fontWeight: '600',
     textAlign: 'center',
@@ -344,7 +350,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   skipLabel: {
-    color: Colors.white,
+    color: '#fff',
     fontSize: 11,
     fontWeight: '600',
   },
@@ -352,7 +358,7 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: Colors.white,
+    backgroundColor: colors.white,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -372,7 +378,7 @@ const styles = StyleSheet.create({
   },
   progressFill: {
     height: '100%',
-    backgroundColor: Colors.primary[500],
+    backgroundColor: colors.primary[500],
     borderRadius: 2,
   },
   timeRow: {
@@ -389,30 +395,32 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Colors.primary[600],
+    backgroundColor: colors.primary[600],
     paddingVertical: 10,
     borderRadius: 10,
     gap: 8,
   },
   completeBtnText: {
-    color: Colors.white,
+    color: '#fff',
     fontSize: 15,
     fontWeight: '700',
   },
   infoPanel: {
     flex: 1,
-    backgroundColor: Colors.white,
+    backgroundColor: colors.gray[50],
     padding: 20,
+    borderTopWidth: 1,
+    borderTopColor: colors.gray[200],
   },
   infoTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: Colors.gray[900],
+    color: colors.gray[900],
     marginBottom: 8,
   },
   infoText: {
     fontSize: 14,
-    color: Colors.gray[600],
+    color: colors.gray[600],
     lineHeight: 21,
   },
   equipRow: {
@@ -421,13 +429,13 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   equipTag: {
-    backgroundColor: Colors.gray[100],
+    backgroundColor: colors.gray[100],
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
   },
   equipTagText: {
     fontSize: 13,
-    color: Colors.gray[700],
+    color: colors.gray[700],
   },
 });
