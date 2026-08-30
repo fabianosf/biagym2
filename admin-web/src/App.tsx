@@ -1,6 +1,14 @@
 import { useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
-import { useAuthStore } from './store/authStore'
+import { migrateLegacyTokens } from './lib/tokenStorage'
+import { useAdminAuthStore } from './store/adminAuthStore'
+import { useStudentAuthStore } from './store/studentAuthStore'
+import {
+  AdminRoute,
+  StudentRoute,
+  PublicAdminRoute,
+  PublicStudentRoute,
+} from './routes/AuthGuards'
 import Login from './pages/Login'
 import StudentLogin from './pages/StudentLogin'
 import StudentPortal from './pages/StudentPortal'
@@ -20,69 +28,20 @@ import Analytics from './pages/Analytics'
 import BulkAssign from './pages/BulkAssign'
 import Settings from './pages/Settings'
 
-function AuthLoading() {
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-950">
-      <div className="animate-spin w-10 h-10 border-4 border-primary-600 border-t-transparent rounded-full" />
-    </div>
-  )
-}
-
-function AdminRoute({ children }: { children: React.ReactNode }) {
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
-  const isHydrating = useAuthStore((s) => s.isHydrating)
-  const user = useAuthStore((s) => s.user)
-
-  if (isHydrating) return <AuthLoading />
-  if (!isAuthenticated) return <Navigate to="/login" replace />
-  if (user?.role === 'student') return <Navigate to="/aluno" replace />
-  if (user?.role !== 'admin') return <Navigate to="/login" replace />
-  return <>{children}</>
-}
-
-function StudentRoute({ children }: { children: React.ReactNode }) {
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
-  const isHydrating = useAuthStore((s) => s.isHydrating)
-  const user = useAuthStore((s) => s.user)
-
-  if (isHydrating) return <AuthLoading />
-  if (!isAuthenticated) return <Navigate to="/aluno/login" replace />
-  if (user?.role !== 'student') return <Navigate to="/login" replace />
-  return <>{children}</>
-}
-
-function PublicAdminRoute({ children }: { children: React.ReactNode }) {
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
-  const isHydrating = useAuthStore((s) => s.isHydrating)
-  const user = useAuthStore((s) => s.user)
-
-  if (isHydrating) return <AuthLoading />
-  if (isAuthenticated && user?.role === 'admin') return <Navigate to="/" replace />
-  if (isAuthenticated && user?.role === 'student') return <Navigate to="/aluno" replace />
-  return <>{children}</>
-}
-
-function PublicStudentRoute({ children }: { children: React.ReactNode }) {
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
-  const isHydrating = useAuthStore((s) => s.isHydrating)
-  const user = useAuthStore((s) => s.user)
-
-  if (isHydrating) return <AuthLoading />
-  if (isAuthenticated && user?.role === 'student') return <Navigate to="/aluno" replace />
-  if (isAuthenticated && user?.role === 'admin') return <Navigate to="/" replace />
-  return <>{children}</>
-}
-
 export default function App() {
-  const hydrateSession = useAuthStore((s) => s.hydrateSession)
+  const hydrateAdmin = useAdminAuthStore((s) => s.hydrateSession)
+  const hydrateStudent = useStudentAuthStore((s) => s.hydrateSession)
 
   useEffect(() => {
-    void hydrateSession()
-  }, [hydrateSession])
+    migrateLegacyTokens()
+    void hydrateAdmin()
+    void hydrateStudent()
+  }, [hydrateAdmin, hydrateStudent])
 
   return (
     <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <Routes>
+        {/* ——— Admin (público) ——— */}
         <Route
           path="/login"
           element={
@@ -92,6 +51,7 @@ export default function App() {
           }
         />
 
+        {/* ——— Aluno (público) ——— */}
         <Route
           path="/aluno/login"
           element={
@@ -100,6 +60,8 @@ export default function App() {
             </PublicStudentRoute>
           }
         />
+
+        {/* ——— Aluno (autenticado, sem MainLayout) ——— */}
         <Route
           path="/aluno"
           element={
@@ -108,7 +70,9 @@ export default function App() {
             </StudentRoute>
           }
         />
+        <Route path="/aluno/*" element={<Navigate to="/aluno" replace />} />
 
+        {/* ——— Admin (autenticado, MainLayout nas páginas) ——— */}
         <Route path="/" element={<AdminRoute><Dashboard /></AdminRoute>} />
         <Route path="/students" element={<AdminRoute><Students /></AdminRoute>} />
         <Route path="/students/:id" element={<AdminRoute><StudentDetail /></AdminRoute>} />

@@ -1,9 +1,18 @@
 # BiaGym - Estrutura Completa do Projeto
 
+Monorepo oficial — apenas estas pastas na raiz:
+
+| Pasta | Descrição |
+|-------|-----------|
+| `biagym-backend/` | API Django 4.2 + DRF |
+| `admin-web/` | Painel admin + portal aluno (Vite + React) |
+| `biagym-mobile/` | App do aluno (Expo) |
+| `telas/` | Mockups e referências de UI |
+
 ## 📁 Estrutura de Diretórios
 
 ```
-BiaGymApp/
+biagym/
 ├── biagym-backend/                    # Django REST API
 │   ├── config/
 │   │   ├── settings.py               # Configurações do Django
@@ -157,6 +166,8 @@ BiaGymApp/
     │   ├── types/                    # TypeScript types
     │   └── utils/                    # Helpers
     └── public/
+│
+└── telas/                             # Mockups e referências de UI
 ```
 
 ## 🔑 Modelos de Dados

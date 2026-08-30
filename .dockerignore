@@ -1,0 +1,32 @@
+# Git
+.git
+.gitignore
+
+# Python
+**/__pycache__
+**/*.py[cod]
+**/.pytest_cache
+**/venv
+**/env
+**/.venv
+
+# Node / Expo
+admin-web/node_modules
+admin-web/dist
+biagym-mobile/node_modules
+biagym-mobile/.expo
+
+# Django local artifacts
+biagym-backend/db.sqlite3
+biagym-backend/media
+biagym-backend/staticfiles
+biagym-backend/.env
+biagym-backend/.env.local
+
+# IDE / OS
+.vscode
+.idea
+**/.DS_Store
+
+# Docs / mockups (not needed in API image)
+telas

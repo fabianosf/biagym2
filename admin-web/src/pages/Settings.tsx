@@ -12,7 +12,7 @@ import { Label } from '../components/ui/Label'
 import { FileUpload } from '../components/ui/FileUpload'
 import { settingsService } from '../services/settingsService'
 import { getApiBaseUrl } from '../services/api'
-import { useAuthStore } from '../store/authStore'
+import { useAdminAuthStore } from '../store/adminAuthStore'
 import { usePreferencesStore } from '../store/preferencesStore'
 import { useTranslation } from '../i18n/useTranslation'
 import { useToast } from '../lib/toast'
@@ -33,8 +33,8 @@ interface PasswordForm {
 export default function Settings() {
   const toast = useToast()
   const { t, locale } = useTranslation()
-  const setUser = useAuthStore((s) => s.setUser)
-  const storeUser = useAuthStore((s) => s.user)
+  const setUser = useAdminAuthStore((s) => s.setUser)
+  const storeUser = useAdminAuthStore((s) => s.user)
   const theme = usePreferencesStore((s) => s.theme)
   const setTheme = usePreferencesStore((s) => s.setTheme)
   const setLocale = usePreferencesStore((s) => s.setLocale)

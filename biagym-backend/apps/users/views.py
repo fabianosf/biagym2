@@ -12,7 +12,7 @@ from .serializers import (
     UserSerializer, UserCreateSerializer, UserUpdateSerializer,
     AccessCodeSerializer, AccessCodeGenerateSerializer, LoginSerializer,
 )
-from .permissions import IsAdminUser, IsOwnerOrAdmin
+from .permissions import IsAdminUser, IsOwnerOrAdmin, IsStudentUser
 
 
 class UserViewSet(viewsets.ModelViewSet):
@@ -50,19 +50,21 @@ class UserViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action in ['create', 'login_with_code']:
             return [AllowAny()]
-        elif self.action in ['destroy', 'update_status']:
+        if self.action in ['list', 'destroy', 'update_status']:
             return [IsAuthenticated(), IsAdminUser()]
-        elif self.action in ['update', 'partial_update']:
+        if self.action in ['update', 'partial_update']:
             return [IsAuthenticated(), IsOwnerOrAdmin()]
         return [IsAuthenticated()]
 
+    def get_object(self):
+        obj = super().get_object()
+        if self.action in ['update', 'partial_update', 'retrieve'] and self.request.user.role == User.Role.STUDENT:
+            if obj != self.request.user:
+                from rest_framework.exceptions import PermissionDenied
+                raise PermissionDenied('Você não tem permissão para acessar este perfil.')
+        return obj
+
     def retrieve(self, request, *args, **kwargs):
-        obj = self.get_object()
-        if request.user.role == User.Role.STUDENT and obj != request.user:
-            return Response(
-                {'detail': 'Você não tem permissão para ver este perfil.'},
-                status=status.HTTP_403_FORBIDDEN,
-            )
         return super().retrieve(request, *args, **kwargs)
 
     @action(detail=True, methods=['patch'], url_path='status',
@@ -92,15 +94,9 @@ class UserViewSet(viewsets.ModelViewSet):
         serializer = self.get_serializer(user)
         return Response(serializer.data)
 
-    @action(detail=True, methods=['get'])
+    @action(detail=True, methods=['get'], permission_classes=[IsAuthenticated, IsOwnerOrAdmin])
     def progress(self, request, pk=None):
         user = self.get_object()
-
-        if request.user.role == User.Role.STUDENT and user != request.user:
-            return Response(
-                {'detail': 'Você não tem permissão.'},
-                status=status.HTTP_403_FORBIDDEN,
-            )
 
         from apps.progress.models import WorkoutProgress
         from apps.assignments.models import StudentAssignment
@@ -120,7 +116,7 @@ class UserViewSet(viewsets.ModelViewSet):
             'longest_streak': user.longest_streak,
         })
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=['get'], permission_classes=[IsAuthenticated])
     def me(self, request):
         serializer = self.get_serializer(request.user)
         return Response(serializer.data)
@@ -142,15 +138,9 @@ class UserViewSet(viewsets.ModelViewSet):
 
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-    @action(detail=True, methods=['get'])
+    @action(detail=True, methods=['get'], permission_classes=[IsAuthenticated, IsOwnerOrAdmin])
     def assignments(self, request, pk=None):
         user = self.get_object()
-
-        if request.user.role == User.Role.STUDENT and user != request.user:
-            return Response(
-                {'detail': 'Você não tem permissão.'},
-                status=status.HTTP_403_FORBIDDEN,
-            )
 
         from apps.assignments.models import StudentAssignment
         from apps.assignments.serializers import StudentAssignmentSerializer
@@ -169,7 +159,7 @@ class AccessCodeViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         return AccessCode.objects.all().select_related('user', 'created_by').order_by('-created_at')
 
-    @action(detail=False, methods=['post'])
+    @action(detail=False, methods=['post'], permission_classes=[IsAuthenticated, IsAdminUser])
     def generate(self, request):
         serializer = AccessCodeGenerateSerializer(
             data=request.data,
@@ -180,7 +170,7 @@ class AccessCodeViewSet(viewsets.ModelViewSet):
             return Response(AccessCodeSerializer(codes, many=True).data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=['post'], permission_classes=[IsAuthenticated, IsAdminUser])
     def invalidate(self, request, pk=None):
         code = self.get_object()
         code.is_used = True
@@ -189,22 +179,15 @@ class AccessCodeViewSet(viewsets.ModelViewSet):
 
 
 class StudentDashboardView(generics.GenericAPIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStudentUser]
 
     def get(self, request):
         user = request.user
-
-        if user.role != User.Role.STUDENT:
-            return Response(
-                {'detail': 'Endpoint apenas para alunos.'},
-                status=status.HTTP_403_FORBIDDEN,
-            )
 
         from apps.assignments.models import StudentAssignment
         from apps.notifications.models import Notification
         from apps.progress.models import WorkoutProgress
 
-        # Get student's active assignments
         assignments = StudentAssignment.objects.filter(
             user=user,
             status='active',

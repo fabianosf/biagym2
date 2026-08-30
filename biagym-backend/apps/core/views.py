@@ -8,6 +8,8 @@ from rest_framework.decorators import api_view, parser_classes, permission_class
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 
+from rest_framework.permissions import IsAuthenticated
+
 from apps.users.permissions import IsAdminUser
 
 ALLOWED_IMAGE_TYPES = {'image/jpeg', 'image/png', 'image/webp', 'image/gif'}
@@ -23,7 +25,7 @@ def _sanitize_folder(folder: str) -> str:
 
 
 @api_view(['POST'])
-@permission_classes([IsAdminUser])
+@permission_classes([IsAuthenticated, IsAdminUser])
 @parser_classes([MultiPartParser, FormParser])
 def upload_media(request):
     file = request.FILES.get('file')

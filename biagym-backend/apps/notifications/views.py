@@ -9,9 +9,12 @@ from .services import NotificationService
 from apps.users.models import User
 
 
+from apps.users.permissions import IsStudentUser
+
+
 class NotificationViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = NotificationSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsStudentUser]
     
     def get_queryset(self):
         # Users only see their own notifications

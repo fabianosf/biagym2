@@ -15,7 +15,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import clsx from 'clsx'
-import { useAuthStore } from '../store/authStore'
+import { useAdminAuthStore } from '../store/adminAuthStore'
 import { useTranslation } from '../i18n/useTranslation'
 import { BrandLogo } from '../components/BrandLogo'
 
@@ -26,7 +26,7 @@ interface SidebarProps {
 
 export function Sidebar({ onNavigate, onClose }: SidebarProps) {
   const [collapsed, setCollapsed] = useState(false)
-  const logout = useAuthStore((s: { logout: () => Promise<void> }) => s.logout)
+  const logout = useAdminAuthStore((s: { logout: () => Promise<void> }) => s.logout)
   const navigate = useNavigate()
   const { t } = useTranslation()
 

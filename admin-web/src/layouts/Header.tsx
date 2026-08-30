@@ -1,7 +1,7 @@
 import { Bell, Search, Menu, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import clsx from 'clsx'
-import { useAuthStore } from '../store/authStore'
+import { useAdminAuthStore } from '../store/adminAuthStore'
 import { useTranslation } from '../i18n/useTranslation'
 import type { AuthUser } from '../types'
 
@@ -14,7 +14,7 @@ interface HeaderProps {
 }
 
 export function Header({ title, subtitle, onMenuClick, menuOpen, onCloseMenu }: HeaderProps) {
-  const user = useAuthStore((s: { user: AuthUser | null }) => s.user)
+  const user = useAdminAuthStore((s: { user: AuthUser | null }) => s.user)
   const { t } = useTranslation()
 
   return (

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { LogOut, Flame, Dumbbell, Play } from 'lucide-react'
-import { useAuthStore } from '../store/authStore'
-import { authService } from '../services/authService'
+import { useStudentAuthStore } from '../store/studentAuthStore'
+import { studentAuthService } from '../services/studentAuthService'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 
@@ -23,14 +23,14 @@ interface StudentDash {
 }
 
 export default function StudentPortal() {
-  const { user, logout } = useAuthStore()
+  const { user, logout } = useStudentAuthStore()
   const navigate = useNavigate()
   const [data, setData] = useState<StudentDash | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    authService
+    studentAuthService
       .getStudentDashboard()
       .then(setData)
       .catch(() => setError('Não foi possível carregar seus treinos.'))
@@ -43,7 +43,7 @@ export default function StudentPortal() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 overflow-x-hidden">
       <header className="bg-white border-b border-gray-100">
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
           <div>
@@ -52,13 +52,13 @@ export default function StudentPortal() {
               Olá, {user?.first_name || data?.user?.first_name || 'Aluno'}!
             </h1>
           </div>
-          <Button variant="secondary" size="sm" onClick={handleLogout}>
+          <Button variant="secondary" size="sm" onClick={handleLogout} className="min-h-[44px]">
             <LogOut size={14} /> Sair
           </Button>
         </div>
       </header>
 
-      <main className="max-w-4xl mx-auto px-4 py-8 space-y-6">
+      <main className="max-w-4xl mx-auto px-4 py-6 sm:py-8 space-y-6 pb-8">
         {loading && (
           <div className="flex justify-center py-20">
             <div className="animate-spin w-8 h-8 border-4 border-[#E91E8C] border-t-transparent rounded-full" />

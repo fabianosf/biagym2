@@ -10,18 +10,27 @@ SECRET_KEY = config('SECRET_KEY', default='django-insecure-change-me-in-producti
 DEBUG = config('DEBUG', default=True, cast=bool)
 ALLOWED_HOSTS = [h.strip() for h in config('ALLOWED_HOSTS', default='localhost,127.0.0.1,0.0.0.0').split(',') if h.strip()]
 
-# Em desenvolvimento, aceita o IP da máquina na rede local (acesso pelo celular)
-if DEBUG:
-    import socket
+
+def _detect_lan_ip() -> str | None:
+    """IP da interface usada para sair à internet (Wi-Fi/LAN)."""
     try:
-        _sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        _sock.connect(('8.8.8.8', 80))
-        _lan_ip = _sock.getsockname()[0]
-        _sock.close()
-        if _lan_ip not in ALLOWED_HOSTS:
-            ALLOWED_HOSTS.append(_lan_ip)
+        import socket
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        sock.connect(('8.8.8.8', 80))
+        ip = sock.getsockname()[0]
+        sock.close()
+        return ip
     except OSError:
-        pass
+        return None
+
+
+_lan_ip = _detect_lan_ip()
+
+# DEBUG: aceita qualquer Host (celular na LAN, Docker, etc.)
+if DEBUG and config('DJANGO_ALLOW_ALL_HOSTS', default=True, cast=bool):
+    ALLOWED_HOSTS = ['*']
+elif DEBUG and _lan_ip and _lan_ip not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(_lan_ip)
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -117,7 +126,8 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 
 MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
+_media_root = config('MEDIA_ROOT', default='')
+MEDIA_ROOT = Path(_media_root) if _media_root else BASE_DIR / 'media'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 AUTH_USER_MODEL = 'users.User'
@@ -186,6 +196,28 @@ CORS_ALLOW_ALL_ORIGINS = DEBUG
 if not DEBUG:
     _raw_origins = config('CORS_ORIGINS', default='http://localhost:3000')
     CORS_ALLOWED_ORIGINS = [o.strip() for o in _raw_origins.split(',') if o.strip()]
+
+# ─── CSRF (login admin via browser; JWT API não usa cookie) ───────────────────
+
+CSRF_TRUSTED_ORIGINS = [
+    'http://localhost:3000',
+    'http://127.0.0.1:3000',
+]
+if DEBUG and _lan_ip:
+    CSRF_TRUSTED_ORIGINS.append(f'http://{_lan_ip}:3000')
+
+_extra_csrf = config('CSRF_TRUSTED_ORIGINS', default='')
+if _extra_csrf:
+    CSRF_TRUSTED_ORIGINS.extend(
+        o.strip() for o in _extra_csrf.split(',') if o.strip()
+    )
+
+# Docker: IP LAN do host não é detectável dentro do container — informe via env
+_lan_host = config('LAN_HOST_IP', default='').strip()
+if DEBUG and _lan_host:
+    origin = f'http://{_lan_host}:3000'
+    if origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(origin)
 
 # ─── E-mail ───────────────────────────────────────────────────────────────────
 

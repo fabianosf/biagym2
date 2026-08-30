@@ -1,5 +1,17 @@
 # BiaGym - Guia de Instalação e Configuração
 
+## Estrutura do monorepo
+
+```
+biagym/
+├── biagym-backend/   # API Django 4.2 + DRF
+├── admin-web/        # Painel admin + portal aluno
+├── biagym-mobile/    # App do aluno (Expo)
+└── telas/            # Mockups (somente referência visual)
+```
+
+Cada app tem seu próprio `package.json` ou `requirements.txt`. Não há `package.json` na raiz.
+
 ## 📋 Pré-requisitos
 
 - Node.js 18+

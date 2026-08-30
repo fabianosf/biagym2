@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useAuthStore } from '../store/authStore'
+import { useStudentAuthStore } from '../store/studentAuthStore'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import { Label } from '../components/ui/Label'
@@ -8,14 +8,14 @@ import { Label } from '../components/ui/Label'
 export default function StudentLogin() {
   const [email, setEmail] = useState('')
   const [accessCode, setAccessCode] = useState('')
-  const { loginStudent, isLoading, error, clearError } = useAuthStore()
+  const { login, isLoading, error, clearError } = useStudentAuthStore()
   const navigate = useNavigate()
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     clearError()
     try {
-      await loginStudent(email.trim().toLowerCase(), accessCode.trim().toUpperCase())
+      await login(email.trim().toLowerCase(), accessCode.trim().toUpperCase())
       navigate('/aluno')
     } catch {
       // error in store
@@ -23,7 +23,7 @@ export default function StudentLogin() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#E91E8C]/10 via-white to-[#0ea5e9]/10 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-[#E91E8C]/10 via-white to-[#0ea5e9]/10 flex items-center justify-center p-4 overflow-x-hidden">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#E91E8C] to-[#0ea5e9] flex items-center justify-center mx-auto mb-4 shadow-lg">
@@ -33,7 +33,7 @@ export default function StudentLogin() {
           <p className="text-gray-500 mt-1">Área do Aluno</p>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-8">
+        <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-6 sm:p-8">
           <h2 className="text-xl font-bold text-gray-900 mb-1">Entrar</h2>
           <p className="text-sm text-gray-500 mb-6">
             Use o e-mail e o código de acesso fornecidos pelo seu personal.
@@ -72,7 +72,7 @@ export default function StudentLogin() {
               />
             </div>
 
-            <Button type="submit" isLoading={isLoading} className="w-full mt-2" size="lg">
+            <Button type="submit" isLoading={isLoading} className="w-full mt-2 min-h-[44px]" size="lg">
               Entrar
             </Button>
           </form>

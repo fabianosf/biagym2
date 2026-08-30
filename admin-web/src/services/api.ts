@@ -1,4 +1,12 @@
-import axios from 'axios'
+import axios, { type AxiosInstance } from 'axios'
+import {
+  ADMIN_ACCESS_KEY,
+  ADMIN_REFRESH_KEY,
+  STUDENT_ACCESS_KEY,
+  STUDENT_REFRESH_KEY,
+  clearAdminTokens,
+  clearStudentTokens,
+} from '../lib/tokenStorage'
 
 /** Usa o mesmo host do navegador em LAN (ex.: celular em 192.168.x.x:3000 → API em :8000). */
 export function getApiBaseUrl(): string {
@@ -28,61 +36,88 @@ export function getAxiosErrorMessage(err: unknown, fallback = 'Erro inesperado. 
   return fallback
 }
 
-export const api = axios.create({
-  baseURL: API_BASE_URL,
-  headers: { 'Content-Type': 'application/json' },
-})
-
-// Attach JWT access token to every request
-api.interceptors.request.use((config) => {
-  config.baseURL = getApiBaseUrl()
-  const token = localStorage.getItem('access_token')
-  if (token) config.headers.Authorization = `Bearer ${token}`
-  return config
-})
-
-// Auto-refresh expired tokens + surface readable error messages
-api.interceptors.response.use(
-  (response) => response,
-  async (error) => {
-    const original = error.config
-
-    if (error.response?.status === 401 && !original._retry) {
-      original._retry = true
-      const refresh = localStorage.getItem('refresh_token')
-
-      if (refresh) {
-        try {
-          const { data } = await axios.post(`${getApiBaseUrl()}/api/auth/token/refresh/`, { refresh })
-          localStorage.setItem('access_token', data.access)
-          original.headers.Authorization = `Bearer ${data.access}`
-          return api(original)
-        } catch {
-          localStorage.removeItem('access_token')
-          localStorage.removeItem('refresh_token')
-          window.location.href = '/login'
-        }
-      } else {
-        window.location.href = '/login'
-      }
-    }
-
-    const data = error.response?.data
-    const message: string =
-      data?.detail ??
-      data?.non_field_errors?.[0] ??
-      (typeof data === 'object'
-        ? Object.values(data as Record<string, string[]>)
-            .flat()
-            .join(' ')
-        : null) ??
-      error.message ??
-      'Erro inesperado. Tente novamente.'
-
-    error.readableMessage = message
-
-    return Promise.reject(error)
+function attachReadableError(error: unknown): Promise<never> {
+  const axiosError = error as {
+    response?: { data?: Record<string, unknown> }
+    message?: string
+    readableMessage?: string
   }
+  const data = axiosError.response?.data
+  const message: string =
+    (data?.detail as string) ??
+    (Array.isArray(data?.non_field_errors) ? String(data.non_field_errors[0]) : null) ??
+    (typeof data === 'object' && data
+      ? Object.values(data as Record<string, string[]>)
+          .flat()
+          .join(' ')
+      : null) ??
+    axiosError.message ??
+    'Erro inesperado. Tente novamente.'
+
+  axiosError.readableMessage = message
+  return Promise.reject(axiosError)
+}
+
+function createApiClient(
+  accessKey: string,
+  refreshKey: string,
+  loginPath: string,
+  clearTokens: () => void
+): AxiosInstance {
+  const client = axios.create({
+    baseURL: API_BASE_URL,
+    headers: { 'Content-Type': 'application/json' },
+  })
+
+  client.interceptors.request.use((config) => {
+    config.baseURL = getApiBaseUrl()
+    const token = localStorage.getItem(accessKey)
+    if (token) config.headers.Authorization = `Bearer ${token}`
+    return config
+  })
+
+  client.interceptors.response.use(
+    (response) => response,
+    async (error) => {
+      const original = error.config
+
+      if (error.response?.status === 401 && original && !original._retry) {
+        original._retry = true
+        const refresh = localStorage.getItem(refreshKey)
+
+        if (refresh) {
+          try {
+            const { data } = await axios.post(`${getApiBaseUrl()}/api/auth/token/refresh/`, { refresh })
+            localStorage.setItem(accessKey, data.access)
+            original.headers.Authorization = `Bearer ${data.access}`
+            return client(original)
+          } catch {
+            clearTokens()
+            window.location.href = loginPath
+          }
+        } else {
+          clearTokens()
+          window.location.href = loginPath
+        }
+      }
+
+      return attachReadableError(error)
+    }
+  )
+
+  return client
+}
+
+export const adminApi = createApiClient(ADMIN_ACCESS_KEY, ADMIN_REFRESH_KEY, '/login', clearAdminTokens)
+
+export const studentApi = createApiClient(
+  STUDENT_ACCESS_KEY,
+  STUDENT_REFRESH_KEY,
+  '/aluno/login',
+  clearStudentTokens
 )
+
+/** Cliente padrão do painel admin (serviços administrativos). */
+export const api = adminApi
 
 export default api

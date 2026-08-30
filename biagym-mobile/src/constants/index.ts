@@ -82,7 +82,7 @@ export const Images = {
   placeholder: require('../../assets/splash.png'),
 };
 
-// API
+// API — EXPO_PUBLIC_API_URL deve usar o IP da máquina no celular físico (nunca localhost)
 export const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000/api';
 
 // Storage Keys
