@@ -11,6 +11,7 @@ import {
 } from './routes/AuthGuards'
 import Login from './pages/Login'
 import StudentLogin from './pages/StudentLogin'
+import StudentNoCode from './pages/StudentNoCode'
 import StudentPortal from './pages/StudentPortal'
 import Dashboard from './pages/Dashboard'
 import Students from './pages/Students'
@@ -57,6 +58,14 @@ export default function App() {
           element={
             <PublicStudentRoute>
               <StudentLogin />
+            </PublicStudentRoute>
+          }
+        />
+        <Route
+          path="/aluno/sem-codigo"
+          element={
+            <PublicStudentRoute>
+              <StudentNoCode />
             </PublicStudentRoute>
           }
         />

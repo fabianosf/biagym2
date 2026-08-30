@@ -45,7 +45,9 @@ services:
     ports:
       - '3000:3000'
     environment:
-      VITE_API_URL: http://localhost:8000
+      # No PC: localhost. No celular (LAN): exporte LAN_HOST_IP antes do compose (ver README).
+      VITE_API_URL: http://${LAN_HOST_IP:-localhost}:8000/api
+      VITE_HMR_HOST: ${LAN_HOST_IP:-}
       VITE_API_PROXY_TARGET: http://api:8000
     volumes:
       - ./admin-web:/app

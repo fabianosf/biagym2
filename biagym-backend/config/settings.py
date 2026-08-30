@@ -25,12 +25,29 @@ def _detect_lan_ip() -> str | None:
 
 
 _lan_ip = _detect_lan_ip()
+_lan_host = config('LAN_HOST_IP', default='').strip()
 
-# DEBUG: aceita qualquer Host (celular na LAN, Docker, etc.)
-if DEBUG and config('DJANGO_ALLOW_ALL_HOSTS', default=True, cast=bool):
+_effective_lan_ips: list[str] = []
+if _lan_ip:
+    _effective_lan_ips.append(_lan_ip)
+if _lan_host and _lan_host not in _effective_lan_ips:
+    _effective_lan_ips.append(_lan_host)
+
+for _ip in _effective_lan_ips:
+    if _ip not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(_ip)
+
+# Hosts LAN para CSRF/CORS (detectados + IPs já listados em ALLOWED_HOSTS)
+_lan_frontend_hosts: list[str] = list(_effective_lan_ips)
+for _host in ALLOWED_HOSTS:
+    if _host in ('*', 'localhost', '127.0.0.1', '0.0.0.0'):
+        continue
+    if _host not in _lan_frontend_hosts:
+        _lan_frontend_hosts.append(_host)
+
+# Docker / fallback: DJANGO_ALLOW_ALL_HOSTS=True no compose
+if DEBUG and config('DJANGO_ALLOW_ALL_HOSTS', default=False, cast=bool):
     ALLOWED_HOSTS = ['*']
-elif DEBUG and _lan_ip and _lan_ip not in ALLOWED_HOSTS:
-    ALLOWED_HOSTS.append(_lan_ip)
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -192,10 +209,14 @@ ACCOUNT_EMAIL_SUBJECT_PREFIX = '[BiaGym] '
 
 # ─── CORS ─────────────────────────────────────────────────────────────────────
 
-CORS_ALLOW_ALL_ORIGINS = DEBUG
-if not DEBUG:
-    _raw_origins = config('CORS_ORIGINS', default='http://localhost:3000')
+CORS_ALLOW_ALL_ORIGINS = DEBUG and config('CORS_ALLOW_ALL', default=True, cast=bool)
+if not CORS_ALLOW_ALL_ORIGINS:
+    _raw_origins = config('CORS_ORIGINS', default='http://localhost:3000,http://127.0.0.1:3000')
     CORS_ALLOWED_ORIGINS = [o.strip() for o in _raw_origins.split(',') if o.strip()]
+    for _ip in _lan_frontend_hosts:
+        origin = f'http://{_ip}:3000'
+        if origin not in CORS_ALLOWED_ORIGINS:
+            CORS_ALLOWED_ORIGINS.append(origin)
 
 # ─── CSRF (login admin via browser; JWT API não usa cookie) ───────────────────
 
@@ -203,21 +224,16 @@ CSRF_TRUSTED_ORIGINS = [
     'http://localhost:3000',
     'http://127.0.0.1:3000',
 ]
-if DEBUG and _lan_ip:
-    CSRF_TRUSTED_ORIGINS.append(f'http://{_lan_ip}:3000')
+for _ip in _lan_frontend_hosts:
+    _origin = f'http://{_ip}:3000'
+    if _origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(_origin)
 
 _extra_csrf = config('CSRF_TRUSTED_ORIGINS', default='')
 if _extra_csrf:
     CSRF_TRUSTED_ORIGINS.extend(
         o.strip() for o in _extra_csrf.split(',') if o.strip()
     )
-
-# Docker: IP LAN do host não é detectável dentro do container — informe via env
-_lan_host = config('LAN_HOST_IP', default='').strip()
-if DEBUG and _lan_host:
-    origin = f'http://{_lan_host}:3000'
-    if origin not in CSRF_TRUSTED_ORIGINS:
-        CSRF_TRUSTED_ORIGINS.append(origin)
 
 # ─── E-mail ───────────────────────────────────────────────────────────────────
 

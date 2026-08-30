@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { WorkoutMediaPreview } from '@/components/WorkoutMediaPreview';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -18,6 +18,7 @@ export const WorkoutDetailScreen = ({ route, navigation }: any) => {
   const { id } = route.params;
   const [workout, setWorkout] = useState<Workout | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   React.useEffect(() => {
     loadWorkout();
@@ -27,9 +28,15 @@ export const WorkoutDetailScreen = ({ route, navigation }: any) => {
     try {
       const data = await workoutService.getWorkoutById(id);
       setWorkout(data);
-    } catch (error) {
-      console.error('Error loading workout:', error);
-      Alert.alert('Erro', 'Não foi possível carregar o treino');
+      setLoadError(null);
+    } catch (error: unknown) {
+      const status = (error as { response?: { status?: number } })?.response?.status;
+      const detail = (error as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+      if (status === 404 || status === 403) {
+        setLoadError(detail || 'Você não tem acesso a este treino.');
+      } else {
+        setLoadError('Não foi possível carregar o treino.');
+      }
     } finally {
       setIsLoading(false);
     }
@@ -49,11 +56,24 @@ export const WorkoutDetailScreen = ({ route, navigation }: any) => {
     }
   };
 
-  if (isLoading || !workout) {
+  if (isLoading) {
     return (
       <View style={[styles.container, styles.centered, { paddingTop: insets.top }]}>
         <ActivityIndicator size="large" color={colors.primary[500]} />
         <Text style={styles.loadingText}>Carregando...</Text>
+      </View>
+    );
+  }
+
+  if (loadError || !workout) {
+    return (
+      <View style={[styles.container, styles.centered, { paddingTop: insets.top, padding: 24 }]}>
+        <Ionicons name="alert-circle-outline" size={48} color={colors.red[500]} />
+        <Text style={styles.errorTitle}>
+          {loadError?.startsWith('[') ? 'Erro ao carregar' : 'Treino indisponível'}
+        </Text>
+        <Text style={styles.loadingText}>{loadError || 'Treino não encontrado.'}</Text>
+        <Button title="Voltar" onPress={() => navigation.goBack()} />
       </View>
     );
   }
@@ -162,6 +182,13 @@ function createStyles(colors: ThemeColors) {
     loadingText: {
       fontSize: 14,
       color: colors.gray[500],
+      textAlign: 'center',
+    },
+    errorTitle: {
+      fontSize: 18,
+      fontWeight: '700',
+      color: colors.gray[900],
+      textAlign: 'center',
     },
     imageContainer: {
       height: 280,

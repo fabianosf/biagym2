@@ -8,7 +8,7 @@ import type { AuthUser } from '../types'
 
 export const studentAuthService = {
   async loginWithCode(email: string, access_code: string) {
-    const { data } = await studentApi.post('/api/users/login_with_code/', {
+    const { data } = await studentApi.post('/users/login_with_code/', {
       email,
       access_code,
     })
@@ -24,7 +24,7 @@ export const studentAuthService = {
     const refresh = localStorage.getItem(STUDENT_REFRESH_KEY)
     try {
       if (refresh) {
-        await studentApi.post('/api/auth/logout/', { refresh })
+        await studentApi.post('/auth/logout/', { refresh })
       }
     } finally {
       clearStudentTokens()
@@ -32,7 +32,7 @@ export const studentAuthService = {
   },
 
   async getProfile(): Promise<AuthUser> {
-    const { data } = await studentApi.get('/api/auth/user/')
+    const { data } = await studentApi.get('/auth/user/')
     return data
   },
 
@@ -54,7 +54,7 @@ export const studentAuthService = {
   },
 
   async getStudentDashboard() {
-    const { data } = await studentApi.get('/api/users/dashboard/student/')
+    const { data } = await studentApi.get('/users/dashboard/student/')
     return data
   },
 }

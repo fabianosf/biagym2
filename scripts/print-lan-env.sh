@@ -16,13 +16,21 @@ cat <<EOF
 IP detectado: $IP
 
 admin-web/.env.local:
-  VITE_API_URL=http://$IP:8000
-  # VITE_HMR_HOST=$IP
+  VITE_API_URL=http://$IP:8000/api
+  VITE_HMR_HOST=$IP
 
 biagym-mobile/.env:
   EXPO_PUBLIC_API_URL=http://$IP:8000/api
 
-URLs no celular (mesma Wi-Fi):
+Docker (opcional — Expo continua no host):
+  LAN_HOST_IP=$IP docker compose up --build
+
+Comandos recomendados no celular (3 terminais, SEM Docker):
+  cd biagym-backend && source venv/bin/activate && python manage.py runserver 0.0.0.0:8000
+  cd admin-web && npm run dev
+  cd biagym-mobile && npx expo start --lan
+
+URLs no celular (mesma Wi-Fi, Chrome / Expo Go):
   Admin:      http://$IP:3000/login
   Aluno web:  http://$IP:3000/aluno/login
   API docs:   http://$IP:8000/api/docs/

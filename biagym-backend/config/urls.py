@@ -14,7 +14,7 @@ urlpatterns = [
     
     # API Routes
     path('api/auth/', include('dj_rest_auth.urls')),
-    path('api/auth/registration/', include('dj_rest_auth.registration.urls')),
+    # Cadastro público desabilitado — alunos são criados pelo admin (código + ativação)
     path('api/users/', include('apps.users.urls')),
     path('api/programs/', include('apps.programs.urls')),
     path('api/workouts/', include('apps.workouts.urls')),

@@ -16,16 +16,16 @@ export interface PasswordChangeData {
 
 export const settingsService = {
   async getProfile(): Promise<AuthUser> {
-    const { data } = await api.get<AuthUser>('/api/auth/user/')
+    const { data } = await api.get<AuthUser>('/auth/user/')
     return data
   },
 
   async updateProfile(id: string, payload: ProfileUpdateData): Promise<AuthUser> {
-    const { data } = await api.patch<AuthUser>(`/api/users/${id}/`, payload)
+    const { data } = await api.patch<AuthUser>(`/users/${id}/`, payload)
     return data
   },
 
   async changePassword(payload: PasswordChangeData): Promise<void> {
-    await api.post('/api/auth/password/change/', payload)
+    await api.post('/auth/password/change/', payload)
   },
 }

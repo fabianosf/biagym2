@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from apps.core.media_urls import resolve_media_url
+from apps.core.media_urls import normalize_media_url_for_storage, resolve_media_url
 from .models import Workout
 
 
@@ -47,6 +47,30 @@ class WorkoutCreateSerializer(serializers.ModelSerializer):
             'calories_estimate', 'type', 'equipment', 'is_active', 'order',
         ]
         read_only_fields = ['id']
+
+    def validate_video_url(self, value):
+        if not value or not str(value).strip():
+            raise serializers.ValidationError('Vídeo é obrigatório.')
+        request = self.context.get('request')
+        normalized = (
+            normalize_media_url_for_storage(request, str(value).strip())
+            if request
+            else str(value).strip()
+        )
+        if normalized and normalized.startswith('/'):
+            raise serializers.ValidationError('URL do vídeo deve ser absoluta (http://...).')
+        return normalized
+
+    def validate_thumbnail_url(self, value):
+        if not value:
+            return value
+        request = self.context.get('request')
+        normalized = (
+            normalize_media_url_for_storage(request, str(value).strip())
+            if request
+            else str(value).strip()
+        )
+        return normalized or None
 
 
 class WorkoutDetailSerializer(serializers.ModelSerializer):

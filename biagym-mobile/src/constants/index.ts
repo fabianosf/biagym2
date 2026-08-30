@@ -143,6 +143,7 @@ export const Screens = {
   ONBOARDING: 'onboarding',
   LOGIN: 'login',
   REGISTER: 'register',
+  NO_CODE: 'no-code',
   FORGOT_PASSWORD: 'forgot-password',
   HOME: 'home',
   WORKOUTS: 'workouts',

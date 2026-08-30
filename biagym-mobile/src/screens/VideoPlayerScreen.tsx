@@ -35,6 +35,9 @@ export const VideoPlayerScreen = ({ route, navigation }: any) => {
   const [durationMillis, setDurationMillis] = useState(0);
   const [isBuffering, setIsBuffering] = useState(false);
   const [controlsVisible, setControlsVisible] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const videoUri = resolveMediaUrl(workout.video_url) || workout.video_url;
 
   // Completion tracking
   const [isCompleted, setIsCompleted] = useState(false);
@@ -65,7 +68,12 @@ export const VideoPlayerScreen = ({ route, navigation }: any) => {
   // ─── Playback status updates ─────────────────────────────────────────────────
   const handlePlaybackStatusUpdate = (s: AVPlaybackStatus) => {
     setStatus(s);
-    if (!s.isLoaded) return;
+    if (!s.isLoaded) {
+      if ('error' in s && s.error) {
+        setLoadError(`[${s.error}] Falha ao carregar o vídeo`);
+      }
+      return;
+    }
 
     const ss = s as AVPlaybackStatusSuccess;
     setIsPlaying(ss.isPlaying);
@@ -159,6 +167,32 @@ export const VideoPlayerScreen = ({ route, navigation }: any) => {
   };
 
   // ─── Render ──────────────────────────────────────────────────────────────────
+  if (!videoUri) {
+    return (
+      <View style={[styles.container, styles.centered]}>
+        <Text style={styles.errorTitle}>Vídeo indisponível</Text>
+        <Text style={styles.errorText}>Este treino não possui URL de vídeo.</Text>
+        <TouchableOpacity style={styles.errorBtn} onPress={() => navigation.goBack()}>
+          <Text style={styles.errorBtnText}>Voltar</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <View style={[styles.container, styles.centered, { padding: 24 }]}>
+        <Ionicons name="alert-circle-outline" size={48} color="#f87171" />
+        <Text style={styles.errorTitle}>Não foi possível reproduzir</Text>
+        <Text style={styles.errorText}>{loadError}</Text>
+        <Text style={styles.errorUrl} numberOfLines={3}>{videoUri}</Text>
+        <TouchableOpacity style={styles.errorBtn} onPress={() => navigation.goBack()}>
+          <Text style={styles.errorBtnText}>Voltar</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
       {/* Video */}
@@ -172,13 +206,14 @@ export const VideoPlayerScreen = ({ route, navigation }: any) => {
       >
         <Video
           ref={videoRef}
-          source={{ uri: resolveMediaUrl(workout.video_url) || workout.video_url }}
+          source={{ uri: videoUri }}
           style={styles.video}
           useNativeControls={false}
           resizeMode={ResizeMode.CONTAIN}
           shouldPlay={false}
           isMuted={isMuted}
           onPlaybackStatusUpdate={handlePlaybackStatusUpdate}
+          onError={(message) => setLoadError(`[erro] ${message}`)}
         />
 
         {/* Buffering spinner */}
@@ -299,6 +334,40 @@ const createStyles = (colors: ThemeColors) =>
   container: {
     flex: 1,
     backgroundColor: '#000',
+  },
+  centered: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: colors.gray[900],
+  },
+  errorTitle: {
+    color: '#fff',
+    fontSize: 18,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  errorText: {
+    color: 'rgba(255,255,255,0.8)',
+    fontSize: 14,
+    textAlign: 'center',
+    lineHeight: 20,
+  },
+  errorUrl: {
+    color: 'rgba(255,255,255,0.5)',
+    fontSize: 11,
+    textAlign: 'center',
+  },
+  errorBtn: {
+    marginTop: 8,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 10,
+    backgroundColor: colors.primary[600],
+  },
+  errorBtnText: {
+    color: '#fff',
+    fontWeight: '600',
   },
   videoWrapper: {
     width,

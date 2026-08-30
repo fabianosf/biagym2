@@ -8,7 +8,12 @@ import {
   clearStudentTokens,
 } from '../lib/tokenStorage'
 
-/** Usa o mesmo host do navegador em LAN (ex.: celular em 192.168.x.x:3000 → API em :8000). */
+function normalizeApiBaseUrl(url: string): string {
+  const trimmed = url.replace(/\/$/, '')
+  return trimmed.endsWith('/api') ? trimmed : `${trimmed}/api`
+}
+
+/** Base da API com sufixo /api — ex.: http://192.168.0.17:8000/api */
 export function getApiBaseUrl(): string {
   const fromEnv = (import.meta.env.VITE_API_URL as string | undefined)?.trim()
 
@@ -16,43 +21,82 @@ export function getApiBaseUrl(): string {
     const { hostname, protocol } = window.location
     const isLocal = hostname === 'localhost' || hostname === '127.0.0.1'
     if (!isLocal && protocol.startsWith('http')) {
-      return `${protocol}//${hostname}:8000`
+      return `${protocol}//${hostname}:8000/api`
     }
   }
 
-  return fromEnv || 'http://localhost:8000'
+  if (fromEnv) {
+    return normalizeApiBaseUrl(fromEnv)
+  }
+
+  return 'http://localhost:8000/api'
+}
+
+/** Origem da API sem /api — ex.: http://192.168.0.17:8000 */
+export function getApiOrigin(): string {
+  return getApiBaseUrl().replace(/\/api\/?$/, '')
 }
 
 export const API_BASE_URL = getApiBaseUrl()
+
+function formatResponseBody(data: unknown): string {
+  if (data == null) return ''
+  if (typeof data === 'string') return data.slice(0, 800)
+  if (typeof data === 'object') {
+    const record = data as Record<string, unknown>
+    if (typeof record.detail === 'string') return record.detail
+    if (Array.isArray(record.non_field_errors) && record.non_field_errors[0]) {
+      return String(record.non_field_errors[0])
+    }
+    const flat = Object.values(record as Record<string, string[]>)
+      .flat()
+      .filter(Boolean)
+      .join(' ')
+    if (flat) return flat.slice(0, 800)
+    try {
+      return JSON.stringify(data).slice(0, 800)
+    } catch {
+      return String(data)
+    }
+  }
+  return String(data)
+}
 
 export function getAxiosErrorMessage(err: unknown, fallback = 'Erro inesperado. Tente novamente.'): string {
   if (err && typeof err === 'object' && 'readableMessage' in err) {
     const message = String((err as { readableMessage: string }).readableMessage).trim()
     if (message) return message
   }
+
+  if (err && typeof err === 'object' && 'response' in err) {
+    const response = (err as { response?: { status?: number; data?: unknown } }).response
+    if (response) {
+      const body = formatResponseBody(response.data)
+      const status = response.status ?? '?'
+      if (body) return `[${status}] ${body}`
+      return `[${status}] ${fallback}`
+    }
+  }
+
   if (err instanceof Error && err.message && !/^Request failed with status code \d+$/.test(err.message)) {
     return err.message
   }
+
   return fallback
 }
 
 function attachReadableError(error: unknown): Promise<never> {
   const axiosError = error as {
-    response?: { data?: Record<string, unknown> }
+    response?: { status?: number; data?: unknown }
     message?: string
     readableMessage?: string
   }
-  const data = axiosError.response?.data
-  const message: string =
-    (data?.detail as string) ??
-    (Array.isArray(data?.non_field_errors) ? String(data.non_field_errors[0]) : null) ??
-    (typeof data === 'object' && data
-      ? Object.values(data as Record<string, string[]>)
-          .flat()
-          .join(' ')
-      : null) ??
-    axiosError.message ??
-    'Erro inesperado. Tente novamente.'
+  const status = axiosError.response?.status
+  const body = formatResponseBody(axiosError.response?.data)
+  const message =
+    status != null
+      ? `[${status}] ${body || axiosError.message || 'Erro inesperado. Tente novamente.'}`
+      : body || axiosError.message || 'Erro inesperado. Tente novamente.'
 
   axiosError.readableMessage = message
   return Promise.reject(axiosError)
@@ -87,7 +131,7 @@ function createApiClient(
 
         if (refresh) {
           try {
-            const { data } = await axios.post(`${getApiBaseUrl()}/api/auth/token/refresh/`, { refresh })
+            const { data } = await axios.post(`${getApiBaseUrl()}/auth/token/refresh/`, { refresh })
             localStorage.setItem(accessKey, data.access)
             original.headers.Authorization = `Bearer ${data.access}`
             return client(original)

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { View, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
 import { Video, ResizeMode } from 'expo-av';
 import { Ionicons } from '@expo/vector-icons';
 import { AppImage } from '@/components/AppImage';
@@ -23,6 +23,7 @@ export function WorkoutMediaPreview({
 }: WorkoutMediaPreviewProps) {
   const colors = useThemeColors();
   const [videoFailed, setVideoFailed] = useState(false);
+  const [videoError, setVideoError] = useState<string | null>(null);
   const preview = getWorkoutPreviewSource(workout);
   const mode = resizeMode === 'cover' ? ResizeMode.COVER : ResizeMode.CONTAIN;
 
@@ -48,6 +49,11 @@ export function WorkoutMediaPreview({
     return (
       <View style={[styles.placeholder, { backgroundColor: colors.gray[200] }, style]}>
         <Ionicons name="videocam-outline" size={48} color={colors.gray[400]} />
+        {videoError ? (
+          <Text style={[styles.errorHint, { color: colors.gray[500] }]} numberOfLines={2}>
+            {videoError}
+          </Text>
+        ) : null}
       </View>
     );
   }
@@ -62,7 +68,10 @@ export function WorkoutMediaPreview({
         isMuted
         isLooping={false}
         useNativeControls={false}
-        onError={() => setVideoFailed(true)}
+        onError={(message) => {
+          setVideoFailed(true);
+          setVideoError(`[erro] ${message}`);
+        }}
       />
       <View style={styles.playOverlay} pointerEvents="none">
         <Ionicons name="play-circle" size={52} color="rgba(255,255,255,0.85)" />
@@ -81,5 +90,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: 'rgba(0,0,0,0.15)',
+  },
+  errorHint: {
+    fontSize: 11,
+    marginTop: 8,
+    paddingHorizontal: 12,
+    textAlign: 'center',
   },
 });

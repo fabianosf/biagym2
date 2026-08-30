@@ -76,6 +76,12 @@ export default function StudentLogin() {
               Entrar
             </Button>
           </form>
+
+          <p className="text-center mt-5">
+            <Link to="/aluno/sem-codigo" className="text-sm text-[#E91E8C] font-semibold hover:underline">
+              Não tenho código
+            </Link>
+          </p>
         </div>
 
         <p className="text-center text-sm text-gray-500 mt-6">

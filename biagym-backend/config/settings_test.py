@@ -2,7 +2,7 @@
 
 from config.settings import *  # noqa: F401,F403
 
-ALLOWED_HOSTS = ['testserver', 'localhost', '127.0.0.1', '0.0.0.0']
+ALLOWED_HOSTS = ['testserver', 'localhost', '127.0.0.1', '0.0.0.0', '192.168.0.17']
 
 DATABASES = {
     'default': {

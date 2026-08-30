@@ -85,6 +85,10 @@ export default function WorkoutForm() {
 
   const onSubmit = async (values: WorkoutFormData) => {
     if (savingRef.current) return
+    if (!videoUrl?.trim()) {
+      toast.error('Envie ou cole a URL do vídeo do treino.')
+      return
+    }
     savingRef.current = true
 
     const payload = {

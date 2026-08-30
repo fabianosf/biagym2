@@ -177,12 +177,15 @@ class LoginSerializer(serializers.Serializer):
             if user.status != User.Status.ACTIVE:
                 if user.status == User.Status.PENDING:
                     raise serializers.ValidationError(
-                        "Sua conta ainda não foi ativada. Aguarde o administrador."
+                        "Sua conta ainda não foi ativada. Peça ao seu treinador para liberar o acesso."
                     )
                 elif user.status == User.Status.BLOCKED:
                     raise serializers.ValidationError(
-                        "Sua conta está bloqueada. Contate o administrador."
+                        "Sua conta está bloqueada. Fale com seu treinador."
                     )
+                raise serializers.ValidationError(
+                    "Sua conta não está ativa. Fale com seu treinador."
+                )
 
             stored = (user.access_code or '').strip().upper()
             if stored != access_code:
@@ -193,4 +196,6 @@ class LoginSerializer(serializers.Serializer):
             return attrs
 
         except User.DoesNotExist:
-            raise serializers.ValidationError("E-mail ou código de acesso inválidos.")
+            raise serializers.ValidationError(
+                "E-mail ou código de acesso inválidos. Verifique os dados ou fale com seu treinador."
+            )

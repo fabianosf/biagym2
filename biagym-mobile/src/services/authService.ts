@@ -1,7 +1,7 @@
 import api from './api';
 import { StorageKeys } from '@/constants';
 import { storage } from '@/utils/storage';
-import type { LoginRequest, LoginResponse, RegisterRequest, User } from '@/types';
+import type { LoginRequest, LoginResponse, User } from '@/types';
 
 export const authService = {
   async login(data: LoginRequest): Promise<LoginResponse> {
@@ -11,11 +11,6 @@ export const authService = {
     await storage.setTokens(response.data.access, response.data.refresh);
     await storage.setUserData(JSON.stringify(response.data.user));
     
-    return response.data;
-  },
-
-  async register(data: RegisterRequest): Promise<User> {
-    const response = await api.post<User>('/users/', data);
     return response.data;
   },
 

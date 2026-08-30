@@ -48,8 +48,10 @@ class UserViewSet(viewsets.ModelViewSet):
         return UserSerializer
 
     def get_permissions(self):
-        if self.action in ['create', 'login_with_code']:
+        if self.action == 'login_with_code':
             return [AllowAny()]
+        if self.action == 'create':
+            return [IsAuthenticated(), IsAdminUser()]
         if self.action in ['list', 'destroy', 'update_status']:
             return [IsAuthenticated(), IsAdminUser()]
         if self.action in ['update', 'partial_update']:

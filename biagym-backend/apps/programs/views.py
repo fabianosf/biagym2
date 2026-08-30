@@ -82,7 +82,9 @@ class ProgramViewSet(viewsets.ModelViewSet):
         workouts = program.workouts.filter(is_active=True).order_by('order')
 
         from apps.workouts.serializers import WorkoutListSerializer
-        serializer = WorkoutListSerializer(workouts, many=True)
+        serializer = WorkoutListSerializer(
+            workouts, many=True, context={'request': request},
+        )
 
         if request.user.role == User.Role.STUDENT:
             from apps.progress.models import WorkoutProgress

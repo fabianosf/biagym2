@@ -85,6 +85,24 @@ class StudentCodeLoginTests(TestCase):
 
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertNotIn('access', response.json())
+        self.assertIn('não foi ativada', response.json()['non_field_errors'][0].lower())
+
+    def test_student_login_blocked_returns_400(self):
+        create_student(
+            email='aluno@bloqueado.com',
+            access_code='BLOCK001',
+            status=User.Status.BLOCKED,
+        )
+
+        response = self.client.post(
+            self.url,
+            {'email': 'aluno@bloqueado.com', 'access_code': 'BLOCK001'},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertNotIn('access', response.json())
+        self.assertIn('bloqueada', response.json()['non_field_errors'][0].lower())
 
 
 class JWTRefreshTests(TestCase):

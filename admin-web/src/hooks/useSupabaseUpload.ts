@@ -38,7 +38,7 @@ async function uploadToBackend(file: File, folder: string): Promise<string> {
   formData.append('file', file)
   formData.append('folder', folder || 'uploads')
 
-  const { data } = await api.post<{ url: string }>('/api/media/upload/', formData, {
+  const { data } = await api.post<{ url: string }>('/media/upload/', formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
   })
 

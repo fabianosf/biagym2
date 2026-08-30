@@ -42,7 +42,7 @@ class WorkoutViewSet(viewsets.ModelViewSet):
         ).select_related('program', 'created_by')
 
     def get_serializer_class(self):
-        if self.action == 'create':
+        if self.action in ('create', 'update', 'partial_update'):
             return WorkoutCreateSerializer
         if self.action == 'list':
             return WorkoutListSerializer
@@ -77,7 +77,9 @@ class WorkoutViewSet(viewsets.ModelViewSet):
             user=request.user,
         ).values_list('workout_id', flat=True)
 
-        serializer = WorkoutListSerializer(queryset, many=True)
+        serializer = WorkoutListSerializer(
+            queryset, many=True, context={'request': request},
+        )
         workouts_data = serializer.data
 
         for workout in workouts_data:
@@ -154,7 +156,9 @@ class WorkoutViewSet(viewsets.ModelViewSet):
         ).select_related('workout')
 
         workouts = [fav.workout for fav in favorites]
-        serializer = WorkoutListSerializer(workouts, many=True)
+        serializer = WorkoutListSerializer(
+            workouts, many=True, context={'request': request},
+        )
 
         return Response(serializer.data)
 

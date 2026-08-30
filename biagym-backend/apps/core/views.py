@@ -63,5 +63,8 @@ def upload_media(request):
         for chunk in file.chunks():
             destination.write(chunk)
 
-    url = request.build_absolute_uri(settings.MEDIA_URL + relative_path.replace('\\', '/'))
+    from apps.core.media_urls import build_media_absolute_uri
+
+    media_path = settings.MEDIA_URL + relative_path.replace('\\', '/')
+    url = build_media_absolute_uri(request, media_path)
     return Response({'url': url, 'path': relative_path})

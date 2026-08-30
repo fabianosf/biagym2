@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { LogOut, Flame, Dumbbell, Play } from 'lucide-react'
+import { LogOut, Flame, Dumbbell } from 'lucide-react'
 import { useStudentAuthStore } from '../store/studentAuthStore'
 import { studentAuthService } from '../services/studentAuthService'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
+import { WorkoutVideoPlayer } from '../components/WorkoutVideoPlayer'
 
 interface StudentDash {
   user: { first_name?: string; email: string; current_streak?: number }
@@ -101,22 +102,11 @@ export default function StudentPortal() {
             {data.next_workout && (
               <Card>
                 <p className="text-xs font-semibold text-gray-400 uppercase mb-2">Próximo treino</p>
-                <div className="flex items-center justify-between gap-4">
-                  <div>
-                    <h2 className="text-lg font-bold text-gray-900">{data.next_workout.title}</h2>
-                    <p className="text-sm text-gray-500">{data.next_workout.duration_minutes} min</p>
-                  </div>
-                  {data.next_workout.video_url && (
-                    <a
-                      href={data.next_workout.video_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#E91E8C] text-white text-sm font-semibold hover:opacity-90"
-                    >
-                      <Play size={14} /> Assistir
-                    </a>
-                  )}
-                </div>
+                <h2 className="text-lg font-bold text-gray-900 mb-1">{data.next_workout.title}</h2>
+                <p className="text-sm text-gray-500 mb-4">{data.next_workout.duration_minutes} min</p>
+                {data.next_workout.video_url && (
+                  <WorkoutVideoPlayer url={data.next_workout.video_url} title={data.next_workout.title} />
+                )}
               </Card>
             )}
 
@@ -132,24 +122,13 @@ export default function StudentPortal() {
                 <div className="space-y-3">
                   {data.workouts.map((w) => (
                     <Card key={w.id}>
-                      <div className="flex items-center justify-between gap-3">
-                        <div>
-                          <p className="font-semibold text-gray-900">{w.title}</p>
-                          <p className="text-xs text-gray-500">
-                            {w.duration_minutes} min · {w.level} · {w.type}
-                          </p>
-                        </div>
-                        {w.video_url && (
-                          <a
-                            href={w.video_url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-[#E91E8C] text-sm font-semibold hover:underline"
-                          >
-                            Abrir vídeo
-                          </a>
-                        )}
-                      </div>
+                      <p className="font-semibold text-gray-900">{w.title}</p>
+                      <p className="text-xs text-gray-500 mb-3">
+                        {w.duration_minutes} min · {w.level} · {w.type}
+                      </p>
+                      {w.video_url && (
+                        <WorkoutVideoPlayer url={w.video_url} title={w.title} />
+                      )}
                     </Card>
                   ))}
                 </div>

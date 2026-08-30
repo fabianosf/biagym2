@@ -8,7 +8,7 @@ import type { LoginCredentials, AuthUser } from '../types'
 
 export const adminAuthService = {
   async login(credentials: LoginCredentials) {
-    const { data } = await adminApi.post('/api/auth/login/', credentials)
+    const { data } = await adminApi.post('/auth/login/', credentials)
     const { access, refresh, user } = data
 
     localStorage.setItem(ADMIN_ACCESS_KEY, access)
@@ -21,7 +21,7 @@ export const adminAuthService = {
     const refresh = localStorage.getItem(ADMIN_REFRESH_KEY)
     try {
       if (refresh) {
-        await adminApi.post('/api/auth/logout/', { refresh })
+        await adminApi.post('/auth/logout/', { refresh })
       }
     } finally {
       clearAdminTokens()
@@ -29,7 +29,7 @@ export const adminAuthService = {
   },
 
   async getProfile(): Promise<AuthUser> {
-    const { data } = await adminApi.get('/api/auth/user/')
+    const { data } = await adminApi.get('/auth/user/')
     return data
   },
 

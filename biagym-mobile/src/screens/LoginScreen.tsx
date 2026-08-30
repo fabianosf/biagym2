@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, TouchableOpacity } from 'react-native';
 import { AppImage } from '@/components/AppImage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuthStore } from '@/store/authStore';
@@ -8,6 +8,7 @@ import { Button } from '@/components/Button';
 import { Screens, Images } from '@/constants';
 import { useThemedStyles } from '@/hooks/useThemedStyles';
 import { useResponsive } from '@/hooks/useResponsive';
+import { getApiErrorMessage } from '@/utils/apiError';
 import type { ThemeColors } from '@/theme';
 
 export const LoginScreen = ({ navigation }: any) => {
@@ -18,25 +19,17 @@ export const LoginScreen = ({ navigation }: any) => {
   
   const [email, setEmail] = useState('');
   const [accessCode, setAccessCode] = useState('');
-  const [errors, setErrors] = useState<{ email?: string; access_code?: string }>({});
+  const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
   const handleLogin = async () => {
-    setErrors({});
+    setError(null);
     setIsLoading(true);
 
     try {
-      await login(email.trim(), accessCode.trim().toUpperCase());
-      // Navigation will be handled by auth state
-    } catch (error: any) {
-      const data = error.response?.data;
-      if (data?.non_field_errors?.length) {
-        setErrors({ access_code: data.non_field_errors[0] });
-      } else if (data && typeof data === 'object') {
-        setErrors(data);
-      } else {
-        setErrors({ access_code: 'E-mail ou código de acesso inválidos' });
-      }
+      await login(email.trim().toLowerCase(), accessCode.trim().toUpperCase());
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, 'E-mail ou código de acesso inválidos.'));
     } finally {
       setIsLoading(false);
     }
@@ -58,8 +51,14 @@ export const LoginScreen = ({ navigation }: any) => {
         <View style={styles.header}>
           <AppImage source={Images.logo} style={styles.logo} resizeMode="contain" />
           <Text style={styles.title}>Bem-vindo ao BiaGym</Text>
-          <Text style={styles.subtitle}>Entre para acessar seus treinos</Text>
+          <Text style={styles.subtitle}>Entre com o e-mail e código do seu treinador</Text>
         </View>
+
+        {error ? (
+          <View style={styles.errorBanner}>
+            <Text style={styles.errorBannerText}>{error}</Text>
+          </View>
+        ) : null}
 
         <View style={styles.form}>
           <Input
@@ -69,7 +68,6 @@ export const LoginScreen = ({ navigation }: any) => {
             onChangeText={setEmail}
             keyboardType="email-address"
             autoCapitalize="none"
-            error={errors.email}
             containerStyle={styles.input}
           />
 
@@ -77,9 +75,8 @@ export const LoginScreen = ({ navigation }: any) => {
             label="Código de Acesso"
             placeholder="ABC12345"
             value={accessCode}
-            onChangeText={setAccessCode}
+            onChangeText={(v) => setAccessCode(v.toUpperCase())}
             autoCapitalize="characters"
-            error={errors.access_code}
             containerStyle={styles.input}
           />
 
@@ -90,24 +87,12 @@ export const LoginScreen = ({ navigation }: any) => {
             style={styles.button}
           />
 
-          <View style={styles.forgotPassword}>
-            <Text 
-              style={styles.forgotText}
-              onPress={() => navigation.navigate(Screens.REGISTER)}
-            >
-              Esqueceu seu código? Fale com o administrador.
-            </Text>
-          </View>
-
-          <View style={styles.register}>
-            <Text style={styles.registerText}>Não tem uma conta? </Text>
-            <Text 
-              style={styles.registerLink}
-              onPress={() => navigation.navigate(Screens.REGISTER)}
-            >
-              Cadastre-se
-            </Text>
-          </View>
+          <TouchableOpacity
+            style={styles.noCodeLink}
+            onPress={() => navigation.navigate(Screens.NO_CODE)}
+          >
+            <Text style={styles.noCodeText}>Não tenho código</Text>
+          </TouchableOpacity>
         </View>
         </View>
       </ScrollView>
@@ -131,7 +116,7 @@ function createStyles(colors: ThemeColors) {
   header: {
     alignItems: 'center',
     marginTop: 40,
-    marginBottom: 40,
+    marginBottom: 32,
   },
   logo: {
     width: 120,
@@ -147,6 +132,19 @@ function createStyles(colors: ThemeColors) {
   subtitle: {
     fontSize: 16,
     color: colors.gray[500],
+    textAlign: 'center',
+  },
+  errorBanner: {
+    backgroundColor: '#fee2e2',
+    borderRadius: 10,
+    padding: 12,
+    marginBottom: 16,
+    width: '100%',
+  },
+  errorBannerText: {
+    color: '#b91c1c',
+    fontSize: 14,
+    lineHeight: 20,
   },
   form: {
     width: '100%',
@@ -157,27 +155,14 @@ function createStyles(colors: ThemeColors) {
   button: {
     marginTop: 8,
   },
-  forgotPassword: {
+  noCodeLink: {
     alignItems: 'center',
-    marginTop: 16,
-  },
-  forgotText: {
-    color: colors.primary[600],
-    fontSize: 14,
-    fontWeight: '500',
-  },
-  register: {
-    flexDirection: 'row',
-    justifyContent: 'center',
     marginTop: 24,
+    paddingVertical: 8,
   },
-  registerText: {
-    color: colors.gray[600],
-    fontSize: 14,
-  },
-  registerLink: {
+  noCodeText: {
     color: colors.primary[600],
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '600',
   },
   });

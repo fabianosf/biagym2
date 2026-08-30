@@ -18,7 +18,7 @@ interface StudentAuthState {
 }
 
 function extractError(err: unknown): string {
-  return getAxiosErrorMessage(err, 'Credenciais inválidas. Tente novamente.')
+  return getAxiosErrorMessage(err, 'E-mail ou código de acesso inválidos. Verifique os dados ou fale com seu treinador.')
 }
 
 export const useStudentAuthStore = create<StudentAuthState>()(

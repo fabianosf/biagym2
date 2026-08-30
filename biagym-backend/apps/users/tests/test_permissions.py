@@ -32,3 +32,20 @@ class StudentForbiddenEndpointsTests(TestCase):
         response = self.client.get('/api/users/')
 
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_public_cannot_register_student(self):
+        self.client.credentials()
+
+        response = self.client.post(
+            '/api/users/',
+            {
+                'email': 'novo@test.com',
+                'name': 'Novo Aluno',
+                'password': 'senha12345',
+                'password_confirm': 'senha12345',
+                'access_code': 'CODE0001',
+            },
+            format='json',
+        )
+
+        self.assertIn(response.status_code, (status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN))

@@ -12,7 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { OnboardingScreen } from '@/screens/OnboardingScreen';
 import { LoginScreen } from '@/screens/LoginScreen';
-import { RegisterScreen } from '@/screens/RegisterScreen';
+import { NoCodeScreen } from '@/screens/NoCodeScreen';
 import { HomeScreen } from '@/screens/HomeScreen';
 import { WorkoutsScreen } from '@/screens/WorkoutsScreen';
 import { WorkoutDetailScreen } from '@/screens/WorkoutDetailScreen';
@@ -37,7 +37,7 @@ const AuthStack = () => (
   <Stack.Navigator screenOptions={{ headerShown: false, animation: isWeb ? 'none' : 'default' }}>
     <Stack.Screen name={Screens.ONBOARDING} component={OnboardingScreen} />
     <Stack.Screen name={Screens.LOGIN} component={LoginScreen} />
-    <Stack.Screen name={Screens.REGISTER} component={RegisterScreen} />
+    <Stack.Screen name={Screens.NO_CODE} component={NoCodeScreen} />
   </Stack.Navigator>
 );
 

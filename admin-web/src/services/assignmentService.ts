@@ -3,12 +3,12 @@ import type { Assignment, AssignmentFormData, PaginatedResponse } from '../types
 
 export const assignmentService = {
   async list(params?: { user?: string; page?: number }) {
-    const { data } = await api.get<PaginatedResponse<Assignment>>('/api/assignments/', { params })
+    const { data } = await api.get<PaginatedResponse<Assignment>>('/assignments/', { params })
     return data
   },
 
   async create(formData: AssignmentFormData) {
-    const { data } = await api.post<Assignment>('/api/assignments/', formData)
+    const { data } = await api.post<Assignment>('/assignments/', formData)
     return data
   },
 
@@ -18,15 +18,15 @@ export const assignmentService = {
     workout_ids?: string[]
     notes?: string
   }) {
-    const { data } = await api.post('/api/assignments/bulk_assign/', payload)
+    const { data } = await api.post('/assignments/bulk_assign/', payload)
     return data as { message: string; assignments: Assignment[] }
   },
 
   async revoke(id: string) {
-    await api.delete(`/api/assignments/${id}/`)
+    await api.delete(`/assignments/${id}/`)
   },
 
   async delete(id: string) {
-    await api.delete(`/api/assignments/${id}/`)
+    await api.delete(`/assignments/${id}/`)
   },
 }
