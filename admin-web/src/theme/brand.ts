@@ -1,4 +1,4 @@
-/** Paleta alinhada ao app do aluno (biagym-mobile/src/constants) */
+/** Paleta do painel administrativo */
 export const brand = {
   primary: '#dc2626',
   primaryHover: '#b91c1c',

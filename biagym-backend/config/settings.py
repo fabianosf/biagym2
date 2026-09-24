@@ -145,6 +145,8 @@ STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 MEDIA_URL = '/media/'
 _media_root = config('MEDIA_ROOT', default='')
 MEDIA_ROOT = Path(_media_root) if _media_root else BASE_DIR / 'media'
+# Homologação serve o volume de vídeos com DEBUG desligado.
+SERVE_MEDIA = config('SERVE_MEDIA', default=DEBUG, cast=bool)
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 AUTH_USER_MODEL = 'users.User'
@@ -264,7 +266,6 @@ CELERY_TIMEZONE = TIME_ZONE
 # ─── Misc ─────────────────────────────────────────────────────────────────────
 
 FRONTEND_URL = config('FRONTEND_URL', default='http://localhost:3000')
-MOBILE_URL = config('MOBILE_URL', default='exp://localhost:19000')
 
 FILE_UPLOAD_MAX_MEMORY_SIZE = 104857600   # 100 MB
 DATA_UPLOAD_MAX_MEMORY_SIZE = 104857600

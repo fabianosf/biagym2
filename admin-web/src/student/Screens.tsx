@@ -1,0 +1,574 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { format, formatDistanceToNow, startOfMonth, endOfMonth, eachDayOfInterval, getDay, isSameDay } from 'date-fns'
+import { ptBR } from 'date-fns/locale'
+import {
+  Bell, ChevronRight, Clock, Flame, Heart, Home, Lock, Play, Search, Settings, Shield, Share2, Star, Trophy,
+} from 'lucide-react'
+import { useStudentAuthStore } from '../store/studentAuthStore'
+import { LEVEL, TYPE, studentContent, type HistoryItem, type StudentProgram, type StudentWorkout, type UserStats, type AppNotification } from './api'
+import { Back, Cover, CyanButton, Ring, TabsFrame } from './ui'
+
+function useLoad<T>(loader: () => Promise<T>, fallback: T) {
+  const [data, setData] = useState<T>(fallback)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    loader().then(setData).catch(() => setError('Não foi possível carregar.')).finally(() => setLoading(false))
+  }, [])
+  return { data, loading, error, setData }
+}
+
+export function HomeScreen() {
+  const user = useStudentAuthStore((s) => s.user)
+  const { data, loading, error } = useLoad(() => studentContent.dashboard(), null)
+  const name = user?.first_name || data?.user.first_name || 'Aluna'
+  return (
+    <TabsFrame>
+      <div className="px-4 pt-6 pb-4">
+        <div className="flex items-center gap-3">
+          <div className="flex-1">
+            <h1 className="text-3xl font-extrabold">Olá, {name}</h1>
+            <p className="text-slate-400 text-sm mt-1">Pronta para transformar seu treino em resultados.</p>
+          </div>
+          <Link to="/aluno/perfil" className="w-14 h-14 rounded-full border-2 border-[#22D3EE] overflow-hidden bg-[#152033] flex items-center justify-center font-extrabold text-[#22D3EE]">
+            {data?.user.avatar_url ? <img src={data.user.avatar_url} alt="" className="w-full h-full object-cover" /> : name.slice(0, 1)}
+          </Link>
+        </div>
+        {loading && <p className="text-slate-400 mt-8">Carregando...</p>}
+        {error && <p className="text-red-400 mt-8">{error}</p>}
+        {data && (
+          <>
+            <div className="flex items-center justify-between mt-6 mb-3">
+              <h2 className="font-extrabold text-lg">Destaques</h2>
+              <Link to="/aluno/treinos" className="text-[#22D3EE] text-sm font-bold flex items-center">Ver todos <ChevronRight size={16} /></Link>
+            </div>
+            {data.workouts.length === 0 ? <p className="text-slate-400 text-sm">Seu treinador ainda não atribuiu treinos.</p> : (
+              <div className="grid grid-cols-2 gap-3">
+                {data.workouts.slice(0, 4).map((w) => (
+                  <Link key={w.id} to={`/aluno/treinos/${w.id}`} className="bg-[#152033] rounded-2xl overflow-hidden">
+                    <Cover src={w.thumbnail_url} video={w.video_url} className="h-28 w-full" />
+                    <div className="p-2.5">
+                      <p className="font-extrabold text-sm truncate">{w.title}</p>
+                      <p className="text-xs text-slate-400 line-clamp-2 min-h-8">{w.description}</p>
+                      <div className="flex items-center gap-1 mt-1 text-xs text-slate-400">
+                        <Ring percent={w.is_completed ? 100 : 0} />
+                        <span className="text-[#22D3EE] font-bold">{w.is_completed ? 100 : 0}%</span>
+                        <Clock size={12} /> {w.duration_minutes} min
+                      </div>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+            <div className="flex items-center justify-between mt-6 mb-3">
+              <h2 className="font-extrabold text-lg">Meus Programas</h2>
+              <Link to="/aluno/programas" className="text-[#22D3EE] text-sm font-bold flex items-center">Ver todos <ChevronRight size={16} /></Link>
+            </div>
+            <div className="flex gap-3 overflow-x-auto pb-2">
+              {data.programs.length === 0 && <p className="text-slate-400 text-sm">Nenhum programa atribuído.</p>}
+              {data.programs.map((p) => (
+                <Link key={p.id} to={`/aluno/programas/${p.id}`} className="min-w-[150px] bg-[#152033] rounded-2xl overflow-hidden">
+                  <Cover src={p.cover_image} className="h-20 w-full" />
+                  <p className="p-2 text-sm font-bold truncate">{p.title}</p>
+                </Link>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    </TabsFrame>
+  )
+}
+
+const CHIPS = [
+  { key: 'casa', label: 'Casa' },
+  { key: 'academia', label: 'Academia' },
+  { key: 'hiit', label: 'HIIT' },
+  { key: 'forca', label: 'Força' },
+  { key: 'mobilidade', label: 'Mobilidade' },
+]
+
+export function WorkoutsScreen() {
+  const { data, loading } = useLoad(() => studentContent.workouts(), [] as StudentWorkout[])
+  const [q, setQ] = useState('')
+  const [type, setType] = useState('casa')
+  const rows = data.filter((w) => (!type || w.type === type) && w.title.toLowerCase().includes(q.toLowerCase()))
+  return (
+    <TabsFrame>
+      <div className="px-4 pt-6">
+        <div className="flex items-center justify-between">
+          <h1 className="text-3xl font-extrabold">Treinos</h1>
+          <Link to="/aluno/notificacoes"><Bell className="text-[#22D3EE]" /></Link>
+        </div>
+        <label className="mt-4 flex items-center gap-2 h-11 px-3 rounded-xl bg-[#152033] text-slate-400">
+          <Search size={16} />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar treinos" className="bg-transparent flex-1 outline-none text-white" />
+        </label>
+        <div className="flex gap-2 overflow-x-auto py-4">
+          {CHIPS.map((c) => (
+            <button key={c.key} type="button" onClick={() => setType(type === c.key ? '' : c.key)} className={`px-3 h-9 rounded-full text-sm font-bold whitespace-nowrap ${type === c.key ? 'bg-[#22D3EE] text-[#042F3A]' : 'bg-[#152033] text-white'}`}>{c.label}</button>
+          ))}
+        </div>
+        {loading && <p className="text-slate-400">Carregando...</p>}
+        <div className="space-y-3 pb-4">
+          {rows.map((w) => (
+            <Link key={w.id} to={`/aluno/treinos/${w.id}`} className="flex gap-3 bg-[#152033] rounded-2xl p-3">
+              <div className="flex-1">
+                <p className="font-extrabold">{w.title}</p>
+                <p className="text-xs text-slate-400 mt-1">{TYPE[w.type || ''] || w.type} · {LEVEL[w.level] || w.level}</p>
+                <p className="text-xs text-[#22D3EE] mt-2 flex items-center gap-2"><Clock size={12} /> {w.duration_minutes} min</p>
+              </div>
+              <div className="relative w-28 h-20">
+                <Cover src={w.thumbnail_url} video={w.video_url} className="w-full h-full rounded-xl" />
+                <span className="absolute right-1 bottom-1 w-7 h-7 rounded-full bg-[#22D3EE] text-[#042F3A] flex items-center justify-center"><Play size={14} /></span>
+              </div>
+            </Link>
+          ))}
+          {!loading && rows.length === 0 && <p className="text-slate-400 text-sm">Nenhum treino nesse filtro.</p>}
+        </div>
+      </div>
+    </TabsFrame>
+  )
+}
+
+export function ProgramsScreen() {
+  const { data, loading } = useLoad(() => studentContent.programs(), [] as StudentProgram[])
+  return (
+    <div className="px-4 pt-4 pb-8">
+      <Back to="/aluno" />
+      <h1 className="text-2xl font-extrabold mt-3">Meus Programas</h1>
+      {loading && <p className="text-slate-400 mt-4">Carregando...</p>}
+      <div className="space-y-3 mt-4">
+        {data.map((p) => (
+          <Link key={p.id} to={`/aluno/programas/${p.id}`} className="block bg-[#152033] rounded-2xl overflow-hidden">
+            <Cover src={p.cover_image} className="h-32 w-full" />
+            <div className="p-3">
+              <p className="font-extrabold">{p.title}</p>
+              <p className="text-xs text-slate-400">{p.duration_weeks} semanas · {LEVEL[p.level] || p.level}</p>
+            </div>
+          </Link>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+export function ProgramDetailScreen() {
+  const { id = '' } = useParams()
+  const [program, setProgram] = useState<StudentProgram | null>(null)
+  const [workouts, setWorkouts] = useState<StudentWorkout[]>([])
+  useEffect(() => {
+    studentContent.program(id).then(setProgram).catch(() => setProgram(null))
+    studentContent.programWorkouts(id).then(setWorkouts).catch(() => setWorkouts([]))
+  }, [id])
+  const done = workouts.filter((w) => w.is_completed).length
+  const pct = workouts.length ? Math.round((done / workouts.length) * 100) : 0
+  if (!program) return <div className="p-6 text-slate-400">Carregando...</div>
+  return (
+    <div>
+      <div className="relative h-64">
+        <Cover src={program.cover_image} className="absolute inset-0 w-full h-full" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0B1220] to-transparent" />
+        <div className="absolute top-4 left-4"><Back /></div>
+      </div>
+      <div className="px-4 pb-8 -mt-6 relative">
+        <h1 className="text-2xl font-extrabold">{program.title}{program.duration_weeks ? ` · ${program.duration_weeks} semanas` : ''}</h1>
+        <p className="text-slate-400 text-sm mt-1">{program.description}</p>
+        <div className="mt-4 bg-[#152033] rounded-2xl p-4">
+          <div className="flex justify-between text-sm"><span>Progresso do programa</span><span>{done} de {workouts.length} treinos</span></div>
+          <div className="h-2 bg-[#1E293B] rounded-full mt-3"><div className="h-2 bg-[#22D3EE] rounded-full" style={{ width: `${pct}%` }} /></div>
+          <p className="text-[#22D3EE] text-sm mt-2">{pct}% concluído</p>
+        </div>
+        <h2 className="font-extrabold mt-5 mb-3">Treinos do programa</h2>
+        <div className="space-y-2">
+          {workouts.map((w) => (
+            <Link key={w.id} to={`/aluno/treinos/${w.id}`} className="flex items-center gap-3 bg-[#152033] rounded-2xl p-2">
+              <Cover src={w.thumbnail_url} video={w.video_url} className="w-16 h-14 rounded-xl" />
+              <div className="flex-1">
+                <p className="font-bold text-sm">{w.title}</p>
+                <p className="text-xs text-slate-400">{w.duration_minutes} min</p>
+                <p className={`text-xs ${w.is_completed ? 'text-emerald-400' : 'text-slate-400'}`}>{w.is_completed ? 'Concluído' : 'Pendente'}</p>
+              </div>
+              <span className="w-9 h-9 rounded-full bg-[#22D3EE] text-[#042F3A] flex items-center justify-center"><Play size={16} /></span>
+            </Link>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function WorkoutDetailScreen() {
+  const { id = '' } = useParams()
+  const navigate = useNavigate()
+  const { data, error } = useLoad(() => studentContent.workout(id), null as StudentWorkout | null)
+  if (error || data === null && !error) {
+    if (!data && error) return <div className="p-6"><Back /><p className="text-red-400 mt-4">{error}</p></div>
+  }
+  if (!data) return <div className="p-6 text-slate-400">Carregando...</div>
+  const gear = data.equipment || []
+  return (
+    <div className="pb-6">
+      <div className="relative h-80">
+        <Cover src={data.thumbnail_url} video={data.video_url} className="absolute inset-0 w-full h-full" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0B1220] via-transparent to-black/30" />
+        <div className="absolute top-4 left-4"><Back /></div>
+        <div className="absolute bottom-4 left-4 right-4">
+          <p className="text-[#22D3EE] text-xs font-extrabold tracking-wide">{(TYPE[data.type || ''] || 'TREINO').toUpperCase()}</p>
+          <h1 className="text-3xl font-extrabold leading-tight">{data.title}</h1>
+          <p className="text-sm mt-2 text-slate-200 flex gap-3">
+            <span>{data.duration_minutes} min</span>
+            <span>{LEVEL[data.level] || data.level}</span>
+            {data.calories_estimate ? <span>~ {data.calories_estimate} kcal</span> : null}
+          </p>
+        </div>
+      </div>
+      {gear.length > 0 && (
+        <div className="mx-4 mt-4 bg-[#152033] rounded-2xl p-4">
+          <p className="font-extrabold mb-3">O que você vai precisar</p>
+          <div className="grid grid-cols-4 gap-2 text-center text-xs text-slate-400">
+            {gear.slice(0, 4).map((item) => <div key={item}><div className="mx-auto mb-1 w-10 h-10 rounded-full border border-[#22D3EE] text-[#22D3EE] flex items-center justify-center"><DumbbellIcon /></div>{item}</div>)}
+          </div>
+        </div>
+      )}
+      <div className="px-4 mt-4">
+        <h2 className="font-extrabold text-lg">Descrição</h2>
+        <p className="text-slate-400 text-sm mt-2 leading-6">{data.description || data.instructions || 'Siga o vídeo do treino.'}</p>
+        <div className="mt-5">
+          <CyanButton onClick={() => navigate(`/aluno/player/${data.id}`)}><span className="inline-flex items-center gap-2"><Play size={18} /> Iniciar Treino</span></CyanButton>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function DumbbellIcon() {
+  return <span className="text-sm">🏋️</span>
+}
+
+export function PlayerScreen() {
+  const { id = '' } = useParams()
+  const navigate = useNavigate()
+  const { data } = useLoad(() => studentContent.workout(id), null as StudentWorkout | null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  if (!data) return <div className="p-6 text-slate-400">Carregando...</div>
+  const finish = async () => {
+    setBusy(true)
+    try {
+      await studentContent.complete(data.id, (data.duration_minutes || 1) * 60, data.calories_estimate)
+      navigate(`/aluno/conclusao/${data.id}`, { state: { title: data.title, seconds: (data.duration_minutes || 1) * 60, calories: data.calories_estimate || 0 } })
+    } catch {
+      setError('Não foi possível concluir este treino.')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="min-h-screen flex flex-col">
+      <div className="flex items-center justify-between px-4 pt-4">
+        <Back />
+        <p className="font-bold truncate px-3">{data.title}</p>
+        <Heart className="text-[#22D3EE]" />
+      </div>
+      <div className="mx-4 mt-3 rounded-2xl overflow-hidden bg-black aspect-[9/16] max-h-[58vh]">
+        {data.video_url ? (
+          <video src={data.video_url} controls playsInline className="w-full h-full object-contain bg-black" onError={() => setError('Não foi possível reproduzir o vídeo.')} />
+        ) : <p className="p-6 text-slate-400">Vídeo indisponível.</p>}
+      </div>
+      {error && <p className="px-4 text-red-400 text-sm mt-2">{error}</p>}
+      <div className="px-4 mt-4">
+        <h2 className="text-2xl font-extrabold">{data.title}</h2>
+        <p className="text-[#22D3EE] text-sm">{data.duration_minutes} min</p>
+        <p className="text-slate-400 text-sm mt-2">{data.description}</p>
+        <div className="mt-4"><CyanButton onClick={finish}>{busy ? 'Salvando...' : 'Concluir treino'}</CyanButton></div>
+      </div>
+    </div>
+  )
+}
+
+export function CompleteScreen() {
+  const { id = '' } = useParams()
+  const navigate = useNavigate()
+  const state = (useLocation().state || {}) as { title?: string; seconds?: number; calories?: number }
+  const [fav, setFav] = useState(false)
+  const [streak, setStreak] = useState(0)
+  useEffect(() => { studentContent.stats().then((s) => setStreak(s.current_streak)).catch(() => null) }, [])
+  const clock = useMemo(() => {
+    const s = state.seconds || 0
+    const h = Math.floor(s / 3600)
+    const m = Math.floor((s % 3600) / 60)
+    const sec = s % 60
+    return [h, m, sec].map((n) => String(n).padStart(2, '0')).join(':')
+  }, [state.seconds])
+  return (
+    <div className="min-h-screen px-5 py-8 flex flex-col items-center text-center">
+      <p className="text-[#22D3EE] font-extrabold self-start">BiaGym</p>
+      <div className="mt-8 w-28 h-28 rounded-full border-4 border-[#22D3EE] flex items-center justify-center text-5xl text-[#22D3EE]">✓</div>
+      <h1 className="text-3xl font-extrabold mt-6">Treino Concluído!</h1>
+      <p className="text-slate-400 mt-2">Você arrasou! Seu esforço fez a diferença.</p>
+      <div className="grid grid-cols-3 gap-2 w-full mt-6 bg-[#152033] rounded-2xl p-4">
+        <Stat label="Tempo" value={clock} hint="h" />
+        <Stat label="Calorias" value={String(state.calories || 0)} hint="kcal" />
+        <Stat label="Sequência" value={String(streak)} hint="dias" />
+      </div>
+      <p className="text-[#22D3EE] italic mt-5">“Disciplina hoje, resultados amanhã.”</p>
+      <button type="button" className="w-full mt-4" onClick={async () => { const r = await studentContent.toggleFavorite(id); setFav(r.is_favorite) }}>
+        <Row icon={<Star size={18} />} label={fav ? 'Salvo nos favoritos' : 'Salvar nos Favoritos'} />
+      </button>
+      <button type="button" className="w-full" onClick={() => navigator.share?.({ title: state.title || 'BiaGym', text: `Completei ${state.title || 'um treino'} no BiaGym` }).catch(() => null)}>
+        <Row icon={<Share2 size={18} />} label="Compartilhar" />
+      </button>
+      <button type="button" className="w-full" onClick={() => navigate('/aluno')}><Row icon={<Home size={18} />} label="Voltar para Home" /></button>
+    </div>
+  )
+}
+
+function Stat({ label, value, hint }: { label: string; value: string; hint: string }) {
+  return <div><p className="text-xs text-slate-400">{label}</p><p className="font-extrabold text-lg">{value}</p><p className="text-xs text-slate-500">{hint}</p></div>
+}
+function Row({ icon, label }: { icon: React.ReactNode; label: string }) {
+  return <div className="flex items-center gap-3 bg-[#152033] rounded-2xl px-4 h-12 text-left"><span className="text-[#22D3EE]">{icon}</span><span className="flex-1 font-semibold">{label}</span><ChevronRight size={16} className="text-slate-400" /></div>
+}
+
+export function ProgressScreen() {
+  const [stats, setStats] = useState<UserStats | null>(null)
+  const [history, setHistory] = useState<Record<string, HistoryItem[]>>({})
+  useEffect(() => {
+    studentContent.stats().then(setStats).catch(() => null)
+    studentContent.history(40).then(setHistory).catch(() => null)
+  }, [])
+  const month = new Date()
+  const days = eachDayOfInterval({ start: startOfMonth(month), end: endOfMonth(month) })
+  const lead = (getDay(days[0]) + 6) % 7
+  const trained = new Set(Object.keys(history).filter((k) => (history[k] || []).length > 0))
+  const pct = stats && stats.total_workouts > 0 ? Math.min(100, Math.round((stats.workouts_this_month / Math.max(stats.total_workouts, 1)) * 100)) : 0
+  const hours = stats ? `${Math.floor(stats.total_hours)}h` : '0h'
+  return (
+    <TabsFrame>
+      <div className="px-4 pt-5 pb-4">
+        <div className="flex justify-between items-center"><span className="text-[#22D3EE] font-extrabold">BiaGym</span><Link to="/aluno/notificacoes"><Bell /></Link></div>
+        <h1 className="text-3xl font-extrabold mt-2">Seu Progresso</h1>
+        <p className="text-[#22D3EE] text-sm mt-1"><Flame size={14} className="inline" /> {stats?.current_streak ?? 0} dias de sequência</p>
+        <div className="relative mx-auto my-4 w-44 h-44">
+          <svg viewBox="0 0 180 180" className="w-full h-full">
+            <circle cx="90" cy="90" r="70" stroke="#1E293B" strokeWidth="14" fill="none" />
+            <circle cx="90" cy="90" r="70" stroke="#22D3EE" strokeWidth="14" fill="none" strokeDasharray={2 * Math.PI * 70} strokeDashoffset={(2 * Math.PI * 70) * (1 - pct / 100)} strokeLinecap="round" transform="rotate(-90 90 90)" />
+          </svg>
+          <div className="absolute inset-0 flex flex-col items-center justify-center"><span className="text-4xl font-extrabold">{pct}%</span><span className="text-xs text-slate-400">Progresso geral</span></div>
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          <Mini label="Treinos" value={String(stats?.workouts_this_month ?? 0)} />
+          <Mini label="Duração" value={hours} />
+          <Mini label="Calorias" value={String(stats?.total_calories ?? 0)} />
+        </div>
+        <div className="bg-[#152033] rounded-2xl p-3 mt-4">
+          <div className="flex justify-between text-sm"><span className="font-bold">Calendário de Treinos</span><span className="text-slate-400 capitalize">{format(month, 'MMMM yyyy', { locale: ptBR })}</span></div>
+          <div className="grid grid-cols-7 text-center text-[11px] text-slate-400 mt-2">
+            {['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map((d) => <span key={d}>{d}</span>)}
+            {Array.from({ length: lead }).map((_, i) => <span key={`e${i}`} />)}
+            {days.map((day) => {
+              const key = format(day, 'yyyy-MM-dd')
+              const on = trained.has(key)
+              return <span key={key} className={`py-1 rounded-full ${on ? 'text-[#22D3EE] bg-[#22D3EE]/15' : ''} ${isSameDay(day, new Date()) ? 'ring-1 ring-[#22D3EE]' : ''}`}>{format(day, 'd')}</span>
+            })}
+          </div>
+        </div>
+      </div>
+    </TabsFrame>
+  )
+}
+
+function Mini({ label, value }: { label: string; value: string }) {
+  return <div className="bg-[#152033] rounded-xl p-2"><p className="text-[11px] text-slate-400">{label}</p><p className="font-extrabold">{value}</p></div>
+}
+
+export function FavoritesScreen() {
+  const { data, setData, loading } = useLoad(() => studentContent.favorites(), [] as StudentWorkout[])
+  return (
+    <div className="px-4 pt-4 pb-8">
+      <Back to="/aluno/perfil" />
+      <h1 className="text-3xl font-extrabold mt-3">Meus Favoritos <Heart className="inline text-[#22D3EE]" /></h1>
+      <p className="text-slate-400 text-sm">Seus treinos favoritos salvos</p>
+      {loading && <p className="mt-4 text-slate-400">Carregando...</p>}
+      <div className="space-y-3 mt-4">
+        {data.map((w) => (
+          <div key={w.id} className="flex items-center gap-3 bg-[#152033] rounded-2xl p-2">
+            <Link to={`/aluno/treinos/${w.id}`} className="flex items-center gap-3 flex-1 min-w-0">
+              <Cover src={w.thumbnail_url} video={w.video_url} className="w-20 h-16 rounded-xl" />
+              <div className="min-w-0">
+                <p className="font-extrabold truncate">{w.title}</p>
+                <p className="text-xs text-slate-400">{w.duration_minutes} min · {LEVEL[w.level] || w.level}</p>
+              </div>
+            </Link>
+            <button type="button" onClick={async () => { await studentContent.toggleFavorite(w.id); setData(data.filter((x) => x.id !== w.id)) }}><Heart className="text-[#22D3EE]" fill="#22D3EE" /></button>
+          </div>
+        ))}
+      </div>
+      <p className="text-slate-400 text-sm mt-3">{data.length} treinos favoritos</p>
+    </div>
+  )
+}
+
+export function HistoryScreen() {
+  const [tab, setTab] = useState<'week' | 'month'>('week')
+  const [history, setHistory] = useState<Record<string, HistoryItem[]>>({})
+  const [loading, setLoading] = useState(true)
+  useEffect(() => {
+    setLoading(true)
+    studentContent.history(tab === 'week' ? 7 : 31).then(setHistory).finally(() => setLoading(false))
+  }, [tab])
+  const dates = Object.keys(history).sort((a, b) => (a < b ? 1 : -1))
+  return (
+    <div className="px-4 pt-4 pb-8">
+      <Back to="/aluno/perfil" />
+      <h1 className="text-2xl font-extrabold mt-3">Histórico de Treinos</h1>
+      <div className="grid grid-cols-2 mt-4 text-center font-bold">
+        <button type="button" className={tab === 'week' ? 'text-[#22D3EE] border-b-2 border-[#22D3EE] pb-2' : 'text-slate-400 pb-2'} onClick={() => setTab('week')}>Esta semana</button>
+        <button type="button" className={tab === 'month' ? 'text-[#22D3EE] border-b-2 border-[#22D3EE] pb-2' : 'text-slate-400 pb-2'} onClick={() => setTab('month')}>Este mês</button>
+      </div>
+      {loading && <p className="text-slate-400 mt-4">Carregando...</p>}
+      <div className="space-y-3 mt-4">
+        {dates.flatMap((date) => (history[date] || []).map((item) => (
+          <Link key={item.id} to={`/aluno/treinos/${item.workout_id}`} className="block bg-[#152033] rounded-2xl p-3">
+            <p className="text-[#22D3EE] text-sm font-bold">{format(new Date(date + 'T12:00:00'), "d 'de' MMMM 'de' yyyy", { locale: ptBR })}</p>
+            <p className="font-extrabold mt-1">{item.workout_title}</p>
+            <p className="text-xs text-slate-400">{Math.max(1, Math.round(item.duration_seconds / 60))} min</p>
+          </Link>
+        )))}
+        {!loading && dates.length === 0 && <p className="text-slate-400">Nenhum treino neste período.</p>}
+      </div>
+    </div>
+  )
+}
+
+export function ProfileScreen() {
+  const user = useStudentAuthStore((s) => s.user)
+  const logout = useStudentAuthStore((s) => s.logout)
+  const navigate = useNavigate()
+  const [programs, setPrograms] = useState(0)
+  const [workouts, setWorkouts] = useState(0)
+  const [streak, setStreak] = useState(0)
+  useEffect(() => {
+    Promise.all([studentContent.stats(), studentContent.programs()]).then(([s, p]) => {
+      setWorkouts(s.total_workouts)
+      setStreak(s.current_streak)
+      setPrograms(p.length)
+    }).catch(() => null)
+  }, [])
+  const name = [user?.first_name, user?.last_name].filter(Boolean).join(' ') || 'Aluna'
+  const status = user?.status === 'active' ? 'Aluna ativa' : user?.status === 'pending' ? 'Aguardando ativação' : 'Conta'
+  return (
+    <TabsFrame>
+      <div className="px-4 pt-4 pb-6">
+        <div className="flex justify-between"><Link to="/aluno/configuracoes"><Settings className="text-[#22D3EE]" /></Link><Link to="/aluno/notificacoes"><Bell className="text-[#22D3EE]" /></Link></div>
+        <div className="mx-auto mt-2 w-28 h-28 rounded-full border-[3px] border-[#22D3EE] overflow-hidden bg-[#152033] flex items-center justify-center text-3xl font-extrabold text-[#22D3EE]">
+          {user?.avatar_url ? <img src={user.avatar_url} alt="" className="w-full h-full object-cover" /> : name.slice(0, 1)}
+        </div>
+        <h1 className="text-center text-3xl font-extrabold mt-3">{name}</h1>
+        <p className="mx-auto mt-2 w-fit px-3 py-1 rounded-full border border-[#22D3EE] text-[#22D3EE] text-sm flex items-center gap-1"><Shield size={14} /> {status}</p>
+        <div className="grid grid-cols-3 gap-2 mt-4">
+          <Mini label="Programas" value={String(programs)} />
+          <Mini label="Treinos" value={String(workouts)} />
+          <Mini label="Streak" value={String(streak)} />
+        </div>
+        <div className="space-y-2 mt-4">
+          <Menu to="/aluno/programas" title="Meus Programas" sub="Ver e gerenciar meus treinos" />
+          <Menu to="/aluno/historico" title="Histórico" sub="Treinos concluídos" />
+          <Menu to="/aluno/configuracoes" title="Preferências" sub="Personalize sua experiência" />
+          <Menu to="/aluno/favoritos" title="Favoritos" sub="Treinos salvos" />
+          <Menu to="/aluno/planos" title="Acesso" sub="Dados e privacidade" />
+        </div>
+        <button type="button" className="w-full mt-4" onClick={async () => { await logout(); navigate('/aluno/login') }}><CyanButton>Sair</CyanButton></button>
+      </div>
+    </TabsFrame>
+  )
+}
+
+function Menu({ to, title, sub }: { to: string; title: string; sub: string }) {
+  return (
+    <Link to={to} className="flex items-center gap-3 bg-[#152033] rounded-2xl p-3">
+      <div className="flex-1"><p className="font-bold">{title}</p><p className="text-xs text-slate-400">{sub}</p></div>
+      <ChevronRight size={16} className="text-slate-400" />
+    </Link>
+  )
+}
+
+export function SettingsScreen() {
+  const navigate = useNavigate()
+  const logout = useStudentAuthStore((s) => s.logout)
+  const [notes, setNotes] = useState(true)
+  return (
+    <div className="px-4 pt-4 pb-8">
+      <div className="flex items-center justify-between"><Back /><h1 className="font-extrabold">Configurações</h1><span className="w-9" /></div>
+      <p className="text-[#22D3EE] text-sm font-bold mt-4">Conta</p>
+      <Menu to="/aluno/perfil" title="Conta" sub="Gerencie seus dados e preferências da conta" />
+      <p className="text-[#22D3EE] text-sm font-bold mt-4">Notificações</p>
+      <div className="flex items-center gap-3 bg-[#152033] rounded-2xl p-3">
+        <div className="flex-1"><p className="font-bold">Notificações</p><p className="text-xs text-slate-400">Preferências de avisos</p></div>
+        <button type="button" onClick={() => setNotes((v) => !v)} className={`w-12 h-7 rounded-full ${notes ? 'bg-[#22D3EE]' : 'bg-slate-600'}`}><span className={`block w-5 h-5 bg-white rounded-full mt-1 ${notes ? 'ml-6' : 'ml-1'}`} /></button>
+      </div>
+      <p className="text-[#22D3EE] text-sm font-bold mt-4">Aparência</p>
+      <div className="space-y-2">
+        <Menu to="/aluno/planos" title="Acesso e Assinatura" sub="Liberado pelo treinador" />
+        <div className="bg-[#152033] rounded-2xl p-3"><p className="font-bold">Tema</p><p className="text-xs text-slate-400">Escuro</p></div>
+        <div className="bg-[#152033] rounded-2xl p-3"><p className="font-bold">Idioma</p><p className="text-xs text-slate-400">Português</p></div>
+        <div className="bg-[#152033] rounded-2xl p-3"><p className="font-bold">Sobre</p><p className="text-xs text-slate-400">Um treino, um vídeo, acesso por código.</p></div>
+      </div>
+      <button type="button" className="w-full mt-5" onClick={async () => { await logout(); navigate('/aluno/login') }}><CyanButton>Sair da conta</CyanButton></button>
+    </div>
+  )
+}
+
+const PLANS = [
+  { name: 'Mensal', price: 'R$ 59,90', note: 'Ideal para quem está começando.', extra: '', items: ['Acesso completo à academia', 'Treinos personalizados', 'Acompanhamento básico'], featured: false },
+  { name: 'Trimestral', price: 'R$ 49,90', note: 'Mais econômico e flexível.', extra: 'cobrado a cada 3 meses', items: ['Acesso completo à academia', 'Treinos personalizados', 'Acompanhamento avançado', 'Suporte prioritário'], featured: true },
+  { name: 'Anual', price: 'R$ 39,90', note: 'O melhor custo-benefício.', extra: 'cobrado a cada 12 meses', items: ['Acesso completo à academia', 'Treinos personalizados', 'Acompanhamento premium', 'Convites exclusivos para eventos'], featured: false },
+]
+
+export function PlansScreen() {
+  return (
+    <div className="px-4 pt-4 pb-8">
+      <div className="flex items-center justify-between"><Back /><h1 className="font-extrabold">Escolha seu plano</h1><Shield className="text-[#22D3EE]" /></div>
+      <p className="text-[#22D3EE] text-sm mt-2">Não há assinatura aqui. O acesso é o código do treinador. O app não cobra.</p>
+      <div className="space-y-3 mt-3">
+        {PLANS.map((plan) => (
+          <div key={plan.name} className={`bg-[#152033] rounded-2xl p-4 border ${plan.featured ? 'border-[#22D3EE]' : 'border-[#243044]'}`}>
+            {plan.featured && <p className="inline-block bg-[#22D3EE] text-[#042F3A] text-xs font-extrabold rounded px-2 py-0.5 mb-2">★ RECOMENDADO</p>}
+            <div className="flex justify-between gap-2">
+              <div><p className="text-xl font-extrabold">{plan.name}</p><p className="text-xs text-slate-400">{plan.note}</p></div>
+              <div className="text-right"><p className="font-extrabold">{plan.price}<span className="text-xs font-normal text-slate-400"> /mês</span></p>{plan.extra && <p className="text-[11px] text-slate-400">{plan.extra}</p>}</div>
+            </div>
+            <ul className="mt-2 text-sm space-y-1">{plan.items.map((item) => <li key={item}>✓ {item}</li>)}</ul>
+            <p className="text-xs text-slate-400 mt-3">Referência visual. Quem libera o treino é o treinador, com o código.</p>
+          </div>
+        ))}
+      </div>
+      <p className="text-center text-xs text-slate-400 mt-3 flex items-center justify-center gap-1"><Lock size={12} /> Sem cobrança dentro do app.</p>
+    </div>
+  )
+}
+
+export function NotificationsScreen() {
+  const { data, setData, loading } = useLoad(() => studentContent.notifications(), [] as AppNotification[])
+  return (
+    <div className="px-4 pt-4 pb-8">
+      <div className="flex items-center justify-between"><Back /><h1 className="font-extrabold text-xl">Notificações</h1><Bell className="text-[#22D3EE]" /></div>
+      {loading && <p className="text-slate-400 mt-4">Carregando...</p>}
+      <div className="space-y-3 mt-4">
+        {data.map((n) => (
+          <button key={n.id} type="button" className="w-full text-left flex gap-3 bg-[#152033] rounded-2xl p-3" onClick={async () => { await studentContent.markRead(n.id).catch(() => null); setData(data.map((x) => x.id === n.id ? { ...x, is_read: true } : x)) }}>
+            <Trophy className="text-[#22D3EE] shrink-0" />
+            <div>
+              <p className="font-extrabold">{n.title}</p>
+              <p className="text-sm text-slate-400">{n.message}</p>
+              <p className="text-xs text-slate-500 mt-1">{formatDistanceToNow(new Date(n.created_at), { addSuffix: true, locale: ptBR })}{n.is_read ? '' : ' · nova'}</p>
+            </div>
+          </button>
+        ))}
+        {!loading && data.length === 0 && <p className="text-slate-400">Nenhuma notificação.</p>}
+      </div>
+    </div>
+  )
+}

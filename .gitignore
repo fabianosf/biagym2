@@ -1,12 +1,14 @@
 node_modules/
 .env
+.env.homolog
+.homolog-credentials
+.homolog-roteiro
 .env.local
 .env.development.local
 .env.test.local
 .env.production.local
 dist/
 build/
-.expo/
 .DS_Store
 __pycache__/
 *.pyc

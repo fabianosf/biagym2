@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Imprime o IP LAN e trechos prontos para .env (admin-web + mobile)
+# Imprime o IP LAN e trechos prontos para o admin-web
 set -euo pipefail
 
 IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
@@ -19,20 +19,15 @@ admin-web/.env.local:
   VITE_API_URL=http://$IP:8000/api
   VITE_HMR_HOST=$IP
 
-biagym-mobile/.env:
-  EXPO_PUBLIC_API_URL=http://$IP:8000/api
-
-Docker (opcional — Expo continua no host):
+Docker (opcional):
   LAN_HOST_IP=$IP docker compose up --build
 
-Comandos recomendados no celular (3 terminais, SEM Docker):
+Comandos no celular (2 terminais, sem Docker):
   cd biagym-backend && source venv/bin/activate && python manage.py runserver 0.0.0.0:8000
   cd admin-web && npm run dev
-  cd biagym-mobile && npx expo start --lan
 
-URLs no celular (mesma Wi-Fi, Chrome / Expo Go):
+URLs no celular (mesma Wi-Fi, Chrome):
   Admin:      http://$IP:3000/login
-  Aluno web:  http://$IP:3000/aluno/login
+  Aluno:      http://$IP:3000/aluno/login
   API docs:   http://$IP:8000/api/docs/
-  Expo Go:    exp://$IP:8081
 EOF

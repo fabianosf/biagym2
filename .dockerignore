@@ -10,11 +10,9 @@
 **/env
 **/.venv
 
-# Node / Expo
+# Node
 admin-web/node_modules
 admin-web/dist
-biagym-mobile/node_modules
-biagym-mobile/.expo
 
 # Django local artifacts
 biagym-backend/db.sqlite3

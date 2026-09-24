@@ -9,7 +9,15 @@ class Command(BaseCommand):
     help = 'Cria usuarios de seed: admin e aluno de teste'
 
     def handle(self, *args, **options):
+        from django.conf import settings
+        from django.core.management.base import CommandError
         from apps.users.models import AccessCode
+
+        if not settings.DEBUG:
+            raise CommandError(
+                'seed_users só vale no notebook (DEBUG=True). '
+                'Em homologação o admin entra pela senha definida na subida, não por esta senha fixa.'
+            )
 
         self.stdout.write('\nCriando usuarios de seed...\n')
 
@@ -82,7 +90,7 @@ class Command(BaseCommand):
         self.stdout.write(f'    E-mail : {admin_email}')
         self.stdout.write(f'    Senha  : {admin_password}')
         self.stdout.write('-' * 52)
-        self.stdout.write('  MOBILE (login com codigo de acesso)')
+        self.stdout.write('  ALUNO (login com codigo de acesso)')
         self.stdout.write(f'    E-mail : {student_email}')
         self.stdout.write(f'    Codigo : {student_code}')
         self.stdout.write('-' * 52 + '\n')

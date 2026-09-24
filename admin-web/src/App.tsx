@@ -10,9 +10,24 @@ import {
   PublicStudentRoute,
 } from './routes/AuthGuards'
 import Login from './pages/Login'
-import StudentLogin from './pages/StudentLogin'
-import StudentNoCode from './pages/StudentNoCode'
-import StudentPortal from './pages/StudentPortal'
+import { ForgotScreen, LoginScreen, NoCodeScreen, OnboardingScreen, RegisterScreen } from './student/PublicScreens'
+import { Phone } from './student/ui'
+import {
+  CompleteScreen,
+  FavoritesScreen,
+  HistoryScreen,
+  HomeScreen,
+  NotificationsScreen,
+  PlansScreen,
+  PlayerScreen,
+  ProfileScreen,
+  ProgramDetailScreen,
+  ProgramsScreen,
+  ProgressScreen,
+  SettingsScreen,
+  WorkoutDetailScreen,
+  WorkoutsScreen,
+} from './student/Screens'
 import Dashboard from './pages/Dashboard'
 import Students from './pages/Students'
 import StudentDetail from './pages/StudentDetail'
@@ -53,33 +68,26 @@ export default function App() {
         />
 
         {/* ——— Aluno (público) ——— */}
-        <Route
-          path="/aluno/login"
-          element={
-            <PublicStudentRoute>
-              <StudentLogin />
-            </PublicStudentRoute>
-          }
-        />
-        <Route
-          path="/aluno/sem-codigo"
-          element={
-            <PublicStudentRoute>
-              <StudentNoCode />
-            </PublicStudentRoute>
-          }
-        />
+        <Route path="/aluno/onboarding" element={<PublicStudentRoute><OnboardingScreen /></PublicStudentRoute>} />
+        <Route path="/aluno/login" element={<PublicStudentRoute><LoginScreen /></PublicStudentRoute>} />
+        <Route path="/aluno/cadastro" element={<PublicStudentRoute><RegisterScreen /></PublicStudentRoute>} />
+        <Route path="/aluno/recuperar" element={<PublicStudentRoute><ForgotScreen /></PublicStudentRoute>} />
+        <Route path="/aluno/sem-codigo" element={<PublicStudentRoute><NoCodeScreen /></PublicStudentRoute>} />
 
-        {/* ——— Aluno (autenticado, sem MainLayout) ——— */}
-        <Route
-          path="/aluno"
-          element={
-            <StudentRoute>
-              <StudentPortal />
-            </StudentRoute>
-          }
-        />
-        <Route path="/aluno/*" element={<Navigate to="/aluno" replace />} />
+        <Route path="/aluno" element={<StudentRoute><HomeScreen /></StudentRoute>} />
+        <Route path="/aluno/treinos" element={<StudentRoute><WorkoutsScreen /></StudentRoute>} />
+        <Route path="/aluno/progresso" element={<StudentRoute><ProgressScreen /></StudentRoute>} />
+        <Route path="/aluno/perfil" element={<StudentRoute><ProfileScreen /></StudentRoute>} />
+        <Route path="/aluno/programas" element={<StudentRoute><Phone><ProgramsScreen /></Phone></StudentRoute>} />
+        <Route path="/aluno/programas/:id" element={<StudentRoute><Phone><ProgramDetailScreen /></Phone></StudentRoute>} />
+        <Route path="/aluno/treinos/:id" element={<StudentRoute><Phone><WorkoutDetailScreen /></Phone></StudentRoute>} />
+        <Route path="/aluno/player/:id" element={<StudentRoute><Phone><PlayerScreen /></Phone></StudentRoute>} />
+        <Route path="/aluno/conclusao/:id" element={<StudentRoute><Phone><CompleteScreen /></Phone></StudentRoute>} />
+        <Route path="/aluno/favoritos" element={<StudentRoute><Phone><FavoritesScreen /></Phone></StudentRoute>} />
+        <Route path="/aluno/historico" element={<StudentRoute><Phone><HistoryScreen /></Phone></StudentRoute>} />
+        <Route path="/aluno/configuracoes" element={<StudentRoute><Phone><SettingsScreen /></Phone></StudentRoute>} />
+        <Route path="/aluno/planos" element={<StudentRoute><Phone><PlansScreen /></Phone></StudentRoute>} />
+        <Route path="/aluno/notificacoes" element={<StudentRoute><Phone><NotificationsScreen /></Phone></StudentRoute>} />
 
         {/* ——— Admin (autenticado, MainLayout nas páginas) ——— */}
         <Route path="/" element={<AdminRoute><Dashboard /></AdminRoute>} />
