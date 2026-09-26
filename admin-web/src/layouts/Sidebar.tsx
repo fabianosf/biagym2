@@ -62,7 +62,7 @@ export function Sidebar({ onNavigate, onClose }: SidebarProps) {
         <BrandLogo size="sm" />
         {(!collapsed || isMobileDrawer) && (
           <div className="min-w-0 flex-1">
-            <p className="font-bold text-gray-900 dark:text-gray-100 leading-tight">BiaGym</p>
+            <p className="font-brand text-xl text-gray-900 dark:text-gray-100 leading-tight">Mãe Atleta</p>
             <p className="text-xs text-gray-500 dark:text-gray-400">{t('nav.adminPanel')}</p>
           </div>
         )}

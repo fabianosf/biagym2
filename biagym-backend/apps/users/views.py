@@ -88,7 +88,7 @@ class UserViewSet(viewsets.ModelViewSet):
             from apps.notifications.services import NotificationService
             NotificationService.create_notification(
                 user=user,
-                title='Bem-vindo ao BiaGym!',
+                title='Bem-vinda ao Mãe Atleta!',
                 message='Sua conta foi ativada. Comece sua jornada fitness agora!',
                 type='sistema',
             )

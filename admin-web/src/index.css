@@ -69,6 +69,12 @@ html:not(.dark) .text-gray-700 {
   color: #57534E;
 }
 
+.font-brand {
+  font-family: "Racing Sans One", sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+}
+
 html:not(.dark) .text-primary-500,
 html:not(.dark) .text-primary-600,
 html:not(.dark) .text-primary-700,

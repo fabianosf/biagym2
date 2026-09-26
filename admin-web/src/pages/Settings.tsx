@@ -346,7 +346,7 @@ export default function Settings() {
           <dl className="space-y-3 text-sm">
             <div>
               <dt className="text-gray-500 dark:text-gray-400 mb-1">{t('settings.app')}</dt>
-              <dd className="font-medium text-gray-900 dark:text-gray-100">BiaGym Admin v1.0.0</dd>
+              <dd className="font-medium text-gray-900 dark:text-gray-100">Mãe Atleta Admin v1.0.0</dd>
             </div>
             <div>
               <dt className="text-gray-500 dark:text-gray-400 mb-1">{t('settings.api')}</dt>

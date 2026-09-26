@@ -11,7 +11,7 @@ export default function Login() {
   const { login, isLoading, error, clearError } = useAdminAuthStore()
   const navigate = useNavigate()
   const { dark } = useAuthTheme()
-  const accent = dark ? 'text-[#22D3EE] border-[#22D3EE]' : 'text-[#0F766E] border-[#0F766E]'
+  const accent = dark ? 'text-[#FF2800] border-[#FF2800]' : 'text-[#C40000] border-[#C40000]'
   const muted = dark ? 'text-slate-400' : 'text-[#57534E]'
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -27,11 +27,11 @@ export default function Login() {
 
   return (
     <PublicShell>
-      <form onSubmit={handleSubmit} className="min-h-dvh flex flex-col items-center justify-center px-7 gap-4">
+      <form onSubmit={handleSubmit} className="min-h-full flex flex-col items-center justify-center px-7 gap-4">
         <div className={`w-24 h-24 rounded-full border-2 flex items-center justify-center mb-1 ${accent}`}>
           <Shield size={42} />
         </div>
-        <h1 className={`text-4xl font-extrabold mb-1 ${accent}`}>BiaGym</h1>
+        <h1 className={`font-brand text-4xl mb-1 ${accent}`}>Mãe Atleta</h1>
         <p className={`text-sm mb-3 ${muted}`}>Painel administrativo</p>
         {error && <p className="text-red-400 text-sm text-center">{error}</p>}
         <Field

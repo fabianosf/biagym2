@@ -20,7 +20,7 @@ export default function StudentNoCode() {
 
           <h1 className="text-2xl font-bold text-gray-900 mb-3">Não tenho código</h1>
           <p className="text-sm text-gray-600 leading-relaxed mb-3">
-            O acesso ao BiaGym é liberado pelo seu treinador ou personal.
+            O acesso ao Mãe Atleta é liberado pelo seu treinador ou personal.
           </p>
           <p className="text-sm text-gray-600 leading-relaxed mb-3">
             Peça a ele o e-mail cadastrado e o código de acesso. Depois que sua conta for ativada, use esses dados na tela de login.

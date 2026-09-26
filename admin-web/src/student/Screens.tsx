@@ -51,7 +51,7 @@ export function HomeScreen() {
                   <p className="font-extrabold truncate">{next.title}</p>
                   <p className="text-xs text-[var(--aluno-muted)]">{next.duration_minutes} min</p>
                 </div>
-                <span className="w-9 h-9 rounded-full bg-[#22D3EE] text-[#042F3A] flex items-center justify-center"><Play size={16} /></span>
+                <span className="w-9 h-9 rounded-full bg-[var(--aluno-accent)] text-white flex items-center justify-center"><Play size={16} /></span>
               </Link>
             )}
             <div className="flex items-center justify-between mt-6 mb-3">
@@ -120,7 +120,7 @@ export function WorkoutsScreen() {
         </label>
         <div className="flex gap-2 overflow-x-auto py-4">
           {CHIPS.map((key) => (
-            <button key={key} type="button" onClick={() => setType(type === key ? '' : key)} className={`px-3 h-9 rounded-full text-sm font-bold whitespace-nowrap ${type === key ? 'bg-[#22D3EE] text-[#042F3A]' : 'bg-[var(--aluno-card)] text-[var(--aluno-text)]'}`}>{chipLabel(key)}</button>
+            <button key={key} type="button" onClick={() => setType(type === key ? '' : key)} className={`px-3 h-9 rounded-full text-sm font-bold whitespace-nowrap ${type === key ? 'bg-[var(--aluno-accent)] text-white' : 'bg-[var(--aluno-card)] text-[var(--aluno-text)]'}`}>{chipLabel(key)}</button>
           ))}
         </div>
         {loading && <p className="text-[var(--aluno-muted)]">{t.workouts.loading}</p>}
@@ -137,7 +137,7 @@ export function WorkoutsScreen() {
               </div>
               <div className="relative w-28 h-20">
                 <Cover src={w.thumbnail_url} video={w.video_url} className="w-full h-full rounded-xl" />
-                <span className="absolute right-1 bottom-1 w-7 h-7 rounded-full bg-[#22D3EE] text-[#042F3A] flex items-center justify-center"><Play size={14} /></span>
+                <span className="absolute right-1 bottom-1 w-7 h-7 rounded-full bg-[var(--aluno-accent)] text-white flex items-center justify-center"><Play size={14} /></span>
               </div>
             </Link>
           ))}
@@ -183,7 +183,7 @@ export function ProgramsScreen() {
                 <p className="text-xs text-[var(--aluno-muted)] mt-1">
                   {p.duration_weeks} {t.programs.weeks} · {programLevel(p.level, t.programs.levels)} · {workoutCount(total, t.programs.workout, t.programs.workouts)}
                 </p>
-                <div className="h-1.5 bg-[var(--aluno-track)] rounded-full mt-3"><div className="h-1.5 bg-[#22D3EE] rounded-full" style={{ width: `${pct}%` }} /></div>
+                <div className="h-1.5 bg-[var(--aluno-track)] rounded-full mt-3"><div className="h-1.5 bg-[var(--aluno-accent)] rounded-full" style={{ width: `${pct}%` }} /></div>
                 <p className="text-[var(--aluno-accent)] text-xs mt-1">{pct}% {t.programs.donePct}</p>
               </div>
             </Link>
@@ -222,7 +222,7 @@ export function ProgramDetailScreen() {
         <p className="text-[var(--aluno-muted)] text-sm mt-1">{program.description}</p>
         <div className="mt-4 bg-[var(--aluno-card)] border border-[var(--aluno-line)] rounded-2xl p-4">
           <div className="flex justify-between text-sm gap-2"><span>{t.programs.progress}</span><span>{done} {t.programs.of} {workoutCount(workouts.length, t.programs.workout, t.programs.workouts)}</span></div>
-          <div className="h-2 bg-[var(--aluno-track)] rounded-full mt-3"><div className="h-2 bg-[#22D3EE] rounded-full" style={{ width: `${pct}%` }} /></div>
+          <div className="h-2 bg-[var(--aluno-track)] rounded-full mt-3"><div className="h-2 bg-[var(--aluno-accent)] rounded-full" style={{ width: `${pct}%` }} /></div>
           <p className="text-[var(--aluno-accent)] text-sm mt-2">{pct}% {t.programs.donePct}</p>
         </div>
         {workoutsReady && next && (
@@ -243,7 +243,7 @@ export function ProgramDetailScreen() {
                 <p className="text-xs text-[var(--aluno-muted)]">{w.duration_minutes} {t.programs.min}</p>
                 <p className={`text-xs ${w.is_completed ? 'text-emerald-400' : 'text-[var(--aluno-muted)]'}`}>{w.is_completed ? t.programs.completed : t.programs.pending}</p>
               </div>
-              <span className="w-9 h-9 rounded-full bg-[#22D3EE] text-[#042F3A] flex items-center justify-center"><Play size={16} /></span>
+              <span className="w-9 h-9 rounded-full bg-[var(--aluno-accent)] text-white flex items-center justify-center"><Play size={16} /></span>
             </Link>
           ))}
         </div>
@@ -322,19 +322,19 @@ export function PlayerScreen() {
     }
   }
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="h-full min-h-0 flex flex-col">
       <div className="flex items-center justify-between px-4 pt-4">
         <Back />
         <p className="font-bold truncate px-3">{data.title}</p>
         <Heart className="text-[var(--aluno-accent)]" />
       </div>
-      <div className="mx-4 mt-3 rounded-2xl overflow-hidden bg-black aspect-[9/16] max-h-[58vh]">
+      <div className="flex-1 min-h-0 flex items-center justify-center px-4 py-3">
         {data.video_url ? (
-          <video src={data.video_url} controls playsInline className="w-full h-full object-contain bg-black" onError={() => setError(t.player.error)} />
+          <video src={data.video_url} controls playsInline className="max-w-full max-h-full rounded-2xl object-contain bg-black" onError={() => setError(t.player.error)} />
         ) : <p className="p-6 text-[var(--aluno-muted)]">{t.player.unavailable}</p>}
       </div>
-      {error && <p className="px-4 text-red-400 text-sm mt-2">{error}</p>}
-      <div className="px-4 mt-4">
+      {error && <p className="px-4 text-red-400 text-sm">{error}</p>}
+      <div className="px-4 pb-6">
         <h2 className="text-2xl font-extrabold">{data.title}</h2>
         <p className="text-[var(--aluno-accent)] text-sm">{data.duration_minutes} {t.player.min}</p>
         <p className="text-[var(--aluno-muted)] text-sm mt-2">{data.description}</p>
@@ -364,7 +364,7 @@ export function CompleteScreen() {
   }, [state.seconds])
   return (
     <div className="min-h-screen px-5 py-8 flex flex-col items-center text-center">
-      <p className="text-[var(--aluno-accent)] font-extrabold self-start">BiaGym</p>
+      <p className="font-brand text-2xl text-[var(--aluno-accent)] self-start">Mãe Atleta</p>
       <div className="mt-8 w-28 h-28 rounded-full border-4 border-[var(--aluno-accent)] flex items-center justify-center text-5xl text-[var(--aluno-accent)]">✓</div>
       <h1 className="text-3xl font-extrabold mt-6">{t.done.title}</h1>
       <p className="text-[var(--aluno-muted)] mt-2">{t.done.body}</p>
@@ -377,7 +377,7 @@ export function CompleteScreen() {
       <button type="button" className="w-full mt-4" onClick={async () => { const r = await studentContent.toggleFavorite(id); setFav(r.is_favorite) }}>
         <Row icon={<Star size={18} />} label={fav ? t.done.saved : t.done.save} />
       </button>
-      <button type="button" className="w-full" onClick={() => navigator.share?.({ title: state.title || 'BiaGym', text: `${t.done.shareText} ${state.title || t.done.shareFallback}` }).catch(() => null)}>
+      <button type="button" className="w-full" onClick={() => navigator.share?.({ title: state.title || 'Mãe Atleta', text: `${t.done.shareText} ${state.title || t.done.shareFallback}` }).catch(() => null)}>
         <Row icon={<Share2 size={18} />} label={t.done.share} />
       </button>
       <button type="button" className="w-full" onClick={() => navigate('/aluno')}><Row icon={<Home size={18} />} label={t.done.home} /></button>
@@ -411,13 +411,13 @@ export function ProgressScreen() {
   return (
     <TabsFrame>
       <div className="px-4 pt-5 pb-4">
-        <div className="flex justify-between items-center"><span className="text-[var(--aluno-accent)] font-extrabold">BiaGym</span><StudentBell /></div>
+        <div className="flex justify-between items-center"><span className="font-brand text-2xl text-[var(--aluno-accent)]">Mãe Atleta</span><StudentBell /></div>
         <h1 className="text-3xl font-extrabold mt-2">{t.progress.title}</h1>
         <p className="text-[var(--aluno-accent)] text-sm mt-1"><Flame size={14} className="inline" /> {stats?.current_streak ?? 0} {(stats?.current_streak ?? 0) === 1 ? t.progress.streakOne : t.progress.streak}</p>
         <div className="relative mx-auto my-4 w-44 h-44">
           <svg viewBox="0 0 180 180" className="w-full h-full">
             <circle cx="90" cy="90" r="70" stroke="var(--aluno-track)" strokeWidth="14" fill="none" />
-            <circle cx="90" cy="90" r="70" stroke="#22D3EE" strokeWidth="14" fill="none" strokeDasharray={2 * Math.PI * 70} strokeDashoffset={(2 * Math.PI * 70) * (1 - pct / 100)} strokeLinecap="round" transform="rotate(-90 90 90)" />
+            <circle cx="90" cy="90" r="70" stroke="var(--aluno-accent)" strokeWidth="14" fill="none" strokeDasharray={2 * Math.PI * 70} strokeDashoffset={(2 * Math.PI * 70) * (1 - pct / 100)} strokeLinecap="round" transform="rotate(-90 90 90)" />
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center"><span className="text-4xl font-extrabold">{trainedDays}</span><span className="text-xs text-[var(--aluno-muted)] text-center px-8">{trainedDays === 1 ? t.progress.ringOne : t.progress.ring}</span></div>
         </div>
@@ -600,7 +600,7 @@ export function SettingsScreen() {
       <p className="text-[var(--aluno-accent)] text-sm font-bold mt-4">{t.settings.notifications}</p>
       <div className="flex items-center gap-3 bg-[var(--aluno-card)] border border-[var(--aluno-line)] rounded-2xl p-3">
         <div className="flex-1"><p className="font-bold">{t.settings.notificationsTitle}</p><p className="text-xs text-[var(--aluno-muted)]">{t.settings.notificationsSub}</p></div>
-        <button type="button" aria-pressed={notes} onClick={() => setNotes(!notes)} className={`w-12 h-7 rounded-full shrink-0 ${notes ? 'bg-[#22D3EE]' : 'bg-slate-600'}`}><span className={`block w-5 h-5 bg-white rounded-full mt-1 ${notes ? 'ml-6' : 'ml-1'}`} /></button>
+        <button type="button" aria-pressed={notes} onClick={() => setNotes(!notes)} className={`w-12 h-7 rounded-full shrink-0 ${notes ? 'bg-[var(--aluno-accent)]' : 'bg-slate-600'}`}><span className={`block w-5 h-5 bg-white rounded-full mt-1 ${notes ? 'ml-6' : 'ml-1'}`} /></button>
       </div>
       <p className="text-[var(--aluno-accent)] text-sm font-bold mt-4">{t.settings.appearance}</p>
       <div className="space-y-2">
@@ -608,15 +608,15 @@ export function SettingsScreen() {
         <div className="bg-[var(--aluno-card)] border border-[var(--aluno-line)] rounded-2xl p-3">
           <p className="font-bold">{t.settings.theme}</p>
           <div className="flex gap-2 mt-2">
-            <button type="button" onClick={() => setTheme('dark')} className={`px-3 h-9 rounded-full text-sm font-bold ${theme === 'dark' ? 'bg-[#22D3EE] text-[#042F3A]' : 'bg-[var(--aluno-bg)] text-[var(--aluno-text)]'}`}>{t.settings.themeDark}</button>
-            <button type="button" onClick={() => setTheme('light')} className={`px-3 h-9 rounded-full text-sm font-bold ${theme === 'light' ? 'bg-[#22D3EE] text-[#042F3A]' : 'bg-[var(--aluno-bg)] text-[var(--aluno-text)]'}`}>{t.settings.themeLight}</button>
+            <button type="button" onClick={() => setTheme('dark')} className={`px-3 h-9 rounded-full text-sm font-bold ${theme === 'dark' ? 'bg-[var(--aluno-accent)] text-white' : 'bg-[var(--aluno-bg)] text-[var(--aluno-text)]'}`}>{t.settings.themeDark}</button>
+            <button type="button" onClick={() => setTheme('light')} className={`px-3 h-9 rounded-full text-sm font-bold ${theme === 'light' ? 'bg-[var(--aluno-accent)] text-white' : 'bg-[var(--aluno-bg)] text-[var(--aluno-text)]'}`}>{t.settings.themeLight}</button>
           </div>
         </div>
         <div className="bg-[var(--aluno-card)] border border-[var(--aluno-line)] rounded-2xl p-3">
           <p className="font-bold">{t.settings.language}</p>
           <div className="flex gap-2 mt-2">
-            <button type="button" onClick={() => setLocale('pt')} className={`px-3 h-9 rounded-full text-sm font-bold ${locale === 'pt' ? 'bg-[#22D3EE] text-[#042F3A]' : 'bg-[var(--aluno-bg)] text-[var(--aluno-text)]'}`}>PT</button>
-            <button type="button" onClick={() => setLocale('en')} className={`px-3 h-9 rounded-full text-sm font-bold ${locale === 'en' ? 'bg-[#22D3EE] text-[#042F3A]' : 'bg-[var(--aluno-bg)] text-[var(--aluno-text)]'}`}>EN</button>
+            <button type="button" onClick={() => setLocale('pt')} className={`px-3 h-9 rounded-full text-sm font-bold ${locale === 'pt' ? 'bg-[var(--aluno-accent)] text-white' : 'bg-[var(--aluno-bg)] text-[var(--aluno-text)]'}`}>PT</button>
+            <button type="button" onClick={() => setLocale('en')} className={`px-3 h-9 rounded-full text-sm font-bold ${locale === 'en' ? 'bg-[var(--aluno-accent)] text-white' : 'bg-[var(--aluno-bg)] text-[var(--aluno-text)]'}`}>EN</button>
           </div>
         </div>
         <div className="bg-[var(--aluno-card)] border border-[var(--aluno-line)] rounded-2xl p-3"><p className="font-bold">{t.settings.about}</p><p className="text-xs text-[var(--aluno-muted)]">{t.settings.aboutSub}</p></div>
@@ -640,7 +640,7 @@ export function PlansScreen() {
       <div className="space-y-3 mt-3">
         {PLANS.map((plan) => (
           <div key={plan.name} className={`bg-[var(--aluno-card)] rounded-2xl p-4 border ${plan.featured ? 'border-[var(--aluno-accent)]' : 'border-[var(--aluno-line)]'}`}>
-            {plan.featured && <p className="inline-block bg-[#22D3EE] text-[#042F3A] text-xs font-extrabold rounded px-2 py-0.5 mb-2">★ RECOMENDADO</p>}
+            {plan.featured && <p className="inline-block bg-[var(--aluno-accent)] text-white text-xs font-extrabold rounded px-2 py-0.5 mb-2">★ RECOMENDADO</p>}
             <div className="flex justify-between gap-2">
               <div><p className="text-xl font-extrabold">{plan.name}</p><p className="text-xs text-[var(--aluno-muted)]">{plan.note}</p></div>
               <div className="text-right"><p className="font-extrabold">{plan.price}<span className="text-xs font-normal text-[var(--aluno-muted)]"> /mês</span></p>{plan.extra && <p className="text-[11px] text-[var(--aluno-muted)]">{plan.extra}</p>}</div>
