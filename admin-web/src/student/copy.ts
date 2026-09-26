@@ -25,6 +25,7 @@ const copy = {
       forca: 'Força',
       mobilidade: 'Mobilidade',
       empty: 'Nenhum treino nesse filtro.',
+      done: 'Feito',
     },
     progress: {
       title: 'Seu Progresso',
@@ -175,6 +176,7 @@ const copy = {
       forca: 'Strength',
       mobilidade: 'Mobility',
       empty: 'No workout in this filter.',
+      done: 'Done',
     },
     progress: {
       title: 'Your Progress',

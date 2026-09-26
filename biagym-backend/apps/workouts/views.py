@@ -86,10 +86,13 @@ class WorkoutViewSet(viewsets.ModelViewSet):
         if type_param:
             queryset = queryset.filter(type=type_param)
 
-        from apps.progress.models import Favorite
+        from apps.progress.models import Favorite, WorkoutProgress
         favorite_ids = Favorite.objects.filter(
             user=request.user,
         ).values_list('workout_id', flat=True)
+        completed_ids = set(
+            WorkoutProgress.objects.filter(user=request.user).values_list('workout_id', flat=True)
+        )
 
         serializer = WorkoutListSerializer(
             queryset, many=True, context={'request': request},
@@ -98,6 +101,7 @@ class WorkoutViewSet(viewsets.ModelViewSet):
 
         for workout in workouts_data:
             workout['is_favorite'] = workout['id'] in [str(fid) for fid in favorite_ids]
+            workout['is_completed'] = workout['id'] in {str(wid) for wid in completed_ids}
 
         return Response({
             'workouts': workouts_data,

@@ -130,7 +130,10 @@ export function WorkoutsScreen() {
               <div className="flex-1">
                 <p className="font-extrabold">{w.title}</p>
                 <p className="text-xs text-[var(--aluno-muted)] mt-1">{TYPE[w.type || ''] || w.type} · {LEVEL[w.level] || w.level}</p>
-                <p className="text-xs text-[var(--aluno-accent)] mt-2 flex items-center gap-2"><Clock size={12} /> {w.duration_minutes} min</p>
+                <p className="text-xs text-[var(--aluno-accent)] mt-2 flex items-center gap-2">
+                  <Clock size={12} /> {w.duration_minutes} min
+                  {w.is_completed && <span className="font-bold">{t.workouts.done}</span>}
+                </p>
               </div>
               <div className="relative w-28 h-20">
                 <Cover src={w.thumbnail_url} video={w.video_url} className="w-full h-full rounded-xl" />
