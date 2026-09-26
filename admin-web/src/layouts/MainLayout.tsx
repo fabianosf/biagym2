@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useState } from 'react'
 import { NavLink } from 'react-router-dom'
-import { Dumbbell, Key, LayoutDashboard, Users } from 'lucide-react'
+import { BarChart3, Dumbbell, Key, LayoutDashboard, Settings, Users } from 'lucide-react'
 import clsx from 'clsx'
 import { Sidebar } from './Sidebar'
 import { Header } from './Header'
@@ -72,12 +72,14 @@ const shortcuts = [
   { to: '/alunos', labelKey: 'nav.students', icon: Users },
   { to: '/treinos', labelKey: 'nav.workouts', icon: Dumbbell },
   { to: '/codigos', labelKey: 'nav.codes', icon: Key },
+  { to: '/analises', labelKey: 'nav.analytics', icon: BarChart3 },
+  { to: '/configuracoes', labelKey: 'nav.settings', icon: Settings },
 ]
 
 function AdminShortcuts() {
   const { t } = useTranslation()
   return (
-    <nav className="lg:hidden shrink-0 grid grid-cols-4 border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+    <nav className="lg:hidden shrink-0 grid grid-cols-6 border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 px-1 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
       {shortcuts.map(({ to, labelKey, icon: Icon, exact }) => (
         <NavLink
           key={to}
@@ -85,7 +87,7 @@ function AdminShortcuts() {
           end={exact}
           className={({ isActive }) =>
             clsx(
-              'flex flex-col items-center gap-1 py-1 text-[11px] font-semibold text-center leading-tight',
+              'flex min-w-0 flex-col items-center gap-1 py-1 text-[11px] font-semibold text-center leading-tight break-words',
               isActive ? 'text-primary-600' : 'text-gray-500 dark:text-gray-400'
             )
           }
