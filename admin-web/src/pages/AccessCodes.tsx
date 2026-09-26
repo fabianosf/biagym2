@@ -9,6 +9,8 @@ import { Badge } from '../components/ui/Badge'
 import { Table, TableHead, TableBody, Th, Td } from '../components/ui/Table'
 import { Dialog } from '../components/ui/Dialog'
 import { accessCodeService } from '../services/accessCodeService'
+import { getAxiosErrorMessage } from '../services/api'
+import { useToast } from '../lib/toast'
 import type { AccessCode } from '../types'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
@@ -39,6 +41,7 @@ const stateBadge: Record<CodeState, 'gray' | 'danger' | 'success'> = {
 }
 
 export default function AccessCodes() {
+  const toast = useToast()
   const [codes, setCodes] = useState<AccessCode[]>([])
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -53,6 +56,8 @@ export default function AccessCodes() {
       const data = await accessCodeService.list(params)
       setCodes(Array.isArray(data) ? data : data.results ?? [])
       setTotal(Array.isArray(data) ? data.length : data.count ?? 0)
+    } catch (err: unknown) {
+      toast.error(getAxiosErrorMessage(err, 'Não foi possível carregar os códigos.'))
     } finally {
       setLoading(false)
     }
@@ -61,16 +66,24 @@ export default function AccessCodes() {
   useEffect(() => { load() }, [load])
 
   const copyCode = async (code: string, id: string) => {
-    await navigator.clipboard.writeText(code)
-    setCopiedId(id)
-    setTimeout(() => setCopiedId(null), 2000)
+    try {
+      await navigator.clipboard.writeText(code)
+      setCopiedId(id)
+      setTimeout(() => setCopiedId(null), 2000)
+    } catch (err: unknown) {
+      toast.error(getAxiosErrorMessage(err, 'Não foi possível copiar o código.'))
+    }
   }
 
   const confirmInvalidate = async () => {
     if (!invalidateId) return
-    await accessCodeService.invalidate(invalidateId)
-    setInvalidateId(null)
-    load()
+    try {
+      await accessCodeService.invalidate(invalidateId)
+      setInvalidateId(null)
+      load()
+    } catch (err: unknown) {
+      toast.error(getAxiosErrorMessage(err, 'Não foi possível invalidar o código.'))
+    }
   }
 
   const usedCount = codes.filter((c) => c.is_used).length

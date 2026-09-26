@@ -66,8 +66,8 @@ class StudentDashboardMediaUrlTests(TestCase):
         assign_workout(self.admin, self.student, self.workout)
 
         login = self.client.post(
-            '/api/users/login_with_code/',
-            {'email': 'aluno@dash.com', 'access_code': 'DASH0001'},
+            '/api/users/login_with_password/',
+            {'email': 'aluno@dash.com', 'password': 'studentpass123'},
             format='json',
             HTTP_HOST='192.168.0.17:8000',
         )

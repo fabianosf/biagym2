@@ -17,10 +17,10 @@ class LanHostAccessTests(TestCase):
         create_admin()
         create_student(email='aluno@lan.com', access_code='LAN00001')
 
-    def test_login_with_code_accepts_lan_http_host(self):
+    def test_login_with_password_accepts_lan_http_host(self):
         response = self.client.post(
-            '/api/users/login_with_code/',
-            {'email': 'aluno@lan.com', 'access_code': 'LAN00001'},
+            '/api/users/login_with_password/',
+            {'email': 'aluno@lan.com', 'password': 'studentpass123'},
             format='json',
             HTTP_HOST=LAN_HOST,
         )
@@ -50,8 +50,8 @@ class LanHostAccessTests(TestCase):
     @override_settings(DEBUG=True, CORS_ALLOW_ALL_ORIGINS=True)
     def test_authenticated_get_with_lan_origin_header(self):
         login = self.client.post(
-            '/api/users/login_with_code/',
-            {'email': 'aluno@lan.com', 'access_code': 'LAN00001'},
+            '/api/users/login_with_password/',
+            {'email': 'aluno@lan.com', 'password': 'studentpass123'},
             format='json',
             HTTP_HOST=LAN_HOST,
         )

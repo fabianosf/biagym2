@@ -9,8 +9,8 @@ def _student_client() -> tuple[APIClient, str]:
     client = APIClient()
     create_student(email='aluno@ativo.com', access_code='CODE0001')
     login = client.post(
-        '/api/users/login_with_code/',
-        {'email': 'aluno@ativo.com', 'access_code': 'CODE0001'},
+        '/api/users/login_with_password/',
+        {'email': 'aluno@ativo.com', 'password': 'studentpass123'},
         format='json',
     )
     token = login.json()['access']

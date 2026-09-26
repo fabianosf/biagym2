@@ -10,8 +10,8 @@ class StudentForbiddenEndpointsTests(TestCase):
         self.client = APIClient()
         self.student = create_student(email='aluno@ativo.com', access_code='CODE0001')
         login = self.client.post(
-            '/api/users/login_with_code/',
-            {'email': 'aluno@ativo.com', 'access_code': 'CODE0001'},
+            '/api/users/login_with_password/',
+            {'email': 'aluno@ativo.com', 'password': 'studentpass123'},
             format='json',
         )
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {login.json()["access"]}')

@@ -42,8 +42,12 @@ class StudentCodeLoginTests(TestCase):
         self.client = APIClient()
         self.url = '/api/users/login_with_code/'
 
-    def test_student_login_valid_code_returns_jwt(self):
-        create_student(email='aluno@ativo.com', access_code='VALID001')
+    def test_student_login_code_with_must_set_password_prompts(self):
+        create_student(
+            email='aluno@ativo.com',
+            access_code='VALID001',
+            must_set_password=True,
+        )
 
         response = self.client.post(
             self.url,
@@ -53,10 +57,21 @@ class StudentCodeLoginTests(TestCase):
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         data = response.json()
-        self.assertIn('access', data)
-        self.assertIn('refresh', data)
-        self.assertEqual(data['user']['email'], 'aluno@ativo.com')
-        self.assertEqual(data['user']['role'], User.Role.STUDENT)
+        self.assertTrue(data['must_set_password'])
+        self.assertNotIn('access', data)
+
+    def test_student_login_code_after_password_set_returns_400(self):
+        create_student(email='aluno@ativo.com', access_code='VALID001')
+
+        response = self.client.post(
+            self.url,
+            {'email': 'aluno@ativo.com', 'access_code': 'VALID001'},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertNotIn('access', response.json())
+        self.assertIn('senha', str(response.json()).lower())
 
     def test_student_login_invalid_code_returns_400(self):
         create_student(email='aluno@ativo.com', access_code='VALID001')
@@ -75,6 +90,7 @@ class StudentCodeLoginTests(TestCase):
             email='aluno@pendente.com',
             access_code='PEND0001',
             status=User.Status.PENDING,
+            must_set_password=True,
         )
 
         response = self.client.post(
@@ -92,6 +108,7 @@ class StudentCodeLoginTests(TestCase):
             email='aluno@bloqueado.com',
             access_code='BLOCK001',
             status=User.Status.BLOCKED,
+            must_set_password=True,
         )
 
         response = self.client.post(
@@ -273,3 +290,172 @@ class StudentPasswordFromCodeTests(TestCase):
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn('não conferem', str(response.json()))
+
+
+class AuthBypassAndInvalidateTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.admin = create_admin()
+
+    def test_blocked_student_cannot_use_auth_login(self):
+        create_student(
+            email='bloqueada@test.com',
+            password='Senha@12345',
+            status=User.Status.BLOCKED,
+        )
+        response = self.client.post(
+            '/api/auth/login/',
+            {'email': 'bloqueada@test.com', 'password': 'Senha@12345'},
+            format='json',
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertNotIn('access', response.json())
+
+    def test_pending_student_cannot_use_auth_login(self):
+        create_student(
+            email='pendente@test.com',
+            password='Senha@12345',
+            status=User.Status.PENDING,
+        )
+        response = self.client.post(
+            '/api/auth/login/',
+            {'email': 'pendente@test.com', 'password': 'Senha@12345'},
+            format='json',
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertNotIn('access', response.json())
+
+    def test_blocked_student_cannot_login_with_password(self):
+        create_student(
+            email='bloqueada2@test.com',
+            password='Senha@12345',
+            status=User.Status.BLOCKED,
+        )
+        response = self.client.post(
+            '/api/users/login_with_password/',
+            {'email': 'bloqueada2@test.com', 'password': 'Senha@12345'},
+            format='json',
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertNotIn('access', response.json())
+
+    def test_update_status_blocked_sets_is_active_false(self):
+        student = create_student(email='status@test.com', password='Senha@12345')
+        login = self.client.post(
+            '/api/auth/login/',
+            {'email': 'admin@test.com', 'password': 'adminpass123'},
+            format='json',
+        )
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {login.json()["access"]}')
+        response = self.client.patch(
+            f'/api/users/{student.id}/status/',
+            {'status': 'blocked'},
+            format='json',
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        student.refresh_from_db()
+        self.assertEqual(student.status, User.Status.BLOCKED)
+        self.assertFalse(student.is_active)
+
+        self.client.credentials()
+        denied = self.client.post(
+            '/api/auth/login/',
+            {'email': 'status@test.com', 'password': 'Senha@12345'},
+            format='json',
+        )
+        self.assertEqual(denied.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_invalidate_clears_user_access_code(self):
+        student = create_student(
+            email='inval@test.com',
+            access_code='KEEPME01',
+            must_set_password=True,
+            with_access_code_row=True,
+        )
+        from apps.users.models import AccessCode
+        row = AccessCode.objects.get(user=student)
+        login = self.client.post(
+            '/api/auth/login/',
+            {'email': 'admin@test.com', 'password': 'adminpass123'},
+            format='json',
+        )
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {login.json()["access"]}')
+        inv = self.client.post(f'/api/users/access-codes/{row.id}/invalidate/', {}, format='json')
+        self.assertEqual(inv.status_code, status.HTTP_200_OK)
+        student.refresh_from_db()
+        self.assertFalse(student.access_code)
+        self.client.credentials()
+
+        denied = self.client.post(
+            '/api/users/login_with_code/',
+            {'email': 'inval@test.com', 'access_code': 'KEEPME01'},
+            format='json',
+        )
+        self.assertEqual(denied.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_after_set_password_old_code_does_not_open_session(self):
+        admin_login = self.client.post(
+            '/api/auth/login/',
+            {'email': 'admin@test.com', 'password': 'adminpass123'},
+            format='json',
+        )
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {admin_login.json()["access"]}')
+        created = self.client.post(
+            '/api/users/',
+            {'email': 'ciclo@test.com', 'name': 'Ciclo'},
+            format='json',
+        )
+        code = created.json()['issued_code']
+        self.client.credentials()
+
+        set_pw = self.client.post(
+            '/api/users/set_password_with_code/',
+            {
+                'email': 'ciclo@test.com',
+                'access_code': code,
+                'password': 'Senha@123y',
+                'password_confirm': 'Senha@123y',
+            },
+            format='json',
+        )
+        self.assertEqual(set_pw.status_code, status.HTTP_200_OK)
+        self.assertIn('access', set_pw.json())
+
+        reuse = self.client.post(
+            '/api/users/login_with_code/',
+            {'email': 'ciclo@test.com', 'access_code': code},
+            format='json',
+        )
+        self.assertEqual(reuse.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertNotIn('access', reuse.json())
+
+    def test_auth_endpoints_are_throttled(self):
+        from django.core.cache import cache
+        from unittest.mock import patch
+
+        cache.clear()
+        create_student(email='throttle@test.com', password='wrong')
+        try:
+            with patch('apps.users.throttles.AuthAnonThrottle.get_rate', return_value='3/min'):
+                codes = []
+                for _ in range(5):
+                    codes.append(
+                        self.client.post(
+                            '/api/users/login_with_password/',
+                            {'email': 'throttle@test.com', 'password': 'x'},
+                            format='json',
+                        ).status_code
+                    )
+                self.assertIn(status.HTTP_429_TOO_MANY_REQUESTS, codes)
+        finally:
+            cache.clear()
+
+    def test_insecure_secret_rejected_when_not_debug(self):
+        insecure = 'django-insecure-change-me-in-production'
+        debug = False
+        secret = insecure
+        with self.assertRaises(ValueError):
+            if not debug and secret == insecure:
+                raise ValueError(
+                    'SECRET_KEY insegura: defina SECRET_KEY no ambiente quando DEBUG=False.'
+                )

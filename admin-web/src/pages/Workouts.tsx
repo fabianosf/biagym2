@@ -10,6 +10,8 @@ import { Badge } from '../components/ui/Badge'
 import { Table, TableHead, TableBody, Th, Td } from '../components/ui/Table'
 import { Dialog } from '../components/ui/Dialog'
 import { workoutService } from '../services/workoutService'
+import { getAxiosErrorMessage } from '../services/api'
+import { useToast } from '../lib/toast'
 import { isBrokenStorageUrl } from '../lib/supabase'
 import type { Workout } from '../types'
 
@@ -31,6 +33,7 @@ const TYPE_LABELS: Record<string, string> = {
 }
 
 export default function Workouts() {
+  const toast = useToast()
   const [workouts, setWorkouts] = useState<Workout[]>([])
   const [_total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -50,6 +53,8 @@ export default function Workouts() {
       })
       setWorkouts(Array.isArray(data) ? data : data.results ?? [])
       setTotal(Array.isArray(data) ? data.length : data.count ?? 0)
+    } catch (err: unknown) {
+      toast.error(getAxiosErrorMessage(err, 'Não foi possível carregar os treinos.'))
     } finally {
       setLoading(false)
     }
@@ -59,9 +64,13 @@ export default function Workouts() {
 
   const confirmDelete = async () => {
     if (!deleteId) return
-    await workoutService.delete(deleteId)
-    setDeleteId(null)
-    load()
+    try {
+      await workoutService.delete(deleteId)
+      setDeleteId(null)
+      load()
+    } catch (err: unknown) {
+      toast.error(getAxiosErrorMessage(err, 'Não foi possível excluir o treino.'))
+    }
   }
 
   const move = async (index: number, direction: -1 | 1) => {
@@ -70,12 +79,16 @@ export default function Workouts() {
     const reordered = [...workouts]
     const [item] = reordered.splice(index, 1)
     reordered.splice(target, 0, item)
-    await Promise.all(
-      reordered.map((workout, position) =>
-        workout.order === position ? Promise.resolve() : workoutService.update(workout.id, { order: position }),
-      ),
-    )
-    load()
+    try {
+      await Promise.all(
+        reordered.map((workout, position) =>
+          workout.order === position ? Promise.resolve() : workoutService.update(workout.id, { order: position }),
+        ),
+      )
+      load()
+    } catch (err: unknown) {
+      toast.error(getAxiosErrorMessage(err, 'Não foi possível reordenar os treinos.'))
+    }
   }
 
   const toggleActive = async (workout: Workout) => {

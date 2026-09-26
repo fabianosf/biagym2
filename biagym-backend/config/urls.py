@@ -4,6 +4,14 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.views.static import serve
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
+from dj_rest_auth.views import LoginView
+
+from apps.users.throttles import AuthAnonThrottle
+
+
+class ThrottledLoginView(LoginView):
+    throttle_classes = [AuthAnonThrottle]
+
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -13,7 +21,8 @@ urlpatterns = [
     path('api/docs/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
     path('api/redoc/', SpectacularRedocView.as_view(url_name='schema'), name='redoc'),
     
-    # API Routes
+    # API Routes — login com throttle + status check
+    path('api/auth/login/', ThrottledLoginView.as_view(), name='rest_login'),
     path('api/auth/', include('dj_rest_auth.urls')),
     # Cadastro público desabilitado — alunos são criados pelo admin (código + ativação)
     path('api/users/', include('apps.users.urls')),

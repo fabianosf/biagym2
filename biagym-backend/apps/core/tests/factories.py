@@ -21,8 +21,11 @@ def create_student(
     password='studentpass123',
     access_code='TESTCODE1',
     status=User.Status.ACTIVE,
+    with_access_code_row=False,
     **kwargs,
 ):
+    from apps.users.models import AccessCode
+
     defaults = {
         'first_name': 'Aluno',
         'last_name': 'Teste',
@@ -31,7 +34,16 @@ def create_student(
         'access_code': access_code,
     }
     defaults.update(kwargs)
-    return User.objects.create_user(email=email, password=password, **defaults)
+    if status == User.Status.BLOCKED:
+        defaults.setdefault('is_active', False)
+    user = User.objects.create_user(email=email, password=password, **defaults)
+    if with_access_code_row and access_code:
+        AccessCode.objects.create(
+            code=access_code,
+            user=user,
+            is_used=True,
+        )
+    return user
 
 
 def create_program(created_by, title='Programa Teste', **kwargs):

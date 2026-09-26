@@ -42,6 +42,22 @@ def reject_expired_code(code):
         raise serializers.ValidationError('Este código de acesso expirou.')
 
 
+def assert_account_active(user):
+    """Conta ativa para qualquer login: status ACTIVE (+ is_active)."""
+    if not user.is_active or user.status != User.Status.ACTIVE:
+        if user.status == User.Status.PENDING:
+            raise serializers.ValidationError(
+                'Sua conta ainda não foi ativada. Peça ao seu treinador para liberar o acesso.'
+            )
+        if user.status == User.Status.BLOCKED or not user.is_active:
+            raise serializers.ValidationError(
+                'Sua conta está bloqueada. Fale com seu treinador.'
+            )
+        raise serializers.ValidationError(
+            'Sua conta não está ativa. Fale com seu treinador.'
+        )
+
+
 def active_student_for_code(email, access_code):
     access_code = (access_code or '').strip().upper()
     try:
@@ -56,21 +72,10 @@ def active_student_for_code(email, access_code):
             'E-mail ou código de acesso inválidos. Verifique os dados ou fale com seu treinador.'
         )
 
-    if user.status != User.Status.ACTIVE:
-        if user.status == User.Status.PENDING:
-            raise serializers.ValidationError(
-                'Sua conta ainda não foi ativada. Peça ao seu treinador para liberar o acesso.'
-            )
-        if user.status == User.Status.BLOCKED:
-            raise serializers.ValidationError(
-                'Sua conta está bloqueada. Fale com seu treinador.'
-            )
-        raise serializers.ValidationError(
-            'Sua conta não está ativa. Fale com seu treinador.'
-        )
+    assert_account_active(user)
 
     stored = (user.access_code or '').strip().upper()
-    if stored != access_code:
+    if not stored or stored != access_code:
         raise serializers.ValidationError('Código de acesso inválido.')
 
     reject_expired_code(access_code)
@@ -308,10 +313,6 @@ class AccessCodeGenerateSerializer(serializers.Serializer):
     expires_days = serializers.IntegerField(min_value=1, max_value=365, required=False, allow_null=True)
 
     def create(self, validated_data):
-        import random
-        import string
-        from datetime import timedelta
-
         quantity = validated_data['quantity']
         created_by = self.context['request'].user
 
@@ -324,11 +325,7 @@ class AccessCodeGenerateSerializer(serializers.Serializer):
 
         codes = []
         for _ in range(quantity):
-            # Generate unique 8-char code
-            while True:
-                code = ''.join(random.choices(string.ascii_uppercase + string.digits, k=8))
-                if not AccessCode.objects.filter(code=code).exists():
-                    break
+            code = fresh_access_code()
             code_obj = AccessCode.objects.create(
                 code=code,
                 created_by=created_by,
@@ -403,18 +400,7 @@ class LoginWithPasswordSerializer(serializers.Serializer):
         if user.role != User.Role.STUDENT:
             raise serializers.ValidationError(invalid)
 
-        if user.status != User.Status.ACTIVE:
-            if user.status == User.Status.PENDING:
-                raise serializers.ValidationError(
-                    'Sua conta ainda não foi ativada. Peça ao seu treinador para liberar o acesso.'
-                )
-            if user.status == User.Status.BLOCKED:
-                raise serializers.ValidationError(
-                    'Sua conta está bloqueada. Fale com seu treinador.'
-                )
-            raise serializers.ValidationError(
-                'Sua conta não está ativa. Fale com seu treinador.'
-            )
+        assert_account_active(user)
 
         if user.must_set_password:
             raise serializers.ValidationError(

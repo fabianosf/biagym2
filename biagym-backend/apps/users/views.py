@@ -14,6 +14,7 @@ from .serializers import (
     SetPasswordWithCodeSerializer, LoginWithPasswordSerializer, issue_student_code,
 )
 from .permissions import IsAdminUser, IsOwnerOrAdmin, IsStudentUser
+from .throttles import AuthAnonThrottle
 
 
 class UserViewSet(viewsets.ModelViewSet):
@@ -85,6 +86,10 @@ class UserViewSet(viewsets.ModelViewSet):
             )
 
         user.status = new_status
+        if new_status == User.Status.BLOCKED:
+            user.is_active = False
+        elif new_status == User.Status.ACTIVE:
+            user.is_active = True
         user.save()
 
         if new_status == User.Status.ACTIVE:
@@ -146,18 +151,28 @@ class UserViewSet(viewsets.ModelViewSet):
             'user': UserSerializer(user).data,
         })
 
-    @action(detail=False, methods=['post'], permission_classes=[AllowAny])
+    @action(detail=False, methods=['post'], permission_classes=[AllowAny],
+            throttle_classes=[AuthAnonThrottle])
     def login_with_code(self, request):
         serializer = LoginSerializer(data=request.data)
         if serializer.is_valid():
             user = serializer.validated_data['user']
-            if user.must_set_password:
-                return Response({'must_set_password': True})
-            return self._session(user)
+            if not user.must_set_password:
+                return Response(
+                    {
+                        'non_field_errors': [
+                            'Este código já foi usado. Entre com e-mail e senha, '
+                            'ou peça um código novo ao treinador.'
+                        ]
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            return Response({'must_set_password': True})
 
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-    @action(detail=False, methods=['post'], permission_classes=[AllowAny])
+    @action(detail=False, methods=['post'], permission_classes=[AllowAny],
+            throttle_classes=[AuthAnonThrottle])
     def set_password_with_code(self, request):
         serializer = SetPasswordWithCodeSerializer(data=request.data)
         if serializer.is_valid():
@@ -165,7 +180,8 @@ class UserViewSet(viewsets.ModelViewSet):
             return self._session(user)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-    @action(detail=False, methods=['post'], permission_classes=[AllowAny])
+    @action(detail=False, methods=['post'], permission_classes=[AllowAny],
+            throttle_classes=[AuthAnonThrottle])
     def login_with_password(self, request):
         serializer = LoginWithPasswordSerializer(data=request.data)
         if serializer.is_valid():
@@ -217,7 +233,12 @@ class AccessCodeViewSet(viewsets.ModelViewSet):
     def invalidate(self, request, pk=None):
         code = self.get_object()
         code.is_used = True
-        code.save()
+        code.save(update_fields=['is_used'])
+        if code.user_id:
+            linked = code.user
+            if (linked.access_code or '').strip().upper() == (code.code or '').strip().upper():
+                linked.access_code = None
+                linked.save(update_fields=['access_code'])
         return Response({'detail': 'Código invalidado com sucesso.'})
 
 

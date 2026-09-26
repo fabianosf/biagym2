@@ -9,6 +9,8 @@ import { Select } from '../components/ui/Select'
 import { Table, TableHead, TableBody, Th, Td } from '../components/ui/Table'
 import { StatusBadge } from '../components/ui/Badge'
 import { studentService } from '../services/studentService'
+import { getAxiosErrorMessage } from '../services/api'
+import { useToast } from '../lib/toast'
 import type { Student } from '../types'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
@@ -16,6 +18,7 @@ import { ptBR } from 'date-fns/locale'
 const STATUS_VALUES = new Set(['active', 'pending', 'blocked'])
 
 export default function Students() {
+  const toast = useToast()
   const [params, setParams] = useSearchParams()
   const rawStatus = params.get('status') ?? ''
   const statusFilter = STATUS_VALUES.has(rawStatus) ? rawStatus : ''
@@ -39,6 +42,8 @@ export default function Students() {
       const data = await studentService.list({ search, status: statusFilter || undefined, page })
       setStudents(Array.isArray(data) ? data : data.results ?? [])
       setTotal(Array.isArray(data) ? data.length : data.count ?? 0)
+    } catch (err: unknown) {
+      toast.error(getAxiosErrorMessage(err, 'Não foi possível carregar as alunas.'))
     } finally {
       setLoading(false)
     }
@@ -50,8 +55,8 @@ export default function Students() {
     try {
       await studentService.updateStatus(id, newStatus)
       load()
-    } catch (err: any) {
-      console.error('Error updating status:', err)
+    } catch (err: unknown) {
+      toast.error(getAxiosErrorMessage(err, 'Não foi possível atualizar o status.'))
     }
   }
 

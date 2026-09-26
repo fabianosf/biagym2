@@ -208,9 +208,24 @@ export function Back({ to }: { to?: string }) {
   )
 }
 
-export function PrimaryButton({ children, onClick, type = 'button' }: { children: React.ReactNode; onClick?: () => void; type?: 'button' | 'submit' }) {
+export function PrimaryButton({
+  children,
+  onClick,
+  type = 'button',
+  disabled = false,
+}: {
+  children: React.ReactNode
+  onClick?: () => void
+  type?: 'button' | 'submit'
+  disabled?: boolean
+}) {
   return (
-    <button type={type} onClick={onClick} className="w-full h-[52px] rounded-2xl bg-[var(--aluno-accent)] text-[#F7F7FA] font-extrabold text-base">
+    <button
+      type={type}
+      onClick={onClick}
+      disabled={disabled}
+      className="w-full h-[52px] rounded-2xl bg-[var(--aluno-accent)] text-[#F7F7FA] font-extrabold text-base disabled:opacity-50 disabled:cursor-not-allowed"
+    >
       {children}
     </button>
   )

@@ -85,6 +85,10 @@ export const useStudentAuthStore = create<StudentAuthState>()(
             await studentAuthService.logout()
             throw new Error('Esta área é exclusiva para alunos.')
           }
+          if (user.status !== 'active') {
+            await studentAuthService.logout()
+            throw new Error('Sua conta ainda não está ativa. Aguarde o administrador.')
+          }
           set({ user, isAuthenticated: true, isLoading: false })
         } catch (err: unknown) {
           set({

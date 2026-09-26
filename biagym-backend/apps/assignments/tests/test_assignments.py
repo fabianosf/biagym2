@@ -37,8 +37,8 @@ class AssignmentScopeTests(TestCase):
         self.admin_token = admin_login.json()['access']
 
         student_login = self.client.post(
-            '/api/users/login_with_code/',
-            {'email': 'aluno-a@test.com', 'access_code': 'STUDENTA'},
+            '/api/users/login_with_password/',
+            {'email': 'aluno-a@test.com', 'password': 'studentpass123'},
             format='json',
         )
         self.student_token = student_login.json()['access']

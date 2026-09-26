@@ -10,6 +10,12 @@ SECRET_KEY = config('SECRET_KEY', default='django-insecure-change-me-in-producti
 DEBUG = config('DEBUG', default=True, cast=bool)
 ALLOWED_HOSTS = [h.strip() for h in config('ALLOWED_HOSTS', default='localhost,127.0.0.1,0.0.0.0').split(',') if h.strip()]
 
+_INSECURE_SECRET = 'django-insecure-change-me-in-production'
+if not DEBUG and SECRET_KEY == _INSECURE_SECRET:
+    raise ValueError(
+        'SECRET_KEY insegura: defina SECRET_KEY no ambiente quando DEBUG=False.'
+    )
+
 
 def _detect_lan_ip() -> str | None:
     """IP da interface usada para sair à internet (Wi-Fi/LAN)."""
@@ -172,6 +178,9 @@ REST_FRAMEWORK = {
         'rest_framework.filters.OrderingFilter',
     ],
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+    'DEFAULT_THROTTLE_RATES': {
+        'auth': '20/min',
+    },
 }
 
 # ─── Simple JWT ───────────────────────────────────────────────────────────────
@@ -199,7 +208,7 @@ REST_AUTH = {
     'JWT_AUTH_RETURN_EXPIRATION': True,
     'TOKEN_MODEL': None,                 # disable DRF token model — we use JWT only
     'USER_DETAILS_SERIALIZER': 'apps.users.serializers.UserSerializer',
-    'LOGIN_SERIALIZER': 'dj_rest_auth.serializers.LoginSerializer',
+    'LOGIN_SERIALIZER': 'apps.users.auth_serializers.StatusAwareLoginSerializer',
 }
 
 # ─── django-allauth ───────────────────────────────────────────────────────────

@@ -58,6 +58,7 @@ export function LoginScreen() {
   const { dark } = useAuthTheme()
   const muted = dark ? 'text-slate-400' : 'text-slate-500'
   const rules = passwordRules(password)
+  const passwordReady = rules.every((rule) => rule.ok) && password === confirm && password.length > 0
 
   useEffect(() => {
     if (!localStorage.getItem(SEEN)) navigate('/aluno/onboarding', { replace: true })
@@ -91,6 +92,7 @@ export function LoginScreen() {
         navigate('/aluno')
         return
       }
+      if (!passwordReady) return
       await setPassword(normalizedEmail, secret.trim().toUpperCase(), password, confirm)
       navigate('/aluno')
     } catch { /* store */ }
@@ -133,7 +135,7 @@ export function LoginScreen() {
           </>
         )}
         <div className="w-full pt-2">
-          <PrimaryButton type="submit">
+          <PrimaryButton type="submit" disabled={isLoading || (mode === 'choose' && !passwordReady)}>
             {isLoading ? 'Entrando...' : mode === 'choose' ? 'Criar senha' : 'Entrar'}
           </PrimaryButton>
         </div>

@@ -41,8 +41,8 @@ class WorkoutAccessTests(TestCase):
         assign_workout(self.admin, self.student_b, self.other_workout)
 
         student_login = self.client.post(
-            '/api/users/login_with_code/',
-            {'email': 'aluno-a@test.com', 'access_code': 'STUDENTA'},
+            '/api/users/login_with_password/',
+            {'email': 'aluno-a@test.com', 'password': 'studentpass123'},
             format='json',
             HTTP_HOST='192.168.0.17:8000',
         )
