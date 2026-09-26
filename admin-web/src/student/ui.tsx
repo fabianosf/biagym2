@@ -188,7 +188,7 @@ export function TabsFrame({ children }: { children: React.ReactNode }) {
 }
 
 export function AthleteMark({ className = '' }: { className?: string }) {
-  return <img src="/mae-atleta-logo.png" alt="Mãe Atleta" className={className} />
+  return <span role="img" aria-label="Mãe Atleta" className={`brand-lockup ${className}`} />
 }
 
 export function Back({ to }: { to?: string }) {
