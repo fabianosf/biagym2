@@ -93,7 +93,7 @@ function AdminShortcuts() {
           }
         >
           <Icon size={20} />
-          {t(labelKey)}
+          <span className="w-full min-w-0 break-words">{t(labelKey)}</span>
         </NavLink>
       ))}
     </nav>
