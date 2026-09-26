@@ -15,10 +15,10 @@ services:
       SERVE_MEDIA: "True"
       BEHIND_PROXY: "True"
       MEDIA_ROOT: /app/media
+      GUNICORN_BIND: 127.0.0.1:8010
     volumes:
       - prod_media_data:/app/media
-    ports:
-      - "127.0.0.1:8010:8000"
+    network_mode: host
     restart: unless-stopped
 
   web:
