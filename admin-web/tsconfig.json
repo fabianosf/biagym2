@@ -20,9 +20,8 @@
     "forceConsistentCasingInFileNames": true,
 
     // Path aliases — mirrors vite.config.ts resolve.alias
-    "baseUrl": ".",
     "paths": {
-      "@/*": ["src/*"]
+      "@/*": ["./src/*"]
     }
   },
   "include": ["src", "src/vite-env.d.ts"],
