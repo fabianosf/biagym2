@@ -11,8 +11,10 @@ function applyTheme(theme: Theme) {
 interface PreferencesState {
   theme: Theme
   locale: Locale
+  notifyNewWorkouts: boolean
   setTheme: (theme: Theme) => void
   setLocale: (locale: Locale) => void
+  setNotifyNewWorkouts: (value: boolean) => void
 }
 
 export const usePreferencesStore = create<PreferencesState>()(
@@ -20,14 +22,24 @@ export const usePreferencesStore = create<PreferencesState>()(
     (set) => ({
       theme: 'light',
       locale: 'pt',
+      notifyNewWorkouts: true,
       setTheme: (theme) => {
         applyTheme(theme)
         set({ theme })
       },
       setLocale: (locale) => set({ locale }),
+      setNotifyNewWorkouts: (notifyNewWorkouts) => set({ notifyNewWorkouts }),
     }),
     {
       name: 'biagym-admin-preferences',
+      merge: (persisted, current) => {
+        const saved = (persisted ?? {}) as Partial<PreferencesState>
+        return {
+          ...current,
+          ...saved,
+          notifyNewWorkouts: saved.notifyNewWorkouts !== false,
+        }
+      },
       onRehydrateStorage: () => (state) => {
         if (state) applyTheme(state.theme)
       },

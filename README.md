@@ -47,7 +47,27 @@ biagym/
 
 ---
 
-## Setup com Docker (API + Admin Web + PostgreSQL)
+## Usar na rede
+
+O caminho de uso é a homologação: Postgres, `DEBUG` desligado, senha do admin gerada na hora e vídeos que permanecem depois do restart.
+
+```bash
+./scripts/up-homolog.sh
+```
+
+Na primeira subida, o e-mail e a senha do admin ficam em `.homolog-credentials` (não vai para o git).
+
+| Quem | URL |
+|------|-----|
+| Admin | `http://SEU_IP:3010/login` |
+| Aluno | `http://SEU_IP:3010/aluno/login` |
+| API | `http://SEU_IP:8010/api/docs/` |
+
+O admin cria a aluna em **Nova aluna**, entrega o e-mail e o código, sobe o vídeo e atribui o treino ou o programa. A aluna entra no Chrome com e-mail e código.
+
+O compose de desenvolvimento (`docker compose up`, portas 3000 e 8000, `seed_users`) fica para o notebook. Não é o acesso de quem vai testar.
+
+## Setup com Docker de desenvolvimento (API + Admin Web + PostgreSQL)
 
 Na raiz do monorepo:
 
@@ -81,7 +101,7 @@ docker compose exec api python manage.py seed_users
 
 Variáveis da API vêm do `docker-compose.yml` (`DEBUG`, `ALLOWED_HOSTS`, `DATABASE_URL`, `SECRET_KEY`, `MEDIA_ROOT`, etc.).
 
-> **Teste no celular:** o caminho recomendado é **sem Docker** (runserver + Vite local) — veja [Usar no celular (LAN)](#usar-no-celular-lan). O Compose serve no PC; no telefone pode exigir `LAN_HOST_IP`.
+> **Teste no celular:** use a [homologação](#usar-na-rede). O compose desta seção é o de desenvolvimento no PC.
 
 Para testar admin no celular **com Docker**, descubra o IP (`./scripts/print-lan-env.sh`) e suba assim:
 
@@ -149,63 +169,24 @@ Guia para testar na mesma Wi-Fi: admin e aluno no Chrome do celular. Não é dep
 
 - [ ] **Mesma Wi-Fi** — PC/notebook e celular na mesma rede (evite guest network / isolamento AP).
 - [ ] **IP da máquina** — no celular use `http://192.168.x.x:...`, **nunca** `localhost` nem `127.0.0.1`.
-- [ ] **Firewall** — libere no PC as portas **8000** (API) e **3000** (admin e aluno).
-- [ ] **Android + HTTP** — o desenvolvimento usa HTTP sem TLS. Se a API ou o vídeo falharem só no celular, confira o firewall.
-- [ ] **Credenciais** — rode `python manage.py seed_users` (local ou `docker compose exec api ...`) antes de logar.
+- [ ] **Firewall** — libere no PC as portas **8010** (API) e **3010** (admin e aluno).
+- [ ] **Android + HTTP** — a homologação na rede local usa HTTP sem TLS. Se a API ou o vídeo falharem só no celular, confira o firewall.
+- [ ] **Credenciais** — na primeira subida, leia o admin em `.homolog-credentials`. A aluna é criada no painel, em Nova aluna.
 
-### Caminho recomendado: sem Docker
-
-O fluxo mais simples no telefone é **API + Vite no host**, não dentro de containers.
-
-#### 1. Descobrir o IP
+### Caminho de uso: homologação
 
 ```bash
-chmod +x scripts/print-lan-env.sh
+chmod +x scripts/up-homolog.sh scripts/print-lan-env.sh
 ./scripts/print-lan-env.sh
+./scripts/up-homolog.sh
 ```
-
-Exemplo de saída: `192.168.0.17`. Use esse valor no lugar de `SEU_IP` abaixo.
-
-#### 2. Dois terminais
-
-**Terminal 1 — API**
-
-```bash
-cd biagym-backend
-source venv/bin/activate
-python manage.py migrate          # primeira vez
-python manage.py seed_users       # admin + aluno de teste
-python manage.py runserver 0.0.0.0:8000
-```
-
-**Terminal 2 — Admin web + portal aluno**
-
-```bash
-cd admin-web
-cp .env.local.example .env.local   # ou cp .env.example .env.local
-```
-
-Edite `admin-web/.env.local`:
-
-```env
-VITE_API_URL=http://SEU_IP:8000/api
-VITE_HMR_HOST=SEU_IP
-```
-
-```bash
-npm run dev
-```
-
-> No celular, o admin-web também **detecta** o IP pelo hostname da URL (`192.168.x.x`) e monta a API em `:8000/api` — manter o `.env.local` evita surpresa no PC.
-
-#### 3. Abrir no celular (Chrome)
 
 | Perfil | Onde abrir | URL |
 |--------|------------|-----|
-| **Admin** | Chrome ou Safari no celular | `http://SEU_IP:3000/login` |
-| **Aluno** | Chrome ou Safari no celular | `http://SEU_IP:3000/aluno/login` |
+| **Admin** | Chrome ou Safari no celular | `http://SEU_IP:3010/login` |
+| **Aluno** | Chrome ou Safari no celular | `http://SEU_IP:3010/aluno/login` |
 
-Fluxo do produto: admin gera código → ativa aluno → aluno entra com e-mail + código (sem cadastro público).
+Fluxo do produto: admin cria a aluna e recebe o código → sobe o vídeo → atribui o treino ou o programa → a aluna entra com e-mail e código.
 
 #### 4. O que o backend faz em `DEBUG=True`
 
@@ -214,22 +195,9 @@ Fluxo do produto: admin gera código → ativa aluno → aluno entra com e-mail 
 - `CSRF_TRUSTED_ORIGINS` inclui `http://SEU_IP:3000`
 - URLs de mídia salvas com `localhost` são reescritas para o IP da requisição (vídeos no celular)
 
-### Alternativa: Docker (PC + celular)
+### Desenvolvimento no notebook
 
-Use quando quiser PostgreSQL e API containerizadas no PC.
-
-```bash
-LAN_HOST_IP=192.168.0.17 docker compose up --build
-docker compose exec api python manage.py seed_users
-```
-
-| Serviço | URL no celular |
-|---------|----------------|
-| Admin (Chrome) | `http://192.168.0.17:3000/login` |
-| Aluno (Chrome) | `http://192.168.0.17:3000/aluno/login` |
-| API | `http://192.168.0.17:8000/api/docs/` |
-
-**Limitações:** hot-reload no celular com Vite em container pode falhar; se login ou vídeo quebrarem só no telefone com Docker, volte ao [caminho sem Docker](#caminho-recomendado-sem-docker).
+`docker compose up` sobe a API em `8000` e o Vite em `3000`, com `DEBUG` ligado. O `seed_users` cria o admin e a aluna de teste desse ambiente. Quem for usar de verdade fica na [homologação](#usar-na-rede).
 
 Opcional — `.env` na raiz do monorepo (lido pelo Compose):
 
@@ -247,8 +215,8 @@ Após `python manage.py seed_users` (ou `docker compose exec api python manage.p
 
 | Perfil | Onde entrar | Credenciais |
 |--------|-------------|-------------|
-| **Admin** | `http://SEU_IP:3000/login` (ou localhost no PC) | E-mail e senha exibidos pelo `seed_users` |
-| **Aluno** | `http://SEU_IP:3000/aluno/login` | `aluno@teste.com` + código `TESTE001` |
+| **Admin (homologação)** | `http://SEU_IP:3010/login` | E-mail e senha em `.homolog-credentials` |
+| **Aluno** | `http://SEU_IP:3010/aluno/login` | E-mail e código criados em Nova aluna |
 
 ---
 
@@ -259,8 +227,8 @@ Após `python manage.py seed_users` (ou `docker compose exec api python manage.p
 2. Retorna JWT (`access` + `refresh`)
 
 ### Aluno
-1. Admin gera código em `/access-codes/generate`
-2. Admin ativa o aluno em `/students`
+1. Admin cria a aluna em `/students/new` (conta ativa e código gerados na hora)
+2. Admin atribui um treino ou um programa
 3. Aluno faz login com e-mail + código → `POST /api/users/login_with_code/`
 
 ---

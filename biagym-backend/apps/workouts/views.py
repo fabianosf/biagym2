@@ -1,4 +1,4 @@
-from rest_framework import viewsets, status
+from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
@@ -29,17 +29,17 @@ class WorkoutViewSet(viewsets.ModelViewSet):
         if user.role == User.Role.ADMIN:
             return Workout.objects.all().select_related('program', 'created_by')
 
+        from django.db.models import Q
         from apps.assignments.models import StudentAssignment
-        assigned_workout_ids = StudentAssignment.objects.filter(
-            user=user,
-            status='active',
-            workout__isnull=False,
-        ).values_list('workout_id', flat=True)
+
+        assigned = StudentAssignment.objects.filter(user=user, status='active')
+        direct_ids = assigned.filter(workout__isnull=False).values_list('workout_id', flat=True)
+        program_ids = assigned.filter(program__isnull=False).values_list('program_id', flat=True)
 
         return Workout.objects.filter(
-            id__in=assigned_workout_ids,
+            Q(id__in=direct_ids) | Q(program_id__in=program_ids),
             is_active=True,
-        ).select_related('program', 'created_by')
+        ).select_related('program', 'created_by').distinct()
 
     def get_serializer_class(self):
         if self.action in ('create', 'update', 'partial_update'):
@@ -94,18 +94,6 @@ class WorkoutViewSet(viewsets.ModelViewSet):
     def complete(self, request, pk=None):
         workout = self.get_object()
 
-        from apps.assignments.models import StudentAssignment
-        if not StudentAssignment.objects.filter(
-            user=request.user,
-            workout=workout,
-            status='active',
-        ).exists():
-            return Response(
-                {'detail': 'Você não tem acesso a este treino.'},
-                status=status.HTTP_403_FORBIDDEN,
-            )
-
-        from apps.progress.models import WorkoutProgress
         from apps.progress.services import ProgressService
 
         duration_seconds = request.data.get('duration_seconds', workout.duration_minutes * 60)
@@ -117,14 +105,6 @@ class WorkoutViewSet(viewsets.ModelViewSet):
             duration_seconds=duration_seconds,
             calories=calories,
         )
-
-        assignment = StudentAssignment.objects.filter(
-            user=request.user,
-            workout=workout,
-        ).first()
-        if assignment:
-            assignment.status = 'completed'
-            assignment.save()
 
         ProgressService.update_streak(request.user)
 

@@ -32,4 +32,9 @@ export const studentService = {
   async delete(id: string) {
     await api.delete(`/users/${id}/`)
   },
+
+  async create(payload: { name: string; email: string }) {
+    const { data } = await api.post<{ id: string; email: string; issued_code: string }>('/users/', payload)
+    return data
+  },
 }

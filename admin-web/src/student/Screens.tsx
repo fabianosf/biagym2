@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { format, formatDistanceToNow, startOfMonth, endOfMonth, eachDayOfInterval, getDay, isSameDay } from 'date-fns'
-import { ptBR } from 'date-fns/locale'
+import { enUS, ptBR } from 'date-fns/locale'
 import {
   Bell, ChevronRight, Clock, Flame, Heart, Home, Lock, Play, Search, Settings, Shield, Share2, Star, Trophy,
 } from 'lucide-react'
+import { usePreferencesStore } from '../store/preferencesStore'
 import { useStudentAuthStore } from '../store/studentAuthStore'
 import { LEVEL, TYPE, studentContent, type HistoryItem, type StudentProgram, type StudentWorkout, type UserStats, type AppNotification } from './api'
-import { Back, Cover, CyanButton, Ring, TabsFrame } from './ui'
+import { useStudentCopy } from './copy'
+import { Back, Cover, CyanButton, Ring, StudentBell, TabsFrame, useShellTheme } from './ui'
 
 function useLoad<T>(loader: () => Promise<T>, fallback: T) {
   const [data, setData] = useState<T>(fallback)
@@ -20,38 +22,39 @@ function useLoad<T>(loader: () => Promise<T>, fallback: T) {
 }
 
 export function HomeScreen() {
+  const { t } = useStudentCopy()
   const user = useStudentAuthStore((s) => s.user)
   const { data, loading, error } = useLoad(() => studentContent.dashboard(), null)
-  const name = user?.first_name || data?.user.first_name || 'Aluna'
+  const name = user?.first_name || data?.user.first_name || t.home.fallback
   return (
     <TabsFrame>
       <div className="px-4 pt-6 pb-4">
         <div className="flex items-center gap-3">
           <div className="flex-1">
-            <h1 className="text-3xl font-extrabold">Olá, {name}</h1>
-            <p className="text-slate-400 text-sm mt-1">Pronta para transformar seu treino em resultados.</p>
+            <h1 className="text-3xl font-extrabold">{t.home.hello}, {name}</h1>
+            <p className="text-[var(--aluno-muted)] text-sm mt-1">{t.home.subtitle}</p>
           </div>
-          <Link to="/aluno/perfil" className="w-14 h-14 rounded-full border-2 border-[#22D3EE] overflow-hidden bg-[#152033] flex items-center justify-center font-extrabold text-[#22D3EE]">
+          <Link to="/aluno/perfil" className="w-14 h-14 rounded-full border-2 border-[#22D3EE] overflow-hidden bg-[var(--aluno-card)] flex items-center justify-center font-extrabold text-[#22D3EE]">
             {data?.user.avatar_url ? <img src={data.user.avatar_url} alt="" className="w-full h-full object-cover" /> : name.slice(0, 1)}
           </Link>
         </div>
-        {loading && <p className="text-slate-400 mt-8">Carregando...</p>}
-        {error && <p className="text-red-400 mt-8">{error}</p>}
+        {loading && <p className="text-[var(--aluno-muted)] mt-8">{t.home.loading}</p>}
+        {error && <p className="text-red-400 mt-8">{t.home.error}</p>}
         {data && (
           <>
             <div className="flex items-center justify-between mt-6 mb-3">
-              <h2 className="font-extrabold text-lg">Destaques</h2>
-              <Link to="/aluno/treinos" className="text-[#22D3EE] text-sm font-bold flex items-center">Ver todos <ChevronRight size={16} /></Link>
+              <h2 className="font-extrabold text-lg">{t.home.highlights}</h2>
+              <Link to="/aluno/treinos" className="text-[#22D3EE] text-sm font-bold flex items-center">{t.home.seeAll} <ChevronRight size={16} /></Link>
             </div>
-            {data.workouts.length === 0 ? <p className="text-slate-400 text-sm">Seu treinador ainda não atribuiu treinos.</p> : (
+            {data.workouts.length === 0 ? <p className="text-[var(--aluno-muted)] text-sm">{t.home.noWorkouts}</p> : (
               <div className="grid grid-cols-2 gap-3">
                 {data.workouts.slice(0, 4).map((w) => (
-                  <Link key={w.id} to={`/aluno/treinos/${w.id}`} className="bg-[#152033] rounded-2xl overflow-hidden">
+                  <Link key={w.id} to={`/aluno/treinos/${w.id}`} className="bg-[var(--aluno-card)] rounded-2xl overflow-hidden">
                     <Cover src={w.thumbnail_url} video={w.video_url} className="h-28 w-full" />
                     <div className="p-2.5">
                       <p className="font-extrabold text-sm truncate">{w.title}</p>
-                      <p className="text-xs text-slate-400 line-clamp-2 min-h-8">{w.description}</p>
-                      <div className="flex items-center gap-1 mt-1 text-xs text-slate-400">
+                      <p className="text-xs text-[var(--aluno-muted)] line-clamp-2 min-h-8">{w.description}</p>
+                      <div className="flex items-center gap-1 mt-1 text-xs text-[var(--aluno-muted)]">
                         <Ring percent={w.is_completed ? 100 : 0} />
                         <span className="text-[#22D3EE] font-bold">{w.is_completed ? 100 : 0}%</span>
                         <Clock size={12} /> {w.duration_minutes} min
@@ -62,13 +65,13 @@ export function HomeScreen() {
               </div>
             )}
             <div className="flex items-center justify-between mt-6 mb-3">
-              <h2 className="font-extrabold text-lg">Meus Programas</h2>
-              <Link to="/aluno/programas" className="text-[#22D3EE] text-sm font-bold flex items-center">Ver todos <ChevronRight size={16} /></Link>
+              <h2 className="font-extrabold text-lg">{t.home.programs}</h2>
+              <Link to="/aluno/programas" className="text-[#22D3EE] text-sm font-bold flex items-center">{t.home.seeAll} <ChevronRight size={16} /></Link>
             </div>
             <div className="flex gap-3 overflow-x-auto pb-2">
-              {data.programs.length === 0 && <p className="text-slate-400 text-sm">Nenhum programa atribuído.</p>}
+              {data.programs.length === 0 && <p className="text-[var(--aluno-muted)] text-sm">{t.home.noPrograms}</p>}
               {data.programs.map((p) => (
-                <Link key={p.id} to={`/aluno/programas/${p.id}`} className="min-w-[150px] bg-[#152033] rounded-2xl overflow-hidden">
+                <Link key={p.id} to={`/aluno/programas/${p.id}`} className="min-w-[150px] bg-[var(--aluno-card)] rounded-2xl overflow-hidden">
                   <Cover src={p.cover_image} className="h-20 w-full" />
                   <p className="p-2 text-sm font-bold truncate">{p.title}</p>
                 </Link>
@@ -81,42 +84,38 @@ export function HomeScreen() {
   )
 }
 
-const CHIPS = [
-  { key: 'casa', label: 'Casa' },
-  { key: 'academia', label: 'Academia' },
-  { key: 'hiit', label: 'HIIT' },
-  { key: 'forca', label: 'Força' },
-  { key: 'mobilidade', label: 'Mobilidade' },
-]
+const CHIPS = ['casa', 'academia', 'hiit', 'forca', 'mobilidade'] as const
 
 export function WorkoutsScreen() {
+  const { t } = useStudentCopy()
   const { data, loading } = useLoad(() => studentContent.workouts(), [] as StudentWorkout[])
   const [q, setQ] = useState('')
   const [type, setType] = useState('casa')
   const rows = data.filter((w) => (!type || w.type === type) && w.title.toLowerCase().includes(q.toLowerCase()))
+  const chipLabel = (key: string) => (key === 'hiit' ? 'HIIT' : t.workouts[key as 'casa' | 'academia' | 'forca' | 'mobilidade'])
   return (
     <TabsFrame>
       <div className="px-4 pt-6">
         <div className="flex items-center justify-between">
-          <h1 className="text-3xl font-extrabold">Treinos</h1>
-          <Link to="/aluno/notificacoes"><Bell className="text-[#22D3EE]" /></Link>
+          <h1 className="text-3xl font-extrabold">{t.workouts.title}</h1>
+          <StudentBell />
         </div>
-        <label className="mt-4 flex items-center gap-2 h-11 px-3 rounded-xl bg-[#152033] text-slate-400">
+        <label className="mt-4 flex items-center gap-2 h-11 px-3 rounded-xl bg-[var(--aluno-card)] text-[var(--aluno-muted)]">
           <Search size={16} />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar treinos" className="bg-transparent flex-1 outline-none text-white" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.workouts.search} className="bg-transparent flex-1 outline-none text-[var(--aluno-text)] placeholder:text-[var(--aluno-muted)]" />
         </label>
         <div className="flex gap-2 overflow-x-auto py-4">
-          {CHIPS.map((c) => (
-            <button key={c.key} type="button" onClick={() => setType(type === c.key ? '' : c.key)} className={`px-3 h-9 rounded-full text-sm font-bold whitespace-nowrap ${type === c.key ? 'bg-[#22D3EE] text-[#042F3A]' : 'bg-[#152033] text-white'}`}>{c.label}</button>
+          {CHIPS.map((key) => (
+            <button key={key} type="button" onClick={() => setType(type === key ? '' : key)} className={`px-3 h-9 rounded-full text-sm font-bold whitespace-nowrap ${type === key ? 'bg-[#22D3EE] text-[#042F3A]' : 'bg-[var(--aluno-card)] text-[var(--aluno-text)]'}`}>{chipLabel(key)}</button>
           ))}
         </div>
-        {loading && <p className="text-slate-400">Carregando...</p>}
+        {loading && <p className="text-[var(--aluno-muted)]">{t.workouts.loading}</p>}
         <div className="space-y-3 pb-4">
           {rows.map((w) => (
-            <Link key={w.id} to={`/aluno/treinos/${w.id}`} className="flex gap-3 bg-[#152033] rounded-2xl p-3">
+            <Link key={w.id} to={`/aluno/treinos/${w.id}`} className="flex gap-3 bg-[var(--aluno-card)] rounded-2xl p-3">
               <div className="flex-1">
                 <p className="font-extrabold">{w.title}</p>
-                <p className="text-xs text-slate-400 mt-1">{TYPE[w.type || ''] || w.type} · {LEVEL[w.level] || w.level}</p>
+                <p className="text-xs text-[var(--aluno-muted)] mt-1">{TYPE[w.type || ''] || w.type} · {LEVEL[w.level] || w.level}</p>
                 <p className="text-xs text-[#22D3EE] mt-2 flex items-center gap-2"><Clock size={12} /> {w.duration_minutes} min</p>
               </div>
               <div className="relative w-28 h-20">
@@ -125,70 +124,107 @@ export function WorkoutsScreen() {
               </div>
             </Link>
           ))}
-          {!loading && rows.length === 0 && <p className="text-slate-400 text-sm">Nenhum treino nesse filtro.</p>}
+          {!loading && rows.length === 0 && <p className="text-[var(--aluno-muted)] text-sm">{t.workouts.empty}</p>}
         </div>
       </div>
     </TabsFrame>
   )
 }
 
+function programLevel(level: string, labels: { iniciante: string; intermediario: string; avancado: string; todos: string }) {
+  return labels[level as keyof typeof labels] || level
+}
+
+function workoutCount(n: number, one: string, many: string) {
+  return `${n} ${n === 1 ? one : many}`
+}
+
 export function ProgramsScreen() {
+  const { t } = useStudentCopy()
   const { data, loading } = useLoad(() => studentContent.programs(), [] as StudentProgram[])
   return (
     <div className="px-4 pt-4 pb-8">
       <Back to="/aluno" />
-      <h1 className="text-2xl font-extrabold mt-3">Meus Programas</h1>
-      {loading && <p className="text-slate-400 mt-4">Carregando...</p>}
+      <h1 className="text-2xl font-extrabold mt-3">{t.programs.title}</h1>
+      {loading && <p className="text-[var(--aluno-muted)] mt-4">{t.programs.loading}</p>}
+      {!loading && data.length === 0 && (
+        <div className="mt-6">
+          <p className="text-[var(--aluno-muted)] text-sm">{t.programs.empty}</p>
+          <Link to="/aluno/treinos" className="inline-block mt-3 text-[#22D3EE] text-sm font-bold">{t.programs.seeWorkouts}</Link>
+        </div>
+      )}
       <div className="space-y-3 mt-4">
-        {data.map((p) => (
-          <Link key={p.id} to={`/aluno/programas/${p.id}`} className="block bg-[#152033] rounded-2xl overflow-hidden">
-            <Cover src={p.cover_image} className="h-32 w-full" />
-            <div className="p-3">
-              <p className="font-extrabold">{p.title}</p>
-              <p className="text-xs text-slate-400">{p.duration_weeks} semanas · {LEVEL[p.level] || p.level}</p>
-            </div>
-          </Link>
-        ))}
+        {data.map((p) => {
+          const pct = Math.min(100, Math.round(p.progress_percentage || 0))
+          const total = p.total_workouts || 0
+          return (
+            <Link key={p.id} to={`/aluno/programas/${p.id}`} className="block bg-[var(--aluno-card)] rounded-2xl overflow-hidden">
+              <Cover src={p.cover_image} className="h-32 w-full" />
+              <div className="p-3">
+                <p className="font-extrabold">{p.title}</p>
+                {p.description && <p className="text-xs text-[var(--aluno-muted)] line-clamp-2 mt-1">{p.description}</p>}
+                <p className="text-xs text-[var(--aluno-muted)] mt-1">
+                  {p.duration_weeks} {t.programs.weeks} · {programLevel(p.level, t.programs.levels)} · {workoutCount(total, t.programs.workout, t.programs.workouts)}
+                </p>
+                <div className="h-1.5 bg-[var(--aluno-track)] rounded-full mt-3"><div className="h-1.5 bg-[#22D3EE] rounded-full" style={{ width: `${pct}%` }} /></div>
+                <p className="text-[#22D3EE] text-xs mt-1">{pct}% {t.programs.donePct}</p>
+              </div>
+            </Link>
+          )
+        })}
       </div>
     </div>
   )
 }
 
 export function ProgramDetailScreen() {
+  const { t } = useStudentCopy()
   const { id = '' } = useParams()
+  const navigate = useNavigate()
   const [program, setProgram] = useState<StudentProgram | null>(null)
   const [workouts, setWorkouts] = useState<StudentWorkout[]>([])
+  const [workoutsReady, setWorkoutsReady] = useState(false)
   useEffect(() => {
+    setWorkoutsReady(false)
     studentContent.program(id).then(setProgram).catch(() => setProgram(null))
-    studentContent.programWorkouts(id).then(setWorkouts).catch(() => setWorkouts([]))
+    studentContent.programWorkouts(id).then(setWorkouts).catch(() => setWorkouts([])).finally(() => setWorkoutsReady(true))
   }, [id])
   const done = workouts.filter((w) => w.is_completed).length
   const pct = workouts.length ? Math.round((done / workouts.length) * 100) : 0
-  if (!program) return <div className="p-6 text-slate-400">Carregando...</div>
+  const next = workouts.find((w) => !w.is_completed)
+  if (!program) return <div className="p-6 text-[var(--aluno-muted)]">{t.programs.loading}</div>
   return (
     <div>
       <div className="relative h-64">
         <Cover src={program.cover_image} className="absolute inset-0 w-full h-full" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0B1220] to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[var(--aluno-bg)] to-transparent" />
         <div className="absolute top-4 left-4"><Back /></div>
       </div>
       <div className="px-4 pb-8 -mt-6 relative">
-        <h1 className="text-2xl font-extrabold">{program.title}{program.duration_weeks ? ` · ${program.duration_weeks} semanas` : ''}</h1>
-        <p className="text-slate-400 text-sm mt-1">{program.description}</p>
-        <div className="mt-4 bg-[#152033] rounded-2xl p-4">
-          <div className="flex justify-between text-sm"><span>Progresso do programa</span><span>{done} de {workouts.length} treinos</span></div>
-          <div className="h-2 bg-[#1E293B] rounded-full mt-3"><div className="h-2 bg-[#22D3EE] rounded-full" style={{ width: `${pct}%` }} /></div>
-          <p className="text-[#22D3EE] text-sm mt-2">{pct}% concluído</p>
+        <h1 className="text-2xl font-extrabold">{program.title}{program.duration_weeks ? ` · ${program.duration_weeks} ${t.programs.weeks}` : ''}</h1>
+        <p className="text-[var(--aluno-muted)] text-sm mt-1">{program.description}</p>
+        <div className="mt-4 bg-[var(--aluno-card)] rounded-2xl p-4">
+          <div className="flex justify-between text-sm gap-2"><span>{t.programs.progress}</span><span>{done} {t.programs.of} {workoutCount(workouts.length, t.programs.workout, t.programs.workouts)}</span></div>
+          <div className="h-2 bg-[var(--aluno-track)] rounded-full mt-3"><div className="h-2 bg-[#22D3EE] rounded-full" style={{ width: `${pct}%` }} /></div>
+          <p className="text-[#22D3EE] text-sm mt-2">{pct}% {t.programs.donePct}</p>
         </div>
-        <h2 className="font-extrabold mt-5 mb-3">Treinos do programa</h2>
+        {workoutsReady && next && (
+          <div className="mt-4">
+            <CyanButton onClick={() => navigate(`/aluno/treinos/${next.id}`)}>{t.programs.continue}</CyanButton>
+          </div>
+        )}
+        {workoutsReady && workouts.length > 0 && !next && (
+          <p className="text-sm text-[var(--aluno-muted)] mt-4">{t.programs.finished}</p>
+        )}
+        <h2 className="font-extrabold mt-5 mb-3">{t.programs.list}</h2>
         <div className="space-y-2">
           {workouts.map((w) => (
-            <Link key={w.id} to={`/aluno/treinos/${w.id}`} className="flex items-center gap-3 bg-[#152033] rounded-2xl p-2">
+            <Link key={w.id} to={`/aluno/treinos/${w.id}`} className="flex items-center gap-3 bg-[var(--aluno-card)] rounded-2xl p-2">
               <Cover src={w.thumbnail_url} video={w.video_url} className="w-16 h-14 rounded-xl" />
               <div className="flex-1">
                 <p className="font-bold text-sm">{w.title}</p>
-                <p className="text-xs text-slate-400">{w.duration_minutes} min</p>
-                <p className={`text-xs ${w.is_completed ? 'text-emerald-400' : 'text-slate-400'}`}>{w.is_completed ? 'Concluído' : 'Pendente'}</p>
+                <p className="text-xs text-[var(--aluno-muted)]">{w.duration_minutes} {t.programs.min}</p>
+                <p className={`text-xs ${w.is_completed ? 'text-emerald-400' : 'text-[var(--aluno-muted)]'}`}>{w.is_completed ? t.programs.completed : t.programs.pending}</p>
               </div>
               <span className="w-9 h-9 rounded-full bg-[#22D3EE] text-[#042F3A] flex items-center justify-center"><Play size={16} /></span>
             </Link>
@@ -206,7 +242,7 @@ export function WorkoutDetailScreen() {
   if (error || data === null && !error) {
     if (!data && error) return <div className="p-6"><Back /><p className="text-red-400 mt-4">{error}</p></div>
   }
-  if (!data) return <div className="p-6 text-slate-400">Carregando...</div>
+  if (!data) return <div className="p-6 text-[var(--aluno-muted)]">Carregando...</div>
   const gear = data.equipment || []
   return (
     <div className="pb-6">
@@ -225,16 +261,16 @@ export function WorkoutDetailScreen() {
         </div>
       </div>
       {gear.length > 0 && (
-        <div className="mx-4 mt-4 bg-[#152033] rounded-2xl p-4">
+        <div className="mx-4 mt-4 bg-[var(--aluno-card)] rounded-2xl p-4">
           <p className="font-extrabold mb-3">O que você vai precisar</p>
-          <div className="grid grid-cols-4 gap-2 text-center text-xs text-slate-400">
+          <div className="grid grid-cols-4 gap-2 text-center text-xs text-[var(--aluno-muted)]">
             {gear.slice(0, 4).map((item) => <div key={item}><div className="mx-auto mb-1 w-10 h-10 rounded-full border border-[#22D3EE] text-[#22D3EE] flex items-center justify-center"><DumbbellIcon /></div>{item}</div>)}
           </div>
         </div>
       )}
       <div className="px-4 mt-4">
         <h2 className="font-extrabold text-lg">Descrição</h2>
-        <p className="text-slate-400 text-sm mt-2 leading-6">{data.description || data.instructions || 'Siga o vídeo do treino.'}</p>
+        <p className="text-[var(--aluno-muted)] text-sm mt-2 leading-6">{data.description || data.instructions || 'Siga o vídeo do treino.'}</p>
         <div className="mt-5">
           <CyanButton onClick={() => navigate(`/aluno/player/${data.id}`)}><span className="inline-flex items-center gap-2"><Play size={18} /> Iniciar Treino</span></CyanButton>
         </div>
@@ -253,7 +289,7 @@ export function PlayerScreen() {
   const { data } = useLoad(() => studentContent.workout(id), null as StudentWorkout | null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  if (!data) return <div className="p-6 text-slate-400">Carregando...</div>
+  if (!data) return <div className="p-6 text-[var(--aluno-muted)]">Carregando...</div>
   const finish = async () => {
     setBusy(true)
     try {
@@ -275,13 +311,13 @@ export function PlayerScreen() {
       <div className="mx-4 mt-3 rounded-2xl overflow-hidden bg-black aspect-[9/16] max-h-[58vh]">
         {data.video_url ? (
           <video src={data.video_url} controls playsInline className="w-full h-full object-contain bg-black" onError={() => setError('Não foi possível reproduzir o vídeo.')} />
-        ) : <p className="p-6 text-slate-400">Vídeo indisponível.</p>}
+        ) : <p className="p-6 text-[var(--aluno-muted)]">Vídeo indisponível.</p>}
       </div>
       {error && <p className="px-4 text-red-400 text-sm mt-2">{error}</p>}
       <div className="px-4 mt-4">
         <h2 className="text-2xl font-extrabold">{data.title}</h2>
         <p className="text-[#22D3EE] text-sm">{data.duration_minutes} min</p>
-        <p className="text-slate-400 text-sm mt-2">{data.description}</p>
+        <p className="text-[var(--aluno-muted)] text-sm mt-2">{data.description}</p>
         <div className="mt-4"><CyanButton onClick={finish}>{busy ? 'Salvando...' : 'Concluir treino'}</CyanButton></div>
       </div>
     </div>
@@ -307,8 +343,8 @@ export function CompleteScreen() {
       <p className="text-[#22D3EE] font-extrabold self-start">BiaGym</p>
       <div className="mt-8 w-28 h-28 rounded-full border-4 border-[#22D3EE] flex items-center justify-center text-5xl text-[#22D3EE]">✓</div>
       <h1 className="text-3xl font-extrabold mt-6">Treino Concluído!</h1>
-      <p className="text-slate-400 mt-2">Você arrasou! Seu esforço fez a diferença.</p>
-      <div className="grid grid-cols-3 gap-2 w-full mt-6 bg-[#152033] rounded-2xl p-4">
+      <p className="text-[var(--aluno-muted)] mt-2">Você arrasou! Seu esforço fez a diferença.</p>
+      <div className="grid grid-cols-3 gap-2 w-full mt-6 bg-[var(--aluno-card)] rounded-2xl p-4">
         <Stat label="Tempo" value={clock} hint="h" />
         <Stat label="Calorias" value={String(state.calories || 0)} hint="kcal" />
         <Stat label="Sequência" value={String(streak)} hint="dias" />
@@ -326,13 +362,15 @@ export function CompleteScreen() {
 }
 
 function Stat({ label, value, hint }: { label: string; value: string; hint: string }) {
-  return <div><p className="text-xs text-slate-400">{label}</p><p className="font-extrabold text-lg">{value}</p><p className="text-xs text-slate-500">{hint}</p></div>
+  return <div><p className="text-xs text-[var(--aluno-muted)]">{label}</p><p className="font-extrabold text-lg">{value}</p><p className="text-xs text-slate-500">{hint}</p></div>
 }
 function Row({ icon, label }: { icon: React.ReactNode; label: string }) {
-  return <div className="flex items-center gap-3 bg-[#152033] rounded-2xl px-4 h-12 text-left"><span className="text-[#22D3EE]">{icon}</span><span className="flex-1 font-semibold">{label}</span><ChevronRight size={16} className="text-slate-400" /></div>
+  return <div className="flex items-center gap-3 bg-[var(--aluno-card)] rounded-2xl px-4 h-12 text-left"><span className="text-[#22D3EE]">{icon}</span><span className="flex-1 font-semibold">{label}</span><ChevronRight size={16} className="text-[var(--aluno-muted)]" /></div>
 }
 
 export function ProgressScreen() {
+  const { t, locale } = useStudentCopy()
+  const dateLocale = locale === 'en' ? enUS : ptBR
   const [stats, setStats] = useState<UserStats | null>(null)
   const [history, setHistory] = useState<Record<string, HistoryItem[]>>({})
   useEffect(() => {
@@ -343,30 +381,31 @@ export function ProgressScreen() {
   const days = eachDayOfInterval({ start: startOfMonth(month), end: endOfMonth(month) })
   const lead = (getDay(days[0]) + 6) % 7
   const trained = new Set(Object.keys(history).filter((k) => (history[k] || []).length > 0))
-  const pct = stats && stats.total_workouts > 0 ? Math.min(100, Math.round((stats.workouts_this_month / Math.max(stats.total_workouts, 1)) * 100)) : 0
-  const hours = stats ? `${Math.floor(stats.total_hours)}h` : '0h'
+  const trainedDays = days.filter((day) => trained.has(format(day, 'yyyy-MM-dd'))).length
+  const pct = days.length ? Math.round((trainedDays / days.length) * 100) : 0
+  const recent = Object.values(history).flat().sort((a, b) => (a.completed_at < b.completed_at ? 1 : -1)).slice(0, 8)
   return (
     <TabsFrame>
       <div className="px-4 pt-5 pb-4">
-        <div className="flex justify-between items-center"><span className="text-[#22D3EE] font-extrabold">BiaGym</span><Link to="/aluno/notificacoes"><Bell /></Link></div>
-        <h1 className="text-3xl font-extrabold mt-2">Seu Progresso</h1>
-        <p className="text-[#22D3EE] text-sm mt-1"><Flame size={14} className="inline" /> {stats?.current_streak ?? 0} dias de sequência</p>
+        <div className="flex justify-between items-center"><span className="text-[#22D3EE] font-extrabold">BiaGym</span><StudentBell /></div>
+        <h1 className="text-3xl font-extrabold mt-2">{t.progress.title}</h1>
+        <p className="text-[#22D3EE] text-sm mt-1"><Flame size={14} className="inline" /> {stats?.current_streak ?? 0} {t.progress.streak}</p>
         <div className="relative mx-auto my-4 w-44 h-44">
           <svg viewBox="0 0 180 180" className="w-full h-full">
-            <circle cx="90" cy="90" r="70" stroke="#1E293B" strokeWidth="14" fill="none" />
+            <circle cx="90" cy="90" r="70" stroke="var(--aluno-track)" strokeWidth="14" fill="none" />
             <circle cx="90" cy="90" r="70" stroke="#22D3EE" strokeWidth="14" fill="none" strokeDasharray={2 * Math.PI * 70} strokeDashoffset={(2 * Math.PI * 70) * (1 - pct / 100)} strokeLinecap="round" transform="rotate(-90 90 90)" />
           </svg>
-          <div className="absolute inset-0 flex flex-col items-center justify-center"><span className="text-4xl font-extrabold">{pct}%</span><span className="text-xs text-slate-400">Progresso geral</span></div>
+          <div className="absolute inset-0 flex flex-col items-center justify-center"><span className="text-4xl font-extrabold">{trainedDays}</span><span className="text-xs text-[var(--aluno-muted)] text-center px-8">{t.progress.ring}</span></div>
         </div>
         <div className="grid grid-cols-3 gap-2">
-          <Mini label="Treinos" value={String(stats?.workouts_this_month ?? 0)} />
-          <Mini label="Duração" value={hours} />
-          <Mini label="Calorias" value={String(stats?.total_calories ?? 0)} />
+          <Mini label={t.progress.week} value={String(stats?.workouts_this_week ?? 0)} />
+          <Mini label={t.progress.longest} value={String(stats?.longest_streak ?? 0)} />
+          <Mini label={t.progress.calories} value={String(stats?.total_calories ?? 0)} />
         </div>
-        <div className="bg-[#152033] rounded-2xl p-3 mt-4">
-          <div className="flex justify-between text-sm"><span className="font-bold">Calendário de Treinos</span><span className="text-slate-400 capitalize">{format(month, 'MMMM yyyy', { locale: ptBR })}</span></div>
-          <div className="grid grid-cols-7 text-center text-[11px] text-slate-400 mt-2">
-            {['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map((d) => <span key={d}>{d}</span>)}
+        <div className="bg-[var(--aluno-card)] rounded-2xl p-3 mt-4">
+          <div className="flex justify-between text-sm"><span className="font-bold">{t.progress.calendar}</span><span className="text-[var(--aluno-muted)] capitalize">{format(month, 'MMMM yyyy', { locale: dateLocale })}</span></div>
+          <div className="grid grid-cols-7 text-center text-[11px] text-[var(--aluno-muted)] mt-2">
+            {t.weekdays.map((d) => <span key={d}>{d}</span>)}
             {Array.from({ length: lead }).map((_, i) => <span key={`e${i}`} />)}
             {days.map((day) => {
               const key = format(day, 'yyyy-MM-dd')
@@ -375,13 +414,30 @@ export function ProgressScreen() {
             })}
           </div>
         </div>
+        <h2 className="font-extrabold mt-5 mb-2">{t.progress.recent}</h2>
+        {recent.length === 0 ? (
+          <p className="text-sm text-[var(--aluno-muted)]">{t.progress.empty}</p>
+        ) : (
+          <div className="space-y-2">
+            {recent.map((item) => (
+              <Link key={item.id} to={`/aluno/treinos/${item.workout_id}`} className="block bg-[var(--aluno-card)] rounded-2xl p-3">
+                <p className="font-extrabold">{item.workout_title}</p>
+                <p className="text-xs text-[var(--aluno-muted)] mt-1">
+                  {format(new Date(item.completed_at), locale === 'en' ? 'MMM d' : "d 'de' MMM", { locale: dateLocale })}
+                  {' · '}{Math.max(1, Math.round(item.duration_seconds / 60))} {t.progress.min}
+                  {' · '}{item.calories} kcal
+                </p>
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
     </TabsFrame>
   )
 }
 
 function Mini({ label, value }: { label: string; value: string }) {
-  return <div className="bg-[#152033] rounded-xl p-2"><p className="text-[11px] text-slate-400">{label}</p><p className="font-extrabold">{value}</p></div>
+  return <div className="bg-[var(--aluno-card)] rounded-xl p-2"><p className="text-[11px] text-[var(--aluno-muted)]">{label}</p><p className="font-extrabold">{value}</p></div>
 }
 
 export function FavoritesScreen() {
@@ -390,23 +446,23 @@ export function FavoritesScreen() {
     <div className="px-4 pt-4 pb-8">
       <Back to="/aluno/perfil" />
       <h1 className="text-3xl font-extrabold mt-3">Meus Favoritos <Heart className="inline text-[#22D3EE]" /></h1>
-      <p className="text-slate-400 text-sm">Seus treinos favoritos salvos</p>
-      {loading && <p className="mt-4 text-slate-400">Carregando...</p>}
+      <p className="text-[var(--aluno-muted)] text-sm">Seus treinos favoritos salvos</p>
+      {loading && <p className="mt-4 text-[var(--aluno-muted)]">Carregando...</p>}
       <div className="space-y-3 mt-4">
         {data.map((w) => (
-          <div key={w.id} className="flex items-center gap-3 bg-[#152033] rounded-2xl p-2">
+          <div key={w.id} className="flex items-center gap-3 bg-[var(--aluno-card)] rounded-2xl p-2">
             <Link to={`/aluno/treinos/${w.id}`} className="flex items-center gap-3 flex-1 min-w-0">
               <Cover src={w.thumbnail_url} video={w.video_url} className="w-20 h-16 rounded-xl" />
               <div className="min-w-0">
                 <p className="font-extrabold truncate">{w.title}</p>
-                <p className="text-xs text-slate-400">{w.duration_minutes} min · {LEVEL[w.level] || w.level}</p>
+                <p className="text-xs text-[var(--aluno-muted)]">{w.duration_minutes} min · {LEVEL[w.level] || w.level}</p>
               </div>
             </Link>
             <button type="button" onClick={async () => { await studentContent.toggleFavorite(w.id); setData(data.filter((x) => x.id !== w.id)) }}><Heart className="text-[#22D3EE]" fill="#22D3EE" /></button>
           </div>
         ))}
       </div>
-      <p className="text-slate-400 text-sm mt-3">{data.length} treinos favoritos</p>
+      <p className="text-[var(--aluno-muted)] text-sm mt-3">{data.length} treinos favoritos</p>
     </div>
   )
 }
@@ -425,19 +481,19 @@ export function HistoryScreen() {
       <Back to="/aluno/perfil" />
       <h1 className="text-2xl font-extrabold mt-3">Histórico de Treinos</h1>
       <div className="grid grid-cols-2 mt-4 text-center font-bold">
-        <button type="button" className={tab === 'week' ? 'text-[#22D3EE] border-b-2 border-[#22D3EE] pb-2' : 'text-slate-400 pb-2'} onClick={() => setTab('week')}>Esta semana</button>
-        <button type="button" className={tab === 'month' ? 'text-[#22D3EE] border-b-2 border-[#22D3EE] pb-2' : 'text-slate-400 pb-2'} onClick={() => setTab('month')}>Este mês</button>
+        <button type="button" className={tab === 'week' ? 'text-[#22D3EE] border-b-2 border-[#22D3EE] pb-2' : 'text-[var(--aluno-muted)] pb-2'} onClick={() => setTab('week')}>Esta semana</button>
+        <button type="button" className={tab === 'month' ? 'text-[#22D3EE] border-b-2 border-[#22D3EE] pb-2' : 'text-[var(--aluno-muted)] pb-2'} onClick={() => setTab('month')}>Este mês</button>
       </div>
-      {loading && <p className="text-slate-400 mt-4">Carregando...</p>}
+      {loading && <p className="text-[var(--aluno-muted)] mt-4">Carregando...</p>}
       <div className="space-y-3 mt-4">
         {dates.flatMap((date) => (history[date] || []).map((item) => (
-          <Link key={item.id} to={`/aluno/treinos/${item.workout_id}`} className="block bg-[#152033] rounded-2xl p-3">
+          <Link key={item.id} to={`/aluno/treinos/${item.workout_id}`} className="block bg-[var(--aluno-card)] rounded-2xl p-3">
             <p className="text-[#22D3EE] text-sm font-bold">{format(new Date(date + 'T12:00:00'), "d 'de' MMMM 'de' yyyy", { locale: ptBR })}</p>
             <p className="font-extrabold mt-1">{item.workout_title}</p>
-            <p className="text-xs text-slate-400">{Math.max(1, Math.round(item.duration_seconds / 60))} min</p>
+            <p className="text-xs text-[var(--aluno-muted)]">{Math.max(1, Math.round(item.duration_seconds / 60))} min</p>
           </Link>
         )))}
-        {!loading && dates.length === 0 && <p className="text-slate-400">Nenhum treino neste período.</p>}
+        {!loading && dates.length === 0 && <p className="text-[var(--aluno-muted)]">Nenhum treino neste período.</p>}
       </div>
     </div>
   )
@@ -462,8 +518,8 @@ export function ProfileScreen() {
   return (
     <TabsFrame>
       <div className="px-4 pt-4 pb-6">
-        <div className="flex justify-between"><Link to="/aluno/configuracoes"><Settings className="text-[#22D3EE]" /></Link><Link to="/aluno/notificacoes"><Bell className="text-[#22D3EE]" /></Link></div>
-        <div className="mx-auto mt-2 w-28 h-28 rounded-full border-[3px] border-[#22D3EE] overflow-hidden bg-[#152033] flex items-center justify-center text-3xl font-extrabold text-[#22D3EE]">
+        <div className="flex justify-between"><Link to="/aluno/configuracoes"><Settings className="text-[#22D3EE]" /></Link><StudentBell /></div>
+        <div className="mx-auto mt-2 w-28 h-28 rounded-full border-[3px] border-[#22D3EE] overflow-hidden bg-[var(--aluno-card)] flex items-center justify-center text-3xl font-extrabold text-[#22D3EE]">
           {user?.avatar_url ? <img src={user.avatar_url} alt="" className="w-full h-full object-cover" /> : name.slice(0, 1)}
         </div>
         <h1 className="text-center text-3xl font-extrabold mt-3">{name}</h1>
@@ -488,35 +544,53 @@ export function ProfileScreen() {
 
 function Menu({ to, title, sub }: { to: string; title: string; sub: string }) {
   return (
-    <Link to={to} className="flex items-center gap-3 bg-[#152033] rounded-2xl p-3">
-      <div className="flex-1"><p className="font-bold">{title}</p><p className="text-xs text-slate-400">{sub}</p></div>
-      <ChevronRight size={16} className="text-slate-400" />
+    <Link to={to} className="flex items-center gap-3 bg-[var(--aluno-card)] rounded-2xl p-3">
+      <div className="flex-1"><p className="font-bold">{title}</p><p className="text-xs text-[var(--aluno-muted)]">{sub}</p></div>
+      <ChevronRight size={16} className="text-[var(--aluno-muted)]" />
     </Link>
   )
 }
 
 export function SettingsScreen() {
+  const { t } = useStudentCopy()
   const navigate = useNavigate()
   const logout = useStudentAuthStore((s) => s.logout)
-  const [notes, setNotes] = useState(true)
+  const theme = useShellTheme()
+  const setTheme = usePreferencesStore((s) => s.setTheme)
+  const locale = usePreferencesStore((s) => s.locale)
+  const setLocale = usePreferencesStore((s) => s.setLocale)
+  const notes = usePreferencesStore((s) => s.notifyNewWorkouts) !== false
+  const setNotes = usePreferencesStore((s) => s.setNotifyNewWorkouts)
   return (
     <div className="px-4 pt-4 pb-8">
-      <div className="flex items-center justify-between"><Back /><h1 className="font-extrabold">Configurações</h1><span className="w-9" /></div>
-      <p className="text-[#22D3EE] text-sm font-bold mt-4">Conta</p>
-      <Menu to="/aluno/perfil" title="Conta" sub="Gerencie seus dados e preferências da conta" />
-      <p className="text-[#22D3EE] text-sm font-bold mt-4">Notificações</p>
-      <div className="flex items-center gap-3 bg-[#152033] rounded-2xl p-3">
-        <div className="flex-1"><p className="font-bold">Notificações</p><p className="text-xs text-slate-400">Preferências de avisos</p></div>
-        <button type="button" onClick={() => setNotes((v) => !v)} className={`w-12 h-7 rounded-full ${notes ? 'bg-[#22D3EE]' : 'bg-slate-600'}`}><span className={`block w-5 h-5 bg-white rounded-full mt-1 ${notes ? 'ml-6' : 'ml-1'}`} /></button>
+      <div className="flex items-center justify-between"><Back /><h1 className="font-extrabold">{t.settings.title}</h1><span className="w-9" /></div>
+      <p className="text-[#22D3EE] text-sm font-bold mt-4">{t.settings.account}</p>
+      <Menu to="/aluno/perfil" title={t.settings.accountTitle} sub={t.settings.accountSub} />
+      <p className="text-[#22D3EE] text-sm font-bold mt-4">{t.settings.notifications}</p>
+      <div className="flex items-center gap-3 bg-[var(--aluno-card)] rounded-2xl p-3">
+        <div className="flex-1"><p className="font-bold">{t.settings.notificationsTitle}</p><p className="text-xs text-[var(--aluno-muted)]">{t.settings.notificationsSub}</p></div>
+        <button type="button" aria-pressed={notes} onClick={() => setNotes(!notes)} className={`w-12 h-7 rounded-full shrink-0 ${notes ? 'bg-[#22D3EE]' : 'bg-slate-600'}`}><span className={`block w-5 h-5 bg-white rounded-full mt-1 ${notes ? 'ml-6' : 'ml-1'}`} /></button>
       </div>
-      <p className="text-[#22D3EE] text-sm font-bold mt-4">Aparência</p>
+      <p className="text-[#22D3EE] text-sm font-bold mt-4">{t.settings.appearance}</p>
       <div className="space-y-2">
-        <Menu to="/aluno/planos" title="Acesso e Assinatura" sub="Liberado pelo treinador" />
-        <div className="bg-[#152033] rounded-2xl p-3"><p className="font-bold">Tema</p><p className="text-xs text-slate-400">Escuro</p></div>
-        <div className="bg-[#152033] rounded-2xl p-3"><p className="font-bold">Idioma</p><p className="text-xs text-slate-400">Português</p></div>
-        <div className="bg-[#152033] rounded-2xl p-3"><p className="font-bold">Sobre</p><p className="text-xs text-slate-400">Um treino, um vídeo, acesso por código.</p></div>
+        <Menu to="/aluno/planos" title={t.settings.access} sub={t.settings.accessSub} />
+        <div className="bg-[var(--aluno-card)] rounded-2xl p-3">
+          <p className="font-bold">{t.settings.theme}</p>
+          <div className="flex gap-2 mt-2">
+            <button type="button" onClick={() => setTheme('dark')} className={`px-3 h-9 rounded-full text-sm font-bold ${theme === 'dark' ? 'bg-[#22D3EE] text-[#042F3A]' : 'bg-[var(--aluno-bg)] text-[var(--aluno-text)]'}`}>{t.settings.themeDark}</button>
+            <button type="button" onClick={() => setTheme('light')} className={`px-3 h-9 rounded-full text-sm font-bold ${theme === 'light' ? 'bg-[#22D3EE] text-[#042F3A]' : 'bg-[var(--aluno-bg)] text-[var(--aluno-text)]'}`}>{t.settings.themeLight}</button>
+          </div>
+        </div>
+        <div className="bg-[var(--aluno-card)] rounded-2xl p-3">
+          <p className="font-bold">{t.settings.language}</p>
+          <div className="flex gap-2 mt-2">
+            <button type="button" onClick={() => setLocale('pt')} className={`px-3 h-9 rounded-full text-sm font-bold ${locale === 'pt' ? 'bg-[#22D3EE] text-[#042F3A]' : 'bg-[var(--aluno-bg)] text-[var(--aluno-text)]'}`}>PT</button>
+            <button type="button" onClick={() => setLocale('en')} className={`px-3 h-9 rounded-full text-sm font-bold ${locale === 'en' ? 'bg-[#22D3EE] text-[#042F3A]' : 'bg-[var(--aluno-bg)] text-[var(--aluno-text)]'}`}>EN</button>
+          </div>
+        </div>
+        <div className="bg-[var(--aluno-card)] rounded-2xl p-3"><p className="font-bold">{t.settings.about}</p><p className="text-xs text-[var(--aluno-muted)]">{t.settings.aboutSub}</p></div>
       </div>
-      <button type="button" className="w-full mt-5" onClick={async () => { await logout(); navigate('/aluno/login') }}><CyanButton>Sair da conta</CyanButton></button>
+      <div className="mt-5"><CyanButton onClick={async () => { await logout(); navigate('/aluno/login') }}>{t.settings.logout}</CyanButton></div>
     </div>
   )
 }
@@ -534,40 +608,52 @@ export function PlansScreen() {
       <p className="text-[#22D3EE] text-sm mt-2">Não há assinatura aqui. O acesso é o código do treinador. O app não cobra.</p>
       <div className="space-y-3 mt-3">
         {PLANS.map((plan) => (
-          <div key={plan.name} className={`bg-[#152033] rounded-2xl p-4 border ${plan.featured ? 'border-[#22D3EE]' : 'border-[#243044]'}`}>
+          <div key={plan.name} className={`bg-[var(--aluno-card)] rounded-2xl p-4 border ${plan.featured ? 'border-[#22D3EE]' : 'border-[var(--aluno-line)]'}`}>
             {plan.featured && <p className="inline-block bg-[#22D3EE] text-[#042F3A] text-xs font-extrabold rounded px-2 py-0.5 mb-2">★ RECOMENDADO</p>}
             <div className="flex justify-between gap-2">
-              <div><p className="text-xl font-extrabold">{plan.name}</p><p className="text-xs text-slate-400">{plan.note}</p></div>
-              <div className="text-right"><p className="font-extrabold">{plan.price}<span className="text-xs font-normal text-slate-400"> /mês</span></p>{plan.extra && <p className="text-[11px] text-slate-400">{plan.extra}</p>}</div>
+              <div><p className="text-xl font-extrabold">{plan.name}</p><p className="text-xs text-[var(--aluno-muted)]">{plan.note}</p></div>
+              <div className="text-right"><p className="font-extrabold">{plan.price}<span className="text-xs font-normal text-[var(--aluno-muted)]"> /mês</span></p>{plan.extra && <p className="text-[11px] text-[var(--aluno-muted)]">{plan.extra}</p>}</div>
             </div>
             <ul className="mt-2 text-sm space-y-1">{plan.items.map((item) => <li key={item}>✓ {item}</li>)}</ul>
-            <p className="text-xs text-slate-400 mt-3">Referência visual. Quem libera o treino é o treinador, com o código.</p>
+            <p className="text-xs text-[var(--aluno-muted)] mt-3">Referência visual. Quem libera o treino é o treinador, com o código.</p>
           </div>
         ))}
       </div>
-      <p className="text-center text-xs text-slate-400 mt-3 flex items-center justify-center gap-1"><Lock size={12} /> Sem cobrança dentro do app.</p>
+      <p className="text-center text-xs text-[var(--aluno-muted)] mt-3 flex items-center justify-center gap-1"><Lock size={12} /> Sem cobrança dentro do app.</p>
     </div>
   )
 }
 
 export function NotificationsScreen() {
+  const { t, locale } = useStudentCopy()
+  const notify = usePreferencesStore((s) => s.notifyNewWorkouts) !== false
+  const navigate = useNavigate()
+  const dateLocale = locale === 'en' ? enUS : ptBR
   const { data, setData, loading } = useLoad(() => studentContent.notifications(), [] as AppNotification[])
+  const open = async (n: AppNotification) => {
+    await studentContent.markRead(n.id).catch(() => null)
+    setData(data.map((x) => x.id === n.id ? { ...x, is_read: true } : x))
+    if (!n.reference_id) return
+    if (n.type === 'treino') navigate(`/aluno/treinos/${n.reference_id}`)
+    if (n.type === 'programa') navigate(`/aluno/programas/${n.reference_id}`)
+  }
   return (
     <div className="px-4 pt-4 pb-8">
-      <div className="flex items-center justify-between"><Back /><h1 className="font-extrabold text-xl">Notificações</h1><Bell className="text-[#22D3EE]" /></div>
-      {loading && <p className="text-slate-400 mt-4">Carregando...</p>}
+      <div className="flex items-center justify-between"><Back /><h1 className="font-extrabold text-xl">{t.notifications.title}</h1><Bell className="text-[#22D3EE]" /></div>
+      {!notify && <p className="text-sm text-[var(--aluno-muted)] mt-4">{t.notifications.off}</p>}
+      {loading && <p className="text-[var(--aluno-muted)] mt-4">{t.notifications.loading}</p>}
       <div className="space-y-3 mt-4">
         {data.map((n) => (
-          <button key={n.id} type="button" className="w-full text-left flex gap-3 bg-[#152033] rounded-2xl p-3" onClick={async () => { await studentContent.markRead(n.id).catch(() => null); setData(data.map((x) => x.id === n.id ? { ...x, is_read: true } : x)) }}>
+          <button key={n.id} type="button" className="w-full text-left flex gap-3 bg-[var(--aluno-card)] rounded-2xl p-3" onClick={() => open(n)}>
             <Trophy className="text-[#22D3EE] shrink-0" />
             <div>
               <p className="font-extrabold">{n.title}</p>
-              <p className="text-sm text-slate-400">{n.message}</p>
-              <p className="text-xs text-slate-500 mt-1">{formatDistanceToNow(new Date(n.created_at), { addSuffix: true, locale: ptBR })}{n.is_read ? '' : ' · nova'}</p>
+              <p className="text-sm text-[var(--aluno-muted)]">{n.message}</p>
+              <p className="text-xs text-slate-500 mt-1">{formatDistanceToNow(new Date(n.created_at), { addSuffix: true, locale: dateLocale })}{notify && !n.is_read ? ` · ${t.notifications.fresh}` : ''}</p>
             </div>
           </button>
         ))}
-        {!loading && data.length === 0 && <p className="text-slate-400">Nenhuma notificação.</p>}
+        {!loading && data.length === 0 && <p className="text-[var(--aluno-muted)]">{t.notifications.empty}</p>}
       </div>
     </div>
   )

@@ -2,9 +2,12 @@ from django.test import TestCase
 from rest_framework import status
 from rest_framework.test import APIClient
 
+from apps.assignments.models import StudentAssignment
 from apps.core.tests.factories import (
+    assign_program,
     assign_workout,
     create_admin,
+    create_program,
     create_student,
     create_workout,
 )
@@ -93,3 +96,41 @@ class WorkoutAccessTests(TestCase):
         self.assertNotEqual(urls[0], urls[1])
         for url in urls:
             self.assertTrue(url.startswith('http://'))
+
+    def test_program_assignment_unlocks_workout_and_complete_keeps_it(self):
+        program = create_program(self.admin, title='Força')
+        inside = create_workout(
+            self.admin,
+            title='Agachamento',
+            program=program,
+            video_url='http://localhost:8000/media/workouts/agacha.mp4',
+        )
+        assign_program(self.admin, self.student_a, program)
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {self.student_token}')
+
+        library = self.client.get('/api/workouts/library/', HTTP_HOST='192.168.0.17:8000')
+        titles = {item['title'] for item in library.json()['workouts']}
+        self.assertIn('Agachamento', titles)
+
+        done = self.client.post(
+            f'/api/workouts/{inside.id}/complete/',
+            {'duration_seconds': 10, 'calories': 5},
+            format='json',
+            HTTP_HOST='192.168.0.17:8000',
+        )
+        self.assertEqual(done.status_code, status.HTTP_200_OK)
+
+        library_after = self.client.get('/api/workouts/library/', HTTP_HOST='192.168.0.17:8000')
+        titles_after = {item['title'] for item in library_after.json()['workouts']}
+        self.assertIn('Agachamento', titles_after)
+        self.assertIn('Treino 1', titles_after)
+
+        direct = StudentAssignment.objects.get(user=self.student_a, workout=self.workout_one)
+        self.client.post(
+            f'/api/workouts/{self.workout_one.id}/complete/',
+            {'duration_seconds': 10},
+            format='json',
+            HTTP_HOST='192.168.0.17:8000',
+        )
+        direct.refresh_from_db()
+        self.assertEqual(direct.status, 'active')

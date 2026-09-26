@@ -62,6 +62,7 @@ export interface AppNotification {
   type: string
   is_read: boolean
   created_at: string
+  reference_id?: string | null
 }
 
 function list<T>(data: T[] | { results?: T[]; workouts?: T[]; programs?: T[] }): T[] {

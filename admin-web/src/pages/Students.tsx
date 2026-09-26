@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import { Link } from 'react-router-dom'
-import { Search, ChevronLeft, ChevronRight, UserCheck, UserX } from 'lucide-react'
+import { Search, ChevronLeft, ChevronRight, UserCheck, UserX, UserPlus } from 'lucide-react'
 import { MainLayout } from '../layouts/MainLayout'
 import { Card } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
@@ -47,7 +47,15 @@ export default function Students() {
   const totalPages = Math.ceil(total / perPage)
 
   return (
-    <MainLayout title="Alunos" subtitle="Gerencie todos os alunos cadastrados">
+    <MainLayout title="Alunos" subtitle="Crie a conta e entregue o código de acesso">
+      <div className="flex justify-end mb-4">
+        <Link to="/students/new">
+          <Button>
+            <UserPlus size={16} />
+            Nova aluna
+          </Button>
+        </Link>
+      </div>
       <Card padding="none">
         {/* Filters */}
         <div className="flex flex-col sm:flex-row gap-3 p-4 border-b border-gray-100">

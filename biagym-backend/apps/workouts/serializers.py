@@ -121,11 +121,17 @@ class WorkoutDetailSerializer(serializers.ModelSerializer):
         request = self.context.get('request')
         if request and request.user and request.user.role == 'student':
             from apps.assignments.models import StudentAssignment
-            return StudentAssignment.objects.filter(
+            direct = StudentAssignment.objects.filter(
                 user=request.user,
                 workout=obj,
                 status='active',
             ).exists()
+            via_program = bool(obj.program_id) and StudentAssignment.objects.filter(
+                user=request.user,
+                program_id=obj.program_id,
+                status='active',
+            ).exists()
+            return direct or via_program
         return True
 
     def get_assignment_status(self, obj):

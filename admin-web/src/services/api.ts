@@ -17,6 +17,24 @@ function normalizeApiBaseUrl(url: string): string {
 export function getApiBaseUrl(): string {
   const fromEnv = (import.meta.env.VITE_API_URL as string | undefined)?.trim()
 
+  if (fromEnv && typeof window !== 'undefined') {
+    try {
+      const url = new URL(normalizeApiBaseUrl(fromEnv))
+      const { hostname, protocol } = window.location
+      const envIsLocal = url.hostname === 'localhost' || url.hostname === '127.0.0.1'
+      const pageIsLocal = hostname === 'localhost' || hostname === '127.0.0.1'
+      if (envIsLocal && !pageIsLocal && protocol.startsWith('http')) {
+        url.protocol = protocol
+        url.hostname = hostname
+      }
+      const path = url.pathname.replace(/\/$/, '')
+      const base = `${url.protocol}//${url.host}${path}`
+      return base.endsWith('/api') ? base : `${base}/api`
+    } catch {
+      return normalizeApiBaseUrl(fromEnv)
+    }
+  }
+
   if (typeof window !== 'undefined') {
     const { hostname, protocol } = window.location
     const isLocal = hostname === 'localhost' || hostname === '127.0.0.1'

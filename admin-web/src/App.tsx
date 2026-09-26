@@ -30,6 +30,7 @@ import {
 } from './student/Screens'
 import Dashboard from './pages/Dashboard'
 import Students from './pages/Students'
+import StudentCreate from './pages/StudentCreate'
 import StudentDetail from './pages/StudentDetail'
 import StudentAssign from './pages/StudentAssign'
 import Programs from './pages/Programs'
@@ -92,6 +93,7 @@ export default function App() {
         {/* ——— Admin (autenticado, MainLayout nas páginas) ——— */}
         <Route path="/" element={<AdminRoute><Dashboard /></AdminRoute>} />
         <Route path="/students" element={<AdminRoute><Students /></AdminRoute>} />
+        <Route path="/students/new" element={<AdminRoute><StudentCreate /></AdminRoute>} />
         <Route path="/students/:id" element={<AdminRoute><StudentDetail /></AdminRoute>} />
         <Route path="/students/:id/assign" element={<AdminRoute><StudentAssign /></AdminRoute>} />
         <Route path="/programs" element={<AdminRoute><Programs /></AdminRoute>} />

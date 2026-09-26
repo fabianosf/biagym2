@@ -238,6 +238,32 @@ class StudentDashboardView(generics.GenericAPIView):
                     'is_assigned': True,
                 })
 
+        from apps.workouts.models import Workout
+        if seen_program_ids:
+            for w in Workout.objects.filter(
+                program_id__in=seen_program_ids,
+                is_active=True,
+            ).select_related('program'):
+                if w.id in seen_workout_ids:
+                    continue
+                seen_workout_ids.add(w.id)
+                workouts_data.append({
+                    'id': str(w.id),
+                    'title': w.title,
+                    'thumbnail_url': resolve_media_url(
+                        request,
+                        w.thumbnail_url or (w.program.cover_image if w.program else None),
+                    ),
+                    'duration_minutes': w.duration_minutes,
+                    'level': w.level,
+                    'type': w.type,
+                    'calories_estimate': w.calories_estimate,
+                    'video_url': resolve_media_url(request, w.video_url),
+                    'description': w.description,
+                    'equipment': w.equipment,
+                    'is_assigned': True,
+                })
+
         # --- Next recommended workout (hero on home — rest listed separately) ---
         next_workout = workouts_data[0] if workouts_data else None
 

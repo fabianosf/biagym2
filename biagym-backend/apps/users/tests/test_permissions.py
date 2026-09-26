@@ -49,3 +49,36 @@ class StudentForbiddenEndpointsTests(TestCase):
         )
 
         self.assertIn(response.status_code, (status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN))
+
+
+class AdminCreatesStudentTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.admin = create_admin()
+        login = self.client.post(
+            '/api/auth/login/',
+            {'email': 'admin@test.com', 'password': 'adminpass123'},
+            format='json',
+        )
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {login.json()["access"]}')
+
+    def test_admin_creates_active_student_with_code(self):
+        response = self.client.post(
+            '/api/users/',
+            {'email': 'nova@test.com', 'name': 'Nova Aluna'},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        body = response.json()
+        self.assertEqual(body['email'], 'nova@test.com')
+        self.assertTrue(body['issued_code'])
+
+        self.client.credentials()
+        login = self.client.post(
+            '/api/users/login_with_code/',
+            {'email': 'nova@test.com', 'access_code': body['issued_code']},
+            format='json',
+        )
+        self.assertEqual(login.status_code, status.HTTP_200_OK)
+        self.assertEqual(login.json()['user']['status'], 'active')

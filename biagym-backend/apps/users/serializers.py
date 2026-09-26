@@ -1,3 +1,6 @@
+import secrets
+import string
+
 from django.utils import timezone
 from rest_framework import serializers
 from django.contrib.auth import get_user_model
@@ -27,25 +30,37 @@ class UserSerializer(serializers.ModelSerializer):
 
 class UserCreateSerializer(serializers.ModelSerializer):
     name = serializers.CharField(write_only=True)
-    password = serializers.CharField(write_only=True, required=True, validators=[validate_password])
-    password_confirm = serializers.CharField(write_only=True, required=True)
-    access_code = serializers.CharField(write_only=True, required=True)
+    password = serializers.CharField(write_only=True, required=False, allow_blank=True)
+    password_confirm = serializers.CharField(write_only=True, required=False, allow_blank=True)
+    access_code = serializers.CharField(write_only=True, required=False, allow_blank=True)
+    issued_code = serializers.SerializerMethodField()
 
     class Meta:
         model = User
         fields = [
-            'email', 'name', 'password', 'password_confirm',
-            'access_code', 'phone', 'birth_date',
+            'id', 'email', 'name', 'password', 'password_confirm',
+            'access_code', 'issued_code', 'phone', 'birth_date',
         ]
+        read_only_fields = ['id', 'issued_code']
+
+    def get_issued_code(self, obj):
+        return getattr(obj, '_issued_access_code', None)
+
+    def validate_email(self, value):
+        if User.objects.filter(email__iexact=value).exists():
+            raise serializers.ValidationError('Já existe uma conta com este e-mail.')
+        return value
 
     def validate_access_code(self, value):
+        value = (value or '').strip().upper()
+        if not value:
+            return ''
         try:
             code_obj = AccessCode.objects.select_related('user').get(code=value)
             if code_obj.is_used:
                 raise serializers.ValidationError("Este código já foi utilizado.")
             if code_obj.user:
                 raise serializers.ValidationError("Este código já está vinculado a um usuário.")
-            # Check expiry
             if code_obj.expires_at and code_obj.expires_at < timezone.now():
                 raise serializers.ValidationError("Este código de acesso expirou.")
             return value
@@ -53,32 +68,50 @@ class UserCreateSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Código de acesso inválido.")
 
     def validate(self, attrs):
-        if attrs['password'] != attrs['password_confirm']:
-            raise serializers.ValidationError({"password": "As senhas não conferem."})
+        password = attrs.get('password') or ''
+        confirm = attrs.get('password_confirm') or ''
+        if password or confirm:
+            if password != confirm:
+                raise serializers.ValidationError({"password": "As senhas não conferem."})
+            validate_password(password)
         return attrs
 
+    def _fresh_code(self):
+        alphabet = string.ascii_uppercase + string.digits
+        while True:
+            code = ''.join(secrets.choice(alphabet) for _ in range(8))
+            if not AccessCode.objects.filter(code=code).exists():
+                return code
+
     def create(self, validated_data):
-        validated_data.pop('password_confirm')
-        access_code_value = validated_data.pop('access_code')
+        validated_data.pop('password_confirm', None)
+        access_code_value = (validated_data.pop('access_code', '') or '').strip().upper()
+        password = validated_data.pop('password', None) or secrets.token_urlsafe(18)
         name = validated_data.pop('name')
 
-        # Split name into first/last
         parts = name.split(' ', 1)
         validated_data['first_name'] = parts[0]
         validated_data['last_name'] = parts[1] if len(parts) > 1 else ''
+        validated_data['role'] = User.Role.STUDENT
+        validated_data['status'] = User.Status.ACTIVE
 
-        # Create user using our custom manager
-        user = User.objects.create_user(**validated_data)
+        request = self.context.get('request')
+        created_by = request.user if request and request.user.is_authenticated else None
+        if not access_code_value:
+            access_code_value = self._fresh_code()
+            AccessCode.objects.create(code=access_code_value, created_by=created_by)
 
-        # Link AccessCode object → user, and also store code on user for fast lookup
+        email = validated_data.pop('email')
+        user = User.objects.create_user(email, password, **validated_data)
+
         code_obj = AccessCode.objects.get(code=access_code_value)
         code_obj.user = user
         code_obj.is_used = True
         code_obj.used_at = timezone.now()
         code_obj.save()
 
-        # Store the raw code string on the user so LoginSerializer can compare it
         user.access_code = access_code_value
+        user._issued_access_code = access_code_value
         user.save(update_fields=['access_code'])
 
         return user
