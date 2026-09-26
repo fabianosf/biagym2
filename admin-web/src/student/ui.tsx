@@ -188,17 +188,7 @@ export function TabsFrame({ children }: { children: React.ReactNode }) {
 }
 
 export function AthleteMark({ className = '' }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 160 214" className={className} fill="currentColor" aria-hidden="true">
-      <path d="M74 34C54 22 36 32 40 52C42 66 34 74 48 66C40 78 54 74 64 60C70 48 72 38 80 36Z" />
-      <circle cx="92" cy="42" r="17" />
-      <path d="M78 56C70 68 74 84 82 98C74 108 78 122 90 128H112C122 118 124 104 116 90C126 80 130 66 120 56C110 48 90 48 78 56Z" />
-      <path d="M112 74C126 66 140 62 148 70C152 84 140 94 126 96C116 97 108 90 108 82C108 76 110 74 112 74Z" />
-      <path d="M80 80C64 90 50 104 42 118C36 112 48 96 64 86C72 80 78 76 80 80Z" />
-      <path d="M104 124C114 146 120 172 122 194C132 202 146 198 148 186C140 182 136 170 134 158C130 136 122 148 114 128C110 118 100 116 104 124Z" />
-      <path d="M86 126C74 148 66 174 64 196C54 204 40 198 40 186C48 182 54 170 58 156C62 136 70 148 78 128C82 118 90 116 86 126Z" />
-    </svg>
-  )
+  return <img src="/mae-atleta-logo.png" alt="Mãe Atleta" className={className} />
 }
 
 export function Back({ to }: { to?: string }) {

@@ -14,8 +14,7 @@ export function OnboardingScreen() {
     <PublicShell>
       <div className="min-h-full flex flex-col items-center justify-between px-7 py-16 text-center">
         <div>
-          <AthleteMark className="mx-auto mb-5 h-36 w-auto text-[var(--aluno-accent)]" />
-          <h1 className="font-brand text-4xl text-[var(--aluno-accent)]">Mãe Atleta</h1>
+          <AthleteMark className="mx-auto mb-5 h-52 w-auto" />
           <h2 className="mt-8 text-2xl font-bold">Bem-vinda ao Mãe Atleta</h2>
           <p className={`mt-3 leading-6 ${muted}`}>
             Treinos exclusivos para mulheres que querem força, performance e resultados reais.
@@ -60,8 +59,7 @@ export function LoginScreen() {
   return (
     <PublicShell>
       <form onSubmit={submit} className="min-h-full flex flex-col items-center justify-center px-7 gap-4">
-        <AthleteMark className="mb-1 h-28 w-auto text-[var(--aluno-accent)]" />
-        <h1 className="font-brand text-4xl text-[var(--aluno-accent)] mb-4">Mãe Atleta</h1>
+        <AthleteMark className="mb-2 h-44 w-auto" />
         {error && <p className="text-red-400 text-sm text-center">{error}</p>}
         <Field icon={<Mail size={18} />} placeholder="E-mail" value={email} onChange={setEmail} type="email" />
         <Field
@@ -92,7 +90,7 @@ export function RegisterScreen() {
   return (
     <PublicShell>
       <div className="px-6 py-14 space-y-4 text-center">
-        <div className="flex items-center justify-center gap-2 text-[var(--aluno-accent)] font-brand text-3xl"><Dumbbell /> Mãe Atleta</div>
+        <AthleteMark className="mx-auto h-36 w-auto" />
         <h1 className="text-3xl font-extrabold">Como entrar</h1>
         <ol className={`text-sm text-left space-y-3 ${muted}`}>
           <li><span className="text-[var(--aluno-accent)] font-extrabold">1.</span> O treinador cria a sua conta.</li>
@@ -112,8 +110,7 @@ export function ForgotScreen() {
   return (
     <PublicShell>
       <div className="min-h-full flex flex-col items-center justify-center px-7 text-center gap-4">
-        <Dumbbell size={56} className="text-[var(--aluno-accent)]" />
-        <h1 className="font-brand text-4xl text-[var(--aluno-accent)]">Mãe Atleta</h1>
+        <AthleteMark className="h-40 w-auto" />
         <h2 className="text-2xl font-bold mt-4">Sem recuperação de senha</h2>
         <p className={muted}>O aluno não tem senha. O acesso é o código do treinador. Se perdeu o código, peça outro a ele. Esta tela não envia e-mail.</p>
         <CyanButton onClick={() => navigate('/aluno')}>Entrar com e-mail e código</CyanButton>

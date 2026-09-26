@@ -59,10 +59,11 @@ export function Sidebar({ onNavigate, onClose }: SidebarProps) {
       )}
     >
       <div className="flex items-center gap-3 px-4 py-4 border-b border-gray-100 dark:border-gray-800 flex-shrink-0">
-        <BrandLogo size="sm" />
-        {(!collapsed || isMobileDrawer) && (
+        {collapsed && !isMobileDrawer ? (
+          <BrandLogo className="h-10 w-10 object-cover object-top" />
+        ) : (
           <div className="min-w-0 flex-1">
-            <p className="font-brand text-xl text-gray-900 dark:text-gray-100 leading-tight">Mãe Atleta</p>
+            <BrandLogo className="h-16 w-auto" />
             <p className="text-xs text-gray-500 dark:text-gray-400">{t('nav.adminPanel')}</p>
           </div>
         )}

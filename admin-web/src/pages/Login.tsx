@@ -26,8 +26,7 @@ export default function Login() {
   return (
     <PublicShell>
       <form onSubmit={handleSubmit} className="min-h-full flex flex-col items-center justify-center px-7 gap-4">
-        <AthleteMark className="mb-1 h-28 w-auto text-[var(--aluno-accent)]" />
-        <h1 className="font-brand text-4xl mb-1 text-[var(--aluno-accent)]">Mãe Atleta</h1>
+        <AthleteMark className="mb-2 h-44 w-auto" />
         <p className={`text-sm mb-3 ${muted}`}>Painel administrativo</p>
         {error && <p className="text-red-400 text-sm text-center">{error}</p>}
         <Field

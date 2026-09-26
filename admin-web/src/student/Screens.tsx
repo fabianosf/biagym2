@@ -9,7 +9,7 @@ import { usePreferencesStore } from '../store/preferencesStore'
 import { useStudentAuthStore } from '../store/studentAuthStore'
 import { LEVEL, TYPE, studentContent, type HistoryItem, type StudentProgram, type StudentWorkout, type UserStats, type AppNotification } from './api'
 import { useStudentCopy } from './copy'
-import { Back, Cover, CyanButton, Ring, StudentBell, TabsFrame, useShellTheme } from './ui'
+import { AthleteMark, Back, Cover, CyanButton, Ring, StudentBell, TabsFrame, useShellTheme } from './ui'
 
 function useLoad<T>(loader: () => Promise<T>, fallback: T) {
   const [data, setData] = useState<T>(fallback)
@@ -364,7 +364,7 @@ export function CompleteScreen() {
   }, [state.seconds])
   return (
     <div className="min-h-screen px-5 py-8 flex flex-col items-center text-center">
-      <p className="font-brand text-2xl text-[var(--aluno-accent)] self-start">Mãe Atleta</p>
+      <AthleteMark className="h-16 w-auto self-start" />
       <div className="mt-8 w-28 h-28 rounded-full border-4 border-[var(--aluno-accent)] flex items-center justify-center text-5xl text-[var(--aluno-accent)]">✓</div>
       <h1 className="text-3xl font-extrabold mt-6">{t.done.title}</h1>
       <p className="text-[var(--aluno-muted)] mt-2">{t.done.body}</p>
@@ -411,7 +411,7 @@ export function ProgressScreen() {
   return (
     <TabsFrame>
       <div className="px-4 pt-5 pb-4">
-        <div className="flex justify-between items-center"><span className="font-brand text-2xl text-[var(--aluno-accent)]">Mãe Atleta</span><StudentBell /></div>
+        <div className="flex justify-between items-center"><AthleteMark className="h-14 w-auto" /><StudentBell /></div>
         <h1 className="text-3xl font-extrabold mt-2">{t.progress.title}</h1>
         <p className="text-[var(--aluno-raspberry)] text-sm mt-1"><Flame size={14} className="inline" /> {stats?.current_streak ?? 0} {(stats?.current_streak ?? 0) === 1 ? t.progress.streakOne : t.progress.streak}</p>
         <div className="relative mx-auto my-4 w-44 h-44">
