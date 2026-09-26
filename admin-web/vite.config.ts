@@ -34,5 +34,11 @@ export default defineConfig(({ mode }) => {
         },
       },
     },
+    preview: {
+      host: true,
+      port: 3010,
+      strictPort: true,
+      allowedHosts: true,
+    },
   }
 })

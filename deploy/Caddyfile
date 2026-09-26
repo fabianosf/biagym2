@@ -1,0 +1,18 @@
+captei.shop {
+	encode gzip
+	handle /api/* {
+		reverse_proxy api:8000
+	}
+	handle /admin/* {
+		reverse_proxy api:8000
+	}
+	handle /static/* {
+		reverse_proxy api:8000
+	}
+	handle /media/* {
+		reverse_proxy api:8000
+	}
+	handle {
+		reverse_proxy web:3010
+	}
+}

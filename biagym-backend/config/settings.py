@@ -147,6 +147,9 @@ _media_root = config('MEDIA_ROOT', default='')
 MEDIA_ROOT = Path(_media_root) if _media_root else BASE_DIR / 'media'
 # Homologação serve o volume de vídeos com DEBUG desligado.
 SERVE_MEDIA = config('SERVE_MEDIA', default=DEBUG, cast=bool)
+if config('BEHIND_PROXY', default=False, cast=bool):
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    USE_X_FORWARDED_HOST = True
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 AUTH_USER_MODEL = 'users.User'

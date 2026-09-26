@@ -1,6 +1,7 @@
 node_modules/
 .env
 .env.homolog
+.env.production
 .homolog-credentials
 .homolog-roteiro
 .env.local
