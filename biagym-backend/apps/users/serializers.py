@@ -137,6 +137,16 @@ class UserUpdateSerializer(serializers.ModelSerializer):
             'fitness_goal': {'allow_blank': True, 'allow_null': True, 'required': False},
         }
 
+    def get_fields(self):
+        fields = super().get_fields()
+        email = fields.get('email')
+        if email is not None:
+            email.validators = [
+                validator for validator in email.validators
+                if validator.__class__.__name__ != 'UniqueValidator'
+            ]
+        return fields
+
     def to_internal_value(self, data):
         if hasattr(data, 'copy'):
             data = data.copy()
