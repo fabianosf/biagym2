@@ -12,6 +12,8 @@ import { studentService } from '../services/studentService'
 import { programService } from '../services/programService'
 import { workoutService } from '../services/workoutService'
 import { assignmentService } from '../services/assignmentService'
+import { getAxiosErrorMessage } from '../services/api'
+import { useToast } from '../lib/toast'
 import type { Student, Program, Workout } from '../types'
 
 interface FormValues {
@@ -24,6 +26,7 @@ interface FormValues {
 export default function StudentAssign() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const toast = useToast()
 
   const [student, setStudent] = useState<Student | null>(null)
   const [programs, setPrograms] = useState<Program[]>([])
@@ -52,14 +55,19 @@ export default function StudentAssign() {
 
   const onSubmit = async (values: FormValues) => {
     if (!id) return
-    await assignmentService.create({
-      user: id,
-      program: values.contentType === 'program' ? values.program : undefined,
-      workout: values.contentType === 'workout' ? values.workout : undefined,
-      notes: values.notes,
-    })
-    setSuccess(true)
-    setTimeout(() => navigate(`/alunos/${id}`), 1500)
+    try {
+      await assignmentService.create({
+        user: id,
+        program: values.contentType === 'program' ? values.program : undefined,
+        workout: values.contentType === 'workout' ? values.workout : undefined,
+        notes: values.notes,
+      })
+      setSuccess(true)
+      toast.success('Conteúdo atribuído.')
+      setTimeout(() => navigate(`/alunos/${id}`), 1500)
+    } catch (err) {
+      toast.error(getAxiosErrorMessage(err, 'Não foi possível atribuir o conteúdo.'))
+    }
   }
 
   if (loading) {

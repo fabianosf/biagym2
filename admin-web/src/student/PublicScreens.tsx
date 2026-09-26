@@ -2,22 +2,24 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Activity, BarChart3, Dumbbell, Eye, EyeOff, KeyRound, Lock, Mail } from 'lucide-react'
 import { useStudentAuthStore } from '../store/studentAuthStore'
-import { AthleteMark, CyanButton, Field, PublicShell, useAuthTheme } from './ui'
+import { useStudentCopy } from './copy'
+import { AthleteMark, PrimaryButton, Field, PublicShell, useAuthTheme } from './ui'
 
 const SEEN = 'biagym_onboarding_seen'
 
 export function OnboardingScreen() {
   const navigate = useNavigate()
   const { dark } = useAuthTheme()
+  const { t } = useStudentCopy()
   const muted = dark ? 'text-slate-400' : 'text-slate-500'
   return (
     <PublicShell>
       <div className="min-h-full flex flex-col items-center justify-between px-7 py-16 text-center">
         <div>
           <AthleteMark className="mx-auto mb-5 h-52 w-auto" />
-          <h2 className="mt-8 text-2xl font-bold">Bem-vinda ao Mãe Atleta</h2>
+          <h2 className="mt-8 text-2xl font-bold">{t.public.onboardingTitle}</h2>
           <p className={`mt-3 leading-6 ${muted}`}>
-            Treinos exclusivos para mulheres que querem força, performance e resultados reais.
+            {t.public.onboardingBody}
           </p>
         </div>
         <div className="grid grid-cols-3 gap-3 w-full text-sm font-semibold">
@@ -25,7 +27,7 @@ export function OnboardingScreen() {
           <div className="flex flex-col items-center gap-2 text-[var(--aluno-accent)]"><Activity /><span className={`text-xs leading-tight break-words ${dark ? 'text-white' : 'text-slate-900'}`}>Foco em mulheres</span></div>
           <div className="flex flex-col items-center gap-2 text-[var(--aluno-accent)]"><BarChart3 /><span className={`text-xs leading-tight break-words ${dark ? 'text-white' : 'text-slate-900'}`}>Resultados reais</span></div>
         </div>
-        <CyanButton onClick={() => { localStorage.setItem(SEEN, '1'); navigate('/aluno') }}>Começar</CyanButton>
+        <PrimaryButton onClick={() => { localStorage.setItem(SEEN, '1'); navigate('/aluno') }}>{t.public.start}</PrimaryButton>
       </div>
     </PublicShell>
   )
@@ -40,6 +42,7 @@ const passwordRules = (value: string) => [
 
 export function LoginScreen() {
   const navigate = useNavigate()
+  const { t } = useStudentCopy()
   const login = useStudentAuthStore((s) => s.login)
   const loginWithPassword = useStudentAuthStore((s) => s.loginWithPassword)
   const setPassword = useStudentAuthStore((s) => s.setPassword)
@@ -94,7 +97,7 @@ export function LoginScreen() {
   }
 
   const eye = (
-    <button type="button" onClick={() => setShow((v) => !v)} className="text-slate-400">
+    <button type="button" onClick={() => setShow((v) => !v)} className="text-slate-400" aria-label={show ? 'Ocultar senha' : 'Mostrar senha'}>
       {show ? <EyeOff size={18} /> : <Eye size={18} />}
     </button>
   )
@@ -130,11 +133,11 @@ export function LoginScreen() {
           </>
         )}
         <div className="w-full pt-2">
-          <CyanButton type="submit">
+          <PrimaryButton type="submit">
             {isLoading ? 'Entrando...' : mode === 'choose' ? 'Criar senha' : 'Entrar'}
-          </CyanButton>
+          </PrimaryButton>
         </div>
-        <p className={`text-sm ${muted}`}>Acesso exclusivo para alunos <span className="font-brand text-lg text-[var(--aluno-accent)]">Mãe Atleta</span></p>
+        <p className={`text-sm ${muted}`}>{t.public.exclusive} <span className="font-brand text-lg text-[var(--aluno-accent)]">Mãe Atleta</span></p>
         {mode === 'password' && (
           <button type="button" onClick={() => switchMode('code')} className="text-[var(--aluno-accent)] text-sm font-semibold">Tenho um código</button>
         )}
@@ -155,19 +158,20 @@ export function LoginScreen() {
 export function RegisterScreen() {
   const navigate = useNavigate()
   const { dark } = useAuthTheme()
+  const { t } = useStudentCopy()
   const muted = dark ? 'text-slate-400' : 'text-slate-500'
 
   return (
     <PublicShell>
       <div className="px-6 py-14 space-y-4 text-center">
         <AthleteMark className="mx-auto h-36 w-auto" />
-        <h1 className="text-3xl font-extrabold">Como entrar</h1>
+        <h1 className="text-3xl font-extrabold">{t.public.howTitle}</h1>
         <ol className={`text-sm text-left space-y-3 ${muted}`}>
-          <li><span className="text-[var(--aluno-accent)] font-extrabold">1.</span> O treinador cria a sua conta.</li>
-          <li><span className="text-[var(--aluno-accent)] font-extrabold">2.</span> Ele te entrega o e-mail e o código.</li>
-          <li><span className="text-[var(--aluno-accent)] font-extrabold">3.</span> Você entra com o código e cria a senha.</li>
+          <li><span className="text-[var(--aluno-accent)] font-extrabold">1.</span> {t.public.how1}</li>
+          <li><span className="text-[var(--aluno-accent)] font-extrabold">2.</span> {t.public.how2}</li>
+          <li><span className="text-[var(--aluno-accent)] font-extrabold">3.</span> {t.public.how3}</li>
         </ol>
-        <CyanButton onClick={() => navigate('/aluno')}>Entrar com e-mail e código</CyanButton>
+        <PrimaryButton onClick={() => navigate('/aluno')}>{t.public.howCta}</PrimaryButton>
       </div>
     </PublicShell>
   )
@@ -176,14 +180,15 @@ export function RegisterScreen() {
 export function ForgotScreen() {
   const navigate = useNavigate()
   const { dark } = useAuthTheme()
+  const { t } = useStudentCopy()
   const muted = dark ? 'text-slate-400' : 'text-slate-500'
   return (
     <PublicShell>
       <div className="min-h-full flex flex-col items-center justify-center px-7 text-center gap-4">
         <AthleteMark className="h-40 w-auto" />
-        <h2 className="text-2xl font-bold mt-4">Peça um código novo</h2>
-        <p className={muted}>O treinador entrega um código novo. Com ele você cria outra senha. Esta tela não envia e-mail.</p>
-        <CyanButton onClick={() => navigate('/aluno')}>Tenho um código</CyanButton>
+        <h2 className="text-2xl font-bold mt-4">{t.public.forgotTitle}</h2>
+        <p className={muted}>{t.public.forgotBody}</p>
+        <PrimaryButton onClick={() => navigate('/aluno')}>{t.public.forgotCta}</PrimaryButton>
       </div>
     </PublicShell>
   )
@@ -192,15 +197,16 @@ export function ForgotScreen() {
 export function NoCodeScreen() {
   const navigate = useNavigate()
   const { dark } = useAuthTheme()
+  const { t } = useStudentCopy()
   const muted = dark ? 'text-slate-400' : 'text-slate-500'
   return (
     <PublicShell>
       <div className="min-h-full px-7 py-10 flex flex-col gap-4">
         <button type="button" className="text-[var(--aluno-accent)] font-semibold text-left" onClick={() => navigate('/aluno')}>← Voltar ao login</button>
         <div className="mx-auto w-20 h-20 rounded-full bg-[var(--aluno-card)] flex items-center justify-center text-[var(--aluno-accent)]"><KeyRound size={36} /></div>
-        <h1 className="text-2xl font-extrabold text-center">Não tenho código</h1>
-        <p className={`text-center ${muted}`}>O acesso ao Mãe Atleta é liberado pelo seu treinador. Peça o e-mail cadastrado e o código de acesso.</p>
-        <CyanButton onClick={() => navigate('/aluno')}>Ir para o login</CyanButton>
+        <h1 className="text-2xl font-extrabold text-center">{t.public.noCodeTitle}</h1>
+        <p className={`text-center ${muted}`}>{t.public.noCodeBody}</p>
+        <PrimaryButton onClick={() => navigate('/aluno')}>{t.public.noCodeCta}</PrimaryButton>
       </div>
     </PublicShell>
   )

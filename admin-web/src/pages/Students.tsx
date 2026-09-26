@@ -100,6 +100,39 @@ export default function Students() {
             <div className="animate-spin w-8 h-8 border-4 border-primary-600 border-t-transparent rounded-full" />
           </div>
         ) : (
+          <>
+          <div className="sm:hidden divide-y divide-gray-100">
+            {students.length === 0 && (
+              <p className="text-center py-12 text-gray-400">Nenhum aluno encontrado</p>
+            )}
+            {students.map((student) => (
+              <div key={student.id} className="p-4 space-y-2">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-full bg-primary-600 flex items-center justify-center flex-shrink-0">
+                    <span className="text-white text-xs font-bold">{student.first_name?.[0]?.toUpperCase() ?? '?'}</span>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-medium text-gray-900 truncate">{student.first_name} {student.last_name}</p>
+                    <p className="text-xs text-gray-500 truncate">{student.email}</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <StatusBadge status={student.status} />
+                  <span className="text-xs text-orange-500">🔥 {student.current_streak} dias</span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <Link to={`/alunos/${student.id}`} className="text-xs font-medium text-primary-600 hover:underline">Ver</Link>
+                  {student.status !== 'active' && (
+                    <button type="button" onClick={() => handleStatus(student.id, 'active')} className="text-xs font-medium text-green-600 hover:underline">Ativar</button>
+                  )}
+                  {student.status !== 'blocked' && (
+                    <button type="button" onClick={() => handleStatus(student.id, 'blocked')} className="text-xs font-medium text-red-600 hover:underline">Bloquear</button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="hidden sm:block overflow-x-auto">
           <Table>
             <TableHead>
               <tr>
@@ -174,6 +207,8 @@ export default function Students() {
               ))}
             </TableBody>
           </Table>
+          </div>
+          </>
         )}
 
         {/* Pagination */}

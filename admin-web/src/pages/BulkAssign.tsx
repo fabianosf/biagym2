@@ -11,12 +11,15 @@ import { studentService } from '../services/studentService'
 import { programService } from '../services/programService'
 import { workoutService } from '../services/workoutService'
 import { assignmentService } from '../services/assignmentService'
+import { getAxiosErrorMessage } from '../services/api'
+import { useToast } from '../lib/toast'
 import type { Student, Program, Workout } from '../types'
 
 type ContentMode = 'program' | 'workout'
 
 export default function BulkAssign() {
   const navigate = useNavigate()
+  const toast = useToast()
 
   // Data
   const [students, setStudents] = useState<Student[]>([])
@@ -103,6 +106,9 @@ export default function BulkAssign() {
       setSelectedStudents(new Set())
       setSelectedContent(new Set())
       setNotes('')
+      toast.success(`${res.assignments.length} atribuição${res.assignments.length === 1 ? '' : 'ões'} criada${res.assignments.length === 1 ? '' : 's'}.`)
+    } catch (err) {
+      toast.error(getAxiosErrorMessage(err, 'Não foi possível atribuir em massa.'))
     } finally {
       setSubmitting(false)
     }

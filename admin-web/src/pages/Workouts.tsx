@@ -130,6 +130,39 @@ export default function Workouts() {
             <div className="animate-spin w-8 h-8 border-4 border-primary-600 border-t-transparent rounded-full" />
           </div>
         ) : (
+          <>
+          <div className="sm:hidden divide-y divide-gray-100">
+            {workouts.length === 0 && (
+              <p className="text-center py-12 text-gray-400">Nenhum treino encontrado</p>
+            )}
+            {workouts.map((workout, index) => (
+              <div key={workout.id} className="p-4 space-y-2">
+                <div className="flex gap-3">
+                  {workout.thumbnail_url && !isBrokenStorageUrl(workout.thumbnail_url) ? (
+                    <img src={workout.thumbnail_url} alt="" className="w-14 h-14 rounded-lg object-cover flex-shrink-0 bg-gray-900" />
+                  ) : (
+                    <div className="w-14 h-14 rounded-lg bg-gray-100 flex-shrink-0" />
+                  )}
+                  <div className="min-w-0">
+                    <p className="font-medium text-gray-900 truncate">{workout.title}</p>
+                    <p className="text-xs text-gray-500">{TYPE_LABELS[workout.type] ?? workout.type} · {LEVEL_LABELS[workout.level] ?? workout.level}</p>
+                    <p className="text-xs text-gray-500">{workout.duration_minutes} min</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3 flex-wrap text-xs font-medium">
+                  <Link to={`/treinos/${workout.id}/atribuir`} className="text-primary-600 hover:underline">Atribuir</Link>
+                  <Link to={`/treinos/${workout.id}/editar`} className="text-blue-600 hover:underline">Editar</Link>
+                  <button type="button" onClick={() => toggleActive(workout)} className={workout.is_active ? 'text-amber-700' : 'text-green-600'}>
+                    {workout.is_active ? 'Pausar' : 'Ativar'}
+                  </button>
+                  <button type="button" onClick={() => setDeleteId(workout.id)} className="text-red-600">Excluir</button>
+                  <button type="button" onClick={() => move(index, -1)} disabled={index === 0} className="text-gray-600 disabled:opacity-30">Subir</button>
+                  <button type="button" onClick={() => move(index, 1)} disabled={index === workouts.length - 1} className="text-gray-600 disabled:opacity-30">Descer</button>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="hidden sm:block overflow-x-auto">
           <Table className="min-w-[48rem]">
             <TableHead>
               <tr>
@@ -272,6 +305,8 @@ export default function Workouts() {
               ))}
             </TableBody>
           </Table>
+          </div>
+          </>
         )}
       </Card>
 

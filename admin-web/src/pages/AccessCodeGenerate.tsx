@@ -8,6 +8,8 @@ import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import { Label } from '../components/ui/Label'
 import { accessCodeService } from '../services/accessCodeService'
+import { getAxiosErrorMessage } from '../services/api'
+import { useToast } from '../lib/toast'
 import type { AccessCode } from '../types'
 
 interface FormValues {
@@ -17,6 +19,7 @@ interface FormValues {
 
 export default function AccessCodeGenerate() {
   const navigate = useNavigate()
+  const toast = useToast()
   const [generatedCodes, setGeneratedCodes] = useState<AccessCode[]>([])
   const [copiedAll, setCopiedAll] = useState(false)
   const [copiedId, setCopiedId] = useState<string | null>(null)
@@ -30,12 +33,17 @@ export default function AccessCodeGenerate() {
   })
 
   const onSubmit = async (values: FormValues) => {
-    const codes = await accessCodeService.generate({
-      quantity: Number(values.quantity),
-      expires_at: values.expires_at || undefined,
-      expires_days: values.expires_at ? undefined : 30,
-    })
-    setGeneratedCodes(codes)
+    try {
+      const codes = await accessCodeService.generate({
+        quantity: Number(values.quantity),
+        expires_at: values.expires_at || undefined,
+        expires_days: values.expires_at ? undefined : 30,
+      })
+      setGeneratedCodes(codes)
+      toast.success(`${codes.length} código${codes.length === 1 ? '' : 's'} gerado${codes.length === 1 ? '' : 's'}.`)
+    } catch (err) {
+      toast.error(getAxiosErrorMessage(err, 'Não foi possível gerar os códigos.'))
+    }
   }
 
   const copyCode = async (code: string, id: string) => {

@@ -101,6 +101,7 @@ export function useShellTheme(): Theme {
   return storeTheme
 }
 
+/** Tokens da aluna (marca). Admin operacional usa teal em index.css depois do login. */
 function shellStyle(theme: Theme): CSSProperties {
   const dark = theme === 'dark'
   return {
@@ -198,21 +199,25 @@ export function Back({ to }: { to?: string }) {
   return (
     <button
       type="button"
+      aria-label="Voltar"
       onClick={() => (to ? navigate(to) : navigate(-1))}
-      className="w-9 h-9 rounded-full bg-black/40 flex items-center justify-center text-[var(--aluno-accent)]"
+      className="w-9 h-9 min-w-9 min-h-9 rounded-full bg-black/40 flex items-center justify-center text-[var(--aluno-accent)]"
     >
       <ChevronLeft size={22} />
     </button>
   )
 }
 
-export function CyanButton({ children, onClick, type = 'button' }: { children: React.ReactNode; onClick?: () => void; type?: 'button' | 'submit' }) {
+export function PrimaryButton({ children, onClick, type = 'button' }: { children: React.ReactNode; onClick?: () => void; type?: 'button' | 'submit' }) {
   return (
     <button type={type} onClick={onClick} className="w-full h-[52px] rounded-2xl bg-[var(--aluno-accent)] text-[#F7F7FA] font-extrabold text-base">
       {children}
     </button>
   )
 }
+
+/** @deprecated Use PrimaryButton — nome legado do CTA da aluna. */
+export const CyanButton = PrimaryButton
 
 export function Field({
   icon,
@@ -221,6 +226,7 @@ export function Field({
   onChange,
   type = 'text',
   right,
+  label,
 }: {
   icon: React.ReactNode
   placeholder: string
@@ -228,15 +234,17 @@ export function Field({
   onChange: (v: string) => void
   type?: string
   right?: React.ReactNode
+  label?: string
 }) {
   return (
     <label className="w-full flex items-center gap-3 h-[54px] px-4 rounded-2xl border border-[var(--aluno-line)] bg-[var(--aluno-card)]">
-      <span className="text-[var(--aluno-muted)]">{icon}</span>
+      <span className="text-[var(--aluno-muted)]" aria-hidden>{icon}</span>
       <input
         className="flex-1 bg-transparent outline-none text-[var(--aluno-text)] placeholder:text-[var(--aluno-muted)]"
         placeholder={placeholder}
         value={value}
         type={type}
+        aria-label={label || placeholder}
         onChange={(e) => onChange(e.target.value)}
       />
       {right}

@@ -64,13 +64,23 @@ export function FileUpload({
       {/* Drop zone (shown when no active URL and not uploading) */}
       {!activeUrl && !uploading && (
         <div
+          role="button"
+          tabIndex={0}
+          aria-label={label || (isVideo ? 'Enviar vídeo' : 'Enviar imagem')}
           onClick={() => inputRef.current?.click()}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault()
+              inputRef.current?.click()
+            }
+          }}
           onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
           onDragLeave={() => setDragging(false)}
           onDrop={handleDrop}
           className={`
             relative flex flex-col items-center justify-center gap-3
             border-2 border-dashed rounded-xl p-8 cursor-pointer transition-all
+            focus:outline-none focus:ring-2 focus:ring-primary-200 focus:border-primary-600
             ${dragging
               ? 'border-primary-600 bg-primary-50'
               : 'border-gray-300 hover:border-primary-600 hover:bg-primary-50/40'

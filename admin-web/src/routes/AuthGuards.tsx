@@ -2,11 +2,21 @@ import { Navigate } from 'react-router-dom'
 import { useAdminAuthStore } from '../store/adminAuthStore'
 import { useStudentAuthStore } from '../store/studentAuthStore'
 import { LoginScreen } from '../student/PublicScreens'
+import { PublicShell } from '../student/ui'
 
-export function AuthLoading() {
+export function AuthLoading({ variant = 'admin' }: { variant?: 'admin' | 'student' }) {
+  if (variant === 'student') {
+    return (
+      <PublicShell>
+        <div className="min-h-full flex items-center justify-center">
+          <div className="animate-spin w-10 h-10 border-4 border-[var(--aluno-accent)] border-t-transparent rounded-full" aria-label="Carregando" />
+        </div>
+      </PublicShell>
+    )
+  }
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-950">
-      <div className="animate-spin w-10 h-10 border-4 border-primary-600 border-t-transparent rounded-full" />
+      <div className="animate-spin w-10 h-10 border-4 border-primary-600 border-t-transparent rounded-full" aria-label="Carregando" />
     </div>
   )
 }
@@ -26,7 +36,7 @@ export function StudentRoute({ children }: { children: React.ReactNode }) {
   const isHydrating = useStudentAuthStore((s) => s.isHydrating)
   const user = useStudentAuthStore((s) => s.user)
 
-  if (isHydrating) return <AuthLoading />
+  if (isHydrating) return <AuthLoading variant="student" />
   if (!isAuthenticated || user?.role !== 'student') return <Navigate to="/aluno" replace />
   return <>{children}</>
 }
@@ -46,7 +56,7 @@ export function StudentDoor({ children }: { children: React.ReactNode }) {
   const isHydrating = useStudentAuthStore((s) => s.isHydrating)
   const user = useStudentAuthStore((s) => s.user)
 
-  if (isHydrating) return <AuthLoading />
+  if (isHydrating) return <AuthLoading variant="student" />
   if (!isAuthenticated || user?.role !== 'student') return <LoginScreen />
   return <>{children}</>
 }
@@ -56,7 +66,7 @@ export function PublicStudentRoute({ children }: { children: React.ReactNode }) 
   const isHydrating = useStudentAuthStore((s) => s.isHydrating)
   const user = useStudentAuthStore((s) => s.user)
 
-  if (isHydrating) return <AuthLoading />
+  if (isHydrating) return <AuthLoading variant="student" />
   if (isAuthenticated && user?.role === 'student') return <Navigate to="/aluno" replace />
   return <>{children}</>
 }

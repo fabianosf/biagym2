@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Eye, EyeOff, Lock, Mail } from 'lucide-react'
 import { useAdminAuthStore } from '../store/adminAuthStore'
-import { AthleteMark, CyanButton, Field, PublicShell } from '../student/ui'
+import { AthleteMark, PrimaryButton, Field, PublicShell } from '../student/ui'
 
 export default function Login() {
   const [email, setEmail] = useState('')
@@ -49,7 +49,7 @@ export default function Login() {
           }
         />
         <div className="w-full pt-2">
-          <CyanButton type="submit">{isLoading ? 'Entrando...' : 'Entrar'}</CyanButton>
+          <PrimaryButton type="submit">{isLoading ? 'Entrando...' : 'Entrar'}</PrimaryButton>
         </div>
         <p className={`text-sm ${muted}`}>
           Acesso exclusivo para administradores
