@@ -31,7 +31,7 @@ export function MainLayout({ title, subtitle, children }: MainLayoutProps) {
   }, [mobileNavOpen])
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50 dark:bg-gray-950">
+    <div className="flex h-screen overflow-hidden bg-gray-50 dark:bg-gray-950" style={{ height: '100dvh' }}>
       {/* Desktop sidebar */}
       <div className="hidden lg:block flex-shrink-0">
         <Sidebar />
