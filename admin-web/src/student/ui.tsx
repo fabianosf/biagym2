@@ -236,7 +236,19 @@ export function Ring({ percent }: { percent: number }) {
 export function Cover({ src, video, className }: { src?: string; video?: string; className?: string }) {
   if (src) return <img src={src} alt="" className={`object-cover ${className || ''}`} />
   if (video) {
-    return <video src={video} muted playsInline preload="metadata" className={`object-cover bg-black ${className || ''}`} />
+    const frame = video.includes('#') ? video : `${video}#t=0.5`
+    return (
+      <video
+        src={frame}
+        muted
+        playsInline
+        preload="metadata"
+        onLoadedMetadata={(event) => {
+          event.currentTarget.currentTime = 0.5
+        }}
+        className={`object-cover bg-black ${className || ''}`}
+      />
+    )
   }
   return <div className={`bg-[var(--aluno-card)] ${className || ''}`} />
 }
