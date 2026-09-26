@@ -413,13 +413,13 @@ export function ProgressScreen() {
       <div className="px-4 pt-5 pb-4">
         <div className="flex justify-between items-center"><span className="text-[var(--aluno-accent)] font-extrabold">BiaGym</span><StudentBell /></div>
         <h1 className="text-3xl font-extrabold mt-2">{t.progress.title}</h1>
-        <p className="text-[var(--aluno-accent)] text-sm mt-1"><Flame size={14} className="inline" /> {stats?.current_streak ?? 0} {t.progress.streak}</p>
+        <p className="text-[var(--aluno-accent)] text-sm mt-1"><Flame size={14} className="inline" /> {stats?.current_streak ?? 0} {(stats?.current_streak ?? 0) === 1 ? t.progress.streakOne : t.progress.streak}</p>
         <div className="relative mx-auto my-4 w-44 h-44">
           <svg viewBox="0 0 180 180" className="w-full h-full">
             <circle cx="90" cy="90" r="70" stroke="var(--aluno-track)" strokeWidth="14" fill="none" />
             <circle cx="90" cy="90" r="70" stroke="#22D3EE" strokeWidth="14" fill="none" strokeDasharray={2 * Math.PI * 70} strokeDashoffset={(2 * Math.PI * 70) * (1 - pct / 100)} strokeLinecap="round" transform="rotate(-90 90 90)" />
           </svg>
-          <div className="absolute inset-0 flex flex-col items-center justify-center"><span className="text-4xl font-extrabold">{trainedDays}</span><span className="text-xs text-[var(--aluno-muted)] text-center px-8">{t.progress.ring}</span></div>
+          <div className="absolute inset-0 flex flex-col items-center justify-center"><span className="text-4xl font-extrabold">{trainedDays}</span><span className="text-xs text-[var(--aluno-muted)] text-center px-8">{trainedDays === 1 ? t.progress.ringOne : t.progress.ring}</span></div>
         </div>
         <div className="grid grid-cols-3 gap-2">
           <Mini label={t.progress.week} value={String(stats?.workouts_this_week ?? 0)} />
@@ -444,13 +444,16 @@ export function ProgressScreen() {
         ) : (
           <div className="space-y-2">
             {recent.map((item) => (
-              <Link key={item.id} to={`/aluno/treinos/${item.workout_id}`} className="block bg-[var(--aluno-card)] border border-[var(--aluno-line)] rounded-2xl p-3">
-                <p className="font-extrabold">{item.workout_title}</p>
-                <p className="text-xs text-[var(--aluno-muted)] mt-1">
-                  {format(new Date(item.completed_at), locale === 'en' ? 'MMM d' : "d 'de' MMM", { locale: dateLocale })}
-                  {' · '}{Math.max(1, Math.round(item.duration_seconds / 60))} {t.progress.min}
-                  {' · '}{item.calories} kcal
-                </p>
+              <Link key={item.id} to={`/aluno/treinos/${item.workout_id}`} className="flex gap-3 items-center bg-[var(--aluno-card)] border border-[var(--aluno-line)] rounded-2xl p-3">
+                <Cover src={item.thumbnail_url} video={item.video_url} className="w-16 h-14 rounded-xl flex-shrink-0" />
+                <div className="min-w-0">
+                  <p className="font-extrabold truncate">{item.workout_title}</p>
+                  <p className="text-xs text-[var(--aluno-muted)] mt-1">
+                    {format(new Date(item.completed_at), locale === 'en' ? 'MMM d' : "d 'de' MMM", { locale: dateLocale })}
+                    {' · '}{Math.max(1, Math.round(item.duration_seconds / 60))} {t.progress.min}
+                    {' · '}{item.calories} kcal
+                  </p>
+                </div>
               </Link>
             ))}
           </div>

@@ -171,6 +171,8 @@ class ProgressService:
                 'id': str(p.id),
                 'workout_id': str(p.workout.id),
                 'workout_title': p.workout.title,
+                'thumbnail_url': p.workout.thumbnail_url,
+                'video_url': p.workout.video_url,
                 'duration_seconds': p.duration_seconds,
                 'calories': p.calories,
                 'completed_at': p.completed_at.isoformat()

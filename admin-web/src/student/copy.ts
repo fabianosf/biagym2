@@ -30,7 +30,9 @@ const copy = {
     progress: {
       title: 'Seu Progresso',
       streak: 'dias de sequência',
+      streakOne: 'dia de sequência',
       ring: 'dias neste mês',
+      ringOne: 'dia neste mês',
       week: 'Esta semana',
       longest: 'Maior sequência',
       calories: 'Calorias',
@@ -180,8 +182,10 @@ const copy = {
     },
     progress: {
       title: 'Your Progress',
-      streak: 'day streak',
+      streak: 'days streak',
+      streakOne: 'day streak',
       ring: 'days this month',
+      ringOne: 'day this month',
       week: 'This week',
       longest: 'Longest streak',
       calories: 'Calories',

@@ -51,6 +51,8 @@ export interface HistoryItem {
   id: string
   workout_id: string
   workout_title: string
+  thumbnail_url?: string
+  video_url?: string
   duration_seconds: number
   calories: number
   completed_at: string

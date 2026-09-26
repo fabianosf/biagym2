@@ -62,6 +62,11 @@ class WorkoutProgressViewSet(viewsets.ModelViewSet):
             user = request.user
 
         history = ProgressService.get_workout_history(user, days)
+        from apps.core.media_urls import resolve_media_url
+        for items in history.values():
+            for item in items:
+                item['thumbnail_url'] = resolve_media_url(request, item.get('thumbnail_url'))
+                item['video_url'] = resolve_media_url(request, item.get('video_url'))
 
         return Response({
             'history': history,
