@@ -45,7 +45,7 @@ export function ThemeToggle() {
       type="button"
       onClick={toggle}
       aria-label={dark ? 'Usar tema claro' : 'Usar tema escuro'}
-      className="absolute top-4 right-4 z-10 w-10 h-10 rounded-full border border-[var(--aluno-accent)] text-[var(--aluno-accent)] flex items-center justify-center bg-transparent"
+      className="absolute top-[max(1rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] z-10 w-10 h-10 rounded-full border border-[var(--aluno-accent)] text-[var(--aluno-accent)] flex items-center justify-center bg-transparent"
     >
       {dark ? <Sun size={18} /> : <Moon size={18} />}
     </button>
@@ -82,7 +82,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
   useLockPageScroll(page)
   return (
     <div className="fixed inset-0 flex justify-center overflow-hidden overscroll-none" style={{ ...shellStyle(theme), backgroundColor: page }}>
-      <div className="w-full max-w-[430px] h-full overflow-y-auto overscroll-none relative shadow-2xl bg-[var(--aluno-bg)] text-[var(--aluno-text)]">
+      <div className="w-full max-w-[430px] h-full overflow-y-auto overscroll-none relative shadow-2xl bg-[var(--aluno-bg)] text-[var(--aluno-text)] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
         <ThemeToggle />
         {children}
       </div>
@@ -118,14 +118,18 @@ function shellStyle(theme: Theme): CSSProperties {
   }
 }
 
-export function Phone({ children }: { children: React.ReactNode }) {
+export function Phone({ children, pinned = false }: { children: React.ReactNode; pinned?: boolean }) {
   const theme = useShellTheme()
   const page = theme === 'dark' ? '#20212A' : '#F7F7FA'
   useLockPageScroll(page)
   return (
     <div className="fixed inset-0 flex justify-center overflow-hidden overscroll-none bg-[var(--aluno-page)]" style={shellStyle(theme)}>
-      <div className="w-full max-w-[430px] h-full overflow-y-auto overscroll-none relative shadow-2xl bg-[var(--aluno-bg)] text-[var(--aluno-text)]">
-        {children}
+      <div className="w-full max-w-[430px] h-full min-h-0 flex flex-col overflow-hidden overscroll-none relative shadow-2xl bg-[var(--aluno-bg)] text-[var(--aluno-text)] pt-[env(safe-area-inset-top)]">
+        {pinned ? children : (
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-none pb-[env(safe-area-inset-bottom)]">
+            {children}
+          </div>
+        )}
       </div>
     </div>
   )
@@ -159,7 +163,7 @@ export function TabBar() {
   const item = 'flex flex-col items-center gap-1 text-[11px] font-semibold text-[var(--aluno-muted)]'
   const on = 'text-[var(--aluno-accent)]'
   return (
-    <nav className="z-20 shrink-0 grid grid-cols-4 border-t border-[var(--aluno-line)] bg-[var(--aluno-bg)] px-2 py-2">
+    <nav className="z-20 shrink-0 grid grid-cols-4 border-t border-[var(--aluno-line)] bg-[var(--aluno-bg)] px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
       <NavLink to="/aluno" end className={({ isActive }) => `${item} ${isActive ? on : ''}`}>
         <Home size={20} /> {t.tabs.home}
       </NavLink>
@@ -178,11 +182,9 @@ export function TabBar() {
 
 export function TabsFrame({ children }: { children: React.ReactNode }) {
   return (
-    <Phone>
-      <div className="h-full min-h-0 flex flex-col">
-        <div className="flex-1 min-h-0 overflow-y-auto">{children}</div>
-        <TabBar />
-      </div>
+    <Phone pinned>
+      <div className="flex-1 min-h-0 overflow-y-auto">{children}</div>
+      <TabBar />
     </Phone>
   )
 }

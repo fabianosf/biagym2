@@ -31,8 +31,8 @@ export function HomeScreen() {
     <TabsFrame>
       <div className="px-4 pt-6 pb-4">
         <div className="flex items-center gap-3">
-          <div className="flex-1">
-            <h1 className="text-3xl font-extrabold">{t.home.hello}, {name}</h1>
+          <div className="flex-1 min-w-0">
+            <h1 className="text-3xl font-extrabold break-words">{t.home.hello}, {name}</h1>
             <p className="text-[var(--aluno-muted)] text-sm mt-1">{t.home.subtitle}</p>
           </div>
           <Link to="/aluno/perfil" className="w-14 h-14 rounded-full border-2 border-[var(--aluno-accent)] overflow-hidden bg-[var(--aluno-card)] flex items-center justify-center font-extrabold text-[var(--aluno-accent)]">

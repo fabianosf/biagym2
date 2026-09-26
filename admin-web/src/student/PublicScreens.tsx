@@ -21,9 +21,9 @@ export function OnboardingScreen() {
           </p>
         </div>
         <div className="grid grid-cols-3 gap-3 w-full text-sm font-semibold">
-          <div className="flex flex-col items-center gap-2 text-[var(--aluno-accent)]"><Dumbbell /><span className={dark ? 'text-white' : 'text-slate-900'}>Treinos exclusivos</span></div>
-          <div className="flex flex-col items-center gap-2 text-[var(--aluno-accent)]"><Activity /><span className={dark ? 'text-white' : 'text-slate-900'}>Foco em mulheres</span></div>
-          <div className="flex flex-col items-center gap-2 text-[var(--aluno-accent)]"><BarChart3 /><span className={dark ? 'text-white' : 'text-slate-900'}>Resultados reais</span></div>
+          <div className="flex flex-col items-center gap-2 text-[var(--aluno-accent)]"><Dumbbell /><span className={`text-xs leading-tight break-words ${dark ? 'text-white' : 'text-slate-900'}`}>Treinos exclusivos</span></div>
+          <div className="flex flex-col items-center gap-2 text-[var(--aluno-accent)]"><Activity /><span className={`text-xs leading-tight break-words ${dark ? 'text-white' : 'text-slate-900'}`}>Foco em mulheres</span></div>
+          <div className="flex flex-col items-center gap-2 text-[var(--aluno-accent)]"><BarChart3 /><span className={`text-xs leading-tight break-words ${dark ? 'text-white' : 'text-slate-900'}`}>Resultados reais</span></div>
         </div>
         <CyanButton onClick={() => { localStorage.setItem(SEEN, '1'); navigate('/aluno') }}>Começar</CyanButton>
       </div>
