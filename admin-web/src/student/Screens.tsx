@@ -44,14 +44,14 @@ export function HomeScreen() {
         {data && (
           <>
             {next && (
-              <Link to={`/aluno/treinos/${next.id}`} className="mt-6 flex items-center gap-3 bg-[var(--aluno-card)] border border-[var(--aluno-line)] rounded-2xl p-3">
+              <Link to={`/aluno/treinos/${next.id}`} className="mt-6 flex items-center gap-3 bg-[var(--aluno-plum)] text-[#F7F7FA] rounded-2xl p-3">
                 <Cover src={next.thumbnail_url} video={next.video_url} className="w-16 h-14 rounded-xl" />
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs font-bold text-[var(--aluno-accent)]">{t.home.continue}</p>
+                  <p className="text-xs font-bold">{t.home.continue}</p>
                   <p className="font-extrabold truncate">{next.title}</p>
-                  <p className="text-xs text-[var(--aluno-muted)]">{next.duration_minutes} min</p>
+                  <p className="text-xs text-[#F7F7FA]/75">{next.duration_minutes} min</p>
                 </div>
-                <span className="w-9 h-9 rounded-full bg-[var(--aluno-accent)] text-white flex items-center justify-center"><Play size={16} /></span>
+                <span className="w-9 h-9 rounded-full bg-[#F7F7FA] text-[var(--aluno-plum)] flex items-center justify-center"><Play size={16} /></span>
               </Link>
             )}
             <div className="flex items-center justify-between mt-6 mb-3">
@@ -132,7 +132,7 @@ export function WorkoutsScreen() {
                 <p className="text-xs text-[var(--aluno-muted)] mt-1">{TYPE[w.type || ''] || w.type} · {LEVEL[w.level] || w.level}</p>
                 <p className="text-xs text-[var(--aluno-accent)] mt-2 flex items-center gap-2">
                   <Clock size={12} /> {w.duration_minutes} min
-                  {w.is_completed && <span className="font-bold">{t.workouts.done}</span>}
+                  {w.is_completed && <span className="font-bold text-[var(--aluno-berry)]">{t.workouts.done}</span>}
                 </p>
               </div>
               <div className="relative w-28 h-20">
@@ -413,7 +413,7 @@ export function ProgressScreen() {
       <div className="px-4 pt-5 pb-4">
         <div className="flex justify-between items-center"><span className="font-brand text-2xl text-[var(--aluno-accent)]">Mãe Atleta</span><StudentBell /></div>
         <h1 className="text-3xl font-extrabold mt-2">{t.progress.title}</h1>
-        <p className="text-[var(--aluno-accent)] text-sm mt-1"><Flame size={14} className="inline" /> {stats?.current_streak ?? 0} {(stats?.current_streak ?? 0) === 1 ? t.progress.streakOne : t.progress.streak}</p>
+        <p className="text-[var(--aluno-raspberry)] text-sm mt-1"><Flame size={14} className="inline" /> {stats?.current_streak ?? 0} {(stats?.current_streak ?? 0) === 1 ? t.progress.streakOne : t.progress.streak}</p>
         <div className="relative mx-auto my-4 w-44 h-44">
           <svg viewBox="0 0 180 180" className="w-full h-full">
             <circle cx="90" cy="90" r="70" stroke="var(--aluno-track)" strokeWidth="14" fill="none" />
@@ -639,14 +639,14 @@ export function PlansScreen() {
       <p className="text-[var(--aluno-accent)] text-sm mt-2">Não há assinatura aqui. O acesso é o código do treinador. O app não cobra.</p>
       <div className="space-y-3 mt-3">
         {PLANS.map((plan) => (
-          <div key={plan.name} className={`bg-[var(--aluno-card)] rounded-2xl p-4 border ${plan.featured ? 'border-[var(--aluno-accent)]' : 'border-[var(--aluno-line)]'}`}>
-            {plan.featured && <p className="inline-block bg-[var(--aluno-accent)] text-white text-xs font-extrabold rounded px-2 py-0.5 mb-2">★ RECOMENDADO</p>}
+          <div key={plan.name} className={`rounded-2xl p-4 border ${plan.featured ? 'bg-[var(--aluno-plum)] text-[#F7F7FA] border-[var(--aluno-plum)]' : 'bg-[var(--aluno-card)] border-[var(--aluno-line)]'}`}>
+            {plan.featured && <p className="inline-block bg-[#F7F7FA] text-[var(--aluno-plum)] text-xs font-extrabold rounded px-2 py-0.5 mb-2">★ RECOMENDADO</p>}
             <div className="flex justify-between gap-2">
-              <div><p className="text-xl font-extrabold">{plan.name}</p><p className="text-xs text-[var(--aluno-muted)]">{plan.note}</p></div>
-              <div className="text-right"><p className="font-extrabold">{plan.price}<span className="text-xs font-normal text-[var(--aluno-muted)]"> /mês</span></p>{plan.extra && <p className="text-[11px] text-[var(--aluno-muted)]">{plan.extra}</p>}</div>
+              <div><p className="text-xl font-extrabold">{plan.name}</p><p className={`text-xs ${plan.featured ? 'text-[#F7F7FA]/80' : 'text-[var(--aluno-muted)]'}`}>{plan.note}</p></div>
+              <div className="text-right"><p className="font-extrabold">{plan.price}<span className={`text-xs font-normal ${plan.featured ? 'text-[#F7F7FA]/80' : 'text-[var(--aluno-muted)]'}`}> /mês</span></p>{plan.extra && <p className={`text-[11px] ${plan.featured ? 'text-[#F7F7FA]/80' : 'text-[var(--aluno-muted)]'}`}>{plan.extra}</p>}</div>
             </div>
             <ul className="mt-2 text-sm space-y-1">{plan.items.map((item) => <li key={item}>✓ {item}</li>)}</ul>
-            <p className="text-xs text-[var(--aluno-muted)] mt-3">Referência visual. Quem libera o treino é o treinador, com o código.</p>
+            <p className={`text-xs mt-3 ${plan.featured ? 'text-[#F7F7FA]/80' : 'text-[var(--aluno-muted)]'}`}>Referência visual. Quem libera o treino é o treinador, com o código.</p>
           </div>
         ))}
       </div>

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Eye, EyeOff, Lock, Mail } from 'lucide-react'
 import { useAdminAuthStore } from '../store/adminAuthStore'
-import { AthleteMark, CyanButton, Field, PublicShell, useAuthTheme } from '../student/ui'
+import { AthleteMark, CyanButton, Field, PublicShell } from '../student/ui'
 
 export default function Login() {
   const [email, setEmail] = useState('')
@@ -10,9 +10,7 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false)
   const { login, isLoading, error, clearError } = useAdminAuthStore()
   const navigate = useNavigate()
-  const { dark } = useAuthTheme()
-  const accent = dark ? 'text-[#FF2800] border-[#FF2800]' : 'text-[#C40000] border-[#C40000]'
-  const muted = dark ? 'text-slate-400' : 'text-[#57534E]'
+  const muted = 'text-[var(--aluno-muted)]'
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -28,8 +26,8 @@ export default function Login() {
   return (
     <PublicShell>
       <form onSubmit={handleSubmit} className="min-h-full flex flex-col items-center justify-center px-7 gap-4">
-        <AthleteMark className={`mb-1 h-28 w-auto ${accent}`} />
-        <h1 className={`font-brand text-4xl mb-1 ${accent}`}>Mãe Atleta</h1>
+        <AthleteMark className="mb-1 h-28 w-auto text-[var(--aluno-accent)]" />
+        <h1 className="font-brand text-4xl mb-1 text-[var(--aluno-accent)]">Mãe Atleta</h1>
         <p className={`text-sm mb-3 ${muted}`}>Painel administrativo</p>
         {error && <p className="text-red-400 text-sm text-center">{error}</p>}
         <Field
@@ -57,7 +55,7 @@ export default function Login() {
         <p className={`text-sm ${muted}`}>
           Acesso exclusivo para administradores
         </p>
-        <Link to="/aluno" className={`text-sm font-semibold ${accent}`}>
+        <Link to="/aluno" className="text-sm font-semibold text-[var(--aluno-accent)]">
           Entrar na área do aluno
         </Link>
       </form>

@@ -16,7 +16,7 @@ function readSavedTheme(): Theme | null {
   }
 }
 
-/** Escuro por padrão nas telas de entrada. Se já houver escolha salva, usa ela. */
+/** Claro por padrão nas telas de entrada. Se já houver escolha salva, usa ela. */
 export function useAuthTheme() {
   const storeTheme = usePreferencesStore((s) => s.theme)
   const setTheme = usePreferencesStore((s) => s.setTheme)
@@ -27,7 +27,7 @@ export function useAuthTheme() {
     if (saved) setPicked(saved)
   }, [storeTheme])
 
-  const theme: Theme = picked ?? readSavedTheme() ?? 'dark'
+  const theme: Theme = picked ?? readSavedTheme() ?? 'light'
 
   const toggle = () => {
     const next: Theme = theme === 'dark' ? 'light' : 'dark'
@@ -45,7 +45,7 @@ export function ThemeToggle() {
       type="button"
       onClick={toggle}
       aria-label={dark ? 'Usar tema claro' : 'Usar tema escuro'}
-      className={`absolute top-4 right-4 z-10 w-10 h-10 rounded-full border flex items-center justify-center bg-transparent ${dark ? 'border-[#FF2800] text-[#FF2800]' : 'border-[#C40000] text-[#C40000]'}`}
+      className="absolute top-4 right-4 z-10 w-10 h-10 rounded-full border border-[var(--aluno-accent)] text-[var(--aluno-accent)] flex items-center justify-center bg-transparent"
     >
       {dark ? <Sun size={18} /> : <Moon size={18} />}
     </button>
@@ -78,11 +78,11 @@ function useLockPageScroll(page: string) {
 
 export function PublicShell({ children }: { children: React.ReactNode }) {
   const { theme, dark } = useAuthTheme()
-  const page = dark ? '#0A0A0A' : '#E7E0D6'
+  const page = dark ? '#20212A' : '#F7F7FA'
   useLockPageScroll(page)
   return (
     <div className="fixed inset-0 flex justify-center overflow-hidden overscroll-none" style={{ ...shellStyle(theme), backgroundColor: page }}>
-      <div className={`w-full max-w-[430px] h-full overflow-y-auto overscroll-none relative shadow-2xl ${dark ? 'bg-[#111111] text-white' : 'bg-[#F6F3EE] text-[#1C1917]'}`}>
+      <div className="w-full max-w-[430px] h-full overflow-y-auto overscroll-none relative shadow-2xl bg-[var(--aluno-bg)] text-[var(--aluno-text)]">
         <ThemeToggle />
         {children}
       </div>
@@ -90,34 +90,37 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
   )
 }
 
-/** Tema gravado nas preferências. Sem escolha salva, a área logada fica escura. */
+/** Tema gravado nas preferências. Sem escolha salva, a área logada fica clara. */
 export function useShellTheme(): Theme {
   const storeTheme = usePreferencesStore((s) => s.theme)
   const [hydrated, setHydrated] = useState(() => usePreferencesStore.persist.hasHydrated())
   useEffect(() => usePreferencesStore.persist.onFinishHydration(() => setHydrated(true)), [])
   const saved = readSavedTheme()
-  if (!hydrated) return saved ?? 'dark'
-  if (!saved) return 'dark'
+  if (!hydrated) return saved ?? 'light'
+  if (!saved) return 'light'
   return storeTheme
 }
 
 function shellStyle(theme: Theme): CSSProperties {
   const dark = theme === 'dark'
   return {
-    ['--aluno-page' as string]: dark ? '#0A0A0A' : '#E7E0D6',
-    ['--aluno-bg' as string]: dark ? '#111111' : '#F6F3EE',
-    ['--aluno-card' as string]: dark ? '#1A1A1A' : '#FFFFFF',
-    ['--aluno-text' as string]: dark ? '#ffffff' : '#1C1917',
-    ['--aluno-muted' as string]: dark ? '#A3A3A3' : '#57534E',
-    ['--aluno-line' as string]: dark ? '#2A2A2A' : '#E7E0D6',
-    ['--aluno-track' as string]: dark ? '#2A2A2A' : '#E7E0D6',
-    ['--aluno-accent' as string]: dark ? '#FF2800' : '#C40000',
+    ['--aluno-page' as string]: dark ? '#20212A' : '#F7F7FA',
+    ['--aluno-bg' as string]: dark ? '#20212A' : '#F7F7FA',
+    ['--aluno-card' as string]: dark ? '#2A2C36' : '#FFFFFF',
+    ['--aluno-text' as string]: dark ? '#F7F7FA' : '#12131A',
+    ['--aluno-muted' as string]: dark ? '#B7B9C4' : '#5C6070',
+    ['--aluno-line' as string]: dark ? '#3A3D4A' : '#D9DAE1',
+    ['--aluno-track' as string]: dark ? '#3A3D4A' : '#D9DAE1',
+    ['--aluno-accent' as string]: dark ? '#C52F68' : '#681C35',
+    ['--aluno-berry' as string]: '#A82F62',
+    ['--aluno-raspberry' as string]: '#C52F68',
+    ['--aluno-plum' as string]: '#4A234B',
   }
 }
 
 export function Phone({ children }: { children: React.ReactNode }) {
   const theme = useShellTheme()
-  const page = theme === 'dark' ? '#0A0A0A' : '#E7E0D6'
+  const page = theme === 'dark' ? '#20212A' : '#F7F7FA'
   useLockPageScroll(page)
   return (
     <div className="fixed inset-0 flex justify-center overflow-hidden overscroll-none bg-[var(--aluno-page)]" style={shellStyle(theme)}>
@@ -143,7 +146,7 @@ export function StudentBell() {
     <Link to="/aluno/notificacoes" className="relative text-[var(--aluno-accent)]" aria-label={t.notifications.title}>
       <Bell />
       {notify !== false && count > 0 && (
-        <span className="absolute -top-1.5 -right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--aluno-accent)] text-white text-[10px] font-extrabold flex items-center justify-center">
+        <span className="absolute -top-1.5 -right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--aluno-berry)] text-[#F7F7FA] text-[10px] font-extrabold flex items-center justify-center">
           {count > 9 ? '9+' : count}
         </span>
       )}
@@ -213,7 +216,7 @@ export function Back({ to }: { to?: string }) {
 
 export function CyanButton({ children, onClick, type = 'button' }: { children: React.ReactNode; onClick?: () => void; type?: 'button' | 'submit' }) {
   return (
-    <button type={type} onClick={onClick} className="w-full h-[52px] rounded-2xl bg-[var(--aluno-accent)] text-white font-extrabold text-base">
+    <button type={type} onClick={onClick} className="w-full h-[52px] rounded-2xl bg-[var(--aluno-accent)] text-[#F7F7FA] font-extrabold text-base">
       {children}
     </button>
   )
@@ -234,12 +237,11 @@ export function Field({
   type?: string
   right?: React.ReactNode
 }) {
-  const { dark } = useAuthTheme()
   return (
-    <label className={`w-full flex items-center gap-3 h-[54px] px-4 rounded-2xl border ${dark ? 'border-[#2A2A2A] bg-[#1A1A1A]' : 'border-[#E7E0D6] bg-white'}`}>
-      <span className={dark ? 'text-slate-400' : 'text-[#57534E]'}>{icon}</span>
+    <label className="w-full flex items-center gap-3 h-[54px] px-4 rounded-2xl border border-[var(--aluno-line)] bg-[var(--aluno-card)]">
+      <span className="text-[var(--aluno-muted)]">{icon}</span>
       <input
-        className={`flex-1 bg-transparent outline-none ${dark ? 'text-white placeholder:text-slate-400' : 'text-[#1C1917] placeholder:text-[#57534E]'}`}
+        className="flex-1 bg-transparent outline-none text-[var(--aluno-text)] placeholder:text-[var(--aluno-muted)]"
         placeholder={placeholder}
         value={value}
         type={type}
