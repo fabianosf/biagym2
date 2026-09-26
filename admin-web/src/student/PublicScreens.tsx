@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Activity, BarChart3, Dumbbell, Eye, EyeOff, KeyRound, Lock, Mail, User } from 'lucide-react'
+import { Activity, BarChart3, Dumbbell, Eye, EyeOff, KeyRound, Lock, Mail } from 'lucide-react'
 import { useStudentAuthStore } from '../store/studentAuthStore'
-import { CyanButton, Field, PublicShell, useAuthTheme } from './ui'
+import { AthleteMark, CyanButton, Field, PublicShell, useAuthTheme } from './ui'
 
 const SEEN = 'biagym_onboarding_seen'
 
@@ -14,9 +14,7 @@ export function OnboardingScreen() {
     <PublicShell>
       <div className="min-h-full flex flex-col items-center justify-between px-7 py-16 text-center">
         <div>
-          <div className="mx-auto mb-5 w-36 h-36 rounded-full border-2 border-[var(--aluno-accent)] flex items-center justify-center text-[var(--aluno-accent)]">
-            <Activity size={72} />
-          </div>
+          <AthleteMark className="mx-auto mb-5 h-36 w-auto text-[var(--aluno-accent)]" />
           <h1 className="font-brand text-4xl text-[var(--aluno-accent)]">Mãe Atleta</h1>
           <h2 className="mt-8 text-2xl font-bold">Bem-vinda ao Mãe Atleta</h2>
           <p className={`mt-3 leading-6 ${muted}`}>
@@ -62,9 +60,7 @@ export function LoginScreen() {
   return (
     <PublicShell>
       <form onSubmit={submit} className="min-h-full flex flex-col items-center justify-center px-7 gap-4">
-        <div className="w-24 h-24 rounded-full border-2 border-[var(--aluno-accent)] flex items-center justify-center text-[var(--aluno-accent)] mb-1">
-          <User size={42} />
-        </div>
+        <AthleteMark className="mb-1 h-28 w-auto text-[var(--aluno-accent)]" />
         <h1 className="font-brand text-4xl text-[var(--aluno-accent)] mb-4">Mãe Atleta</h1>
         {error && <p className="text-red-400 text-sm text-center">{error}</p>}
         <Field icon={<Mail size={18} />} placeholder="E-mail" value={email} onChange={setEmail} type="email" />

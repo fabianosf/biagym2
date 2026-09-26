@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Eye, EyeOff, Lock, Mail, Shield } from 'lucide-react'
+import { Eye, EyeOff, Lock, Mail } from 'lucide-react'
 import { useAdminAuthStore } from '../store/adminAuthStore'
-import { CyanButton, Field, PublicShell, useAuthTheme } from '../student/ui'
+import { AthleteMark, CyanButton, Field, PublicShell, useAuthTheme } from '../student/ui'
 
 export default function Login() {
   const [email, setEmail] = useState('')
@@ -28,9 +28,7 @@ export default function Login() {
   return (
     <PublicShell>
       <form onSubmit={handleSubmit} className="min-h-full flex flex-col items-center justify-center px-7 gap-4">
-        <div className={`w-24 h-24 rounded-full border-2 flex items-center justify-center mb-1 ${accent}`}>
-          <Shield size={42} />
-        </div>
+        <AthleteMark className={`mb-1 h-28 w-auto ${accent}`} />
         <h1 className={`font-brand text-4xl mb-1 ${accent}`}>Mãe Atleta</h1>
         <p className={`text-sm mb-3 ${muted}`}>Painel administrativo</p>
         {error && <p className="text-red-400 text-sm text-center">{error}</p>}
