@@ -137,3 +137,139 @@ class JWTRefreshTests(TestCase):
         )
 
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+
+class StudentPasswordFromCodeTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.admin = create_admin()
+        login = self.client.post(
+            '/api/auth/login/',
+            {'email': 'admin@test.com', 'password': 'adminpass123'},
+            format='json',
+        )
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {login.json()["access"]}')
+        created = self.client.post(
+            '/api/users/',
+            {'email': 'nova@test.com', 'name': 'Nova Aluna'},
+            format='json',
+        )
+        self.code = created.json()['issued_code']
+        self.student_id = created.json()['id']
+        self.client.credentials()
+
+    def test_weak_password_is_rejected(self):
+        response = self.client.post(
+            '/api/users/set_password_with_code/',
+            {
+                'email': 'nova@test.com',
+                'access_code': self.code,
+                'password': 'senhafraca',
+                'password_confirm': 'senhafraca',
+            },
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertNotIn('access', response.json())
+        text = str(response.json())
+        self.assertIn('maiúscula', text)
+        self.assertIn('número', text)
+
+    def test_chosen_password_logs_in_and_old_code_cannot_replace_it(self):
+        chosen = self.client.post(
+            '/api/users/set_password_with_code/',
+            {
+                'email': 'nova@test.com',
+                'access_code': self.code,
+                'password': 'Senha@123y',
+                'password_confirm': 'Senha@123y',
+            },
+            format='json',
+        )
+        self.assertEqual(chosen.status_code, status.HTTP_200_OK)
+        self.assertIn('access', chosen.json())
+
+        again = self.client.post(
+            '/api/users/set_password_with_code/',
+            {
+                'email': 'nova@test.com',
+                'access_code': self.code,
+                'password': 'Outra@1234',
+                'password_confirm': 'Outra@1234',
+            },
+            format='json',
+        )
+        self.assertEqual(again.status_code, status.HTTP_400_BAD_REQUEST)
+
+        before = self.client.post(
+            '/api/users/login_with_password/',
+            {'email': 'nova@test.com', 'password': 'senhafraca'},
+            format='json',
+        )
+        self.assertEqual(before.status_code, status.HTTP_400_BAD_REQUEST)
+
+        logged = self.client.post(
+            '/api/users/login_with_password/',
+            {'email': 'nova@test.com', 'password': 'Senha@123y'},
+            format='json',
+        )
+        self.assertEqual(logged.status_code, status.HTTP_200_OK)
+        self.assertEqual(logged.json()['user']['email'], 'nova@test.com')
+
+    def test_new_code_replaces_the_previous_one(self):
+        self.client.post(
+            '/api/users/set_password_with_code/',
+            {
+                'email': 'nova@test.com',
+                'access_code': self.code,
+                'password': 'Senha@123y',
+                'password_confirm': 'Senha@123y',
+            },
+            format='json',
+        )
+        admin = self.client.post(
+            '/api/auth/login/',
+            {'email': 'admin@test.com', 'password': 'adminpass123'},
+            format='json',
+        )
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {admin.json()["access"]}')
+        issued = self.client.post(f'/api/users/{self.student_id}/issue_code/', {}, format='json')
+        self.assertEqual(issued.status_code, status.HTTP_200_OK)
+        new_code = issued.json()['issued_code']
+        self.assertNotEqual(new_code, self.code)
+        self.client.credentials()
+
+        old = self.client.post(
+            '/api/users/login_with_code/',
+            {'email': 'nova@test.com', 'access_code': self.code},
+            format='json',
+        )
+        self.assertEqual(old.status_code, status.HTTP_400_BAD_REQUEST)
+
+        opened = self.client.post(
+            '/api/users/login_with_code/',
+            {'email': 'nova@test.com', 'access_code': new_code},
+            format='json',
+        )
+        self.assertEqual(opened.status_code, status.HTTP_200_OK)
+        self.assertTrue(opened.json()['must_set_password'])
+        self.assertNotIn('access', opened.json())
+
+        user = User.objects.get(email='nova@test.com')
+        self.assertTrue(user.must_set_password)
+        self.assertEqual(user.access_code, new_code)
+
+    def test_password_confirmation_must_match(self):
+        response = self.client.post(
+            '/api/users/set_password_with_code/',
+            {
+                'email': 'nova@test.com',
+                'access_code': self.code,
+                'password': 'Senha@123y',
+                'password_confirm': 'Senha@123z',
+            },
+            format='json',
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('não conferem', str(response.json()))

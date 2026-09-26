@@ -71,6 +71,7 @@ class User(AbstractUser):
     longest_streak = models.PositiveIntegerField(default=0)
 
     has_seen_onboarding = models.BooleanField(default=False)
+    must_set_password = models.BooleanField(default=False)
 
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
     updated_at = models.DateTimeField(auto_now=True)

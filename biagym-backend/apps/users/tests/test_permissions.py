@@ -81,4 +81,18 @@ class AdminCreatesStudentTests(TestCase):
             format='json',
         )
         self.assertEqual(login.status_code, status.HTTP_200_OK)
-        self.assertEqual(login.json()['user']['status'], 'active')
+        self.assertTrue(login.json()['must_set_password'])
+        self.assertNotIn('access', login.json())
+
+        chosen = self.client.post(
+            '/api/users/set_password_with_code/',
+            {
+                'email': 'nova@test.com',
+                'access_code': body['issued_code'],
+                'password': 'Senha@123y',
+                'password_confirm': 'Senha@123y',
+            },
+            format='json',
+        )
+        self.assertEqual(chosen.status_code, status.HTTP_200_OK)
+        self.assertEqual(chosen.json()['user']['status'], 'active')

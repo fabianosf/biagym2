@@ -57,7 +57,7 @@ export default function StudentCreate() {
               <CardTitle>Código da aluna</CardTitle>
             </CardHeader>
             <p className="text-sm text-gray-600">
-              {created.email} entra em <span className="font-medium">/aluno</span> com este código. Não há senha para ela.
+              {created.email} entra em <span className="font-medium">/aluno</span> com este código e, em seguida, cria a senha.
             </p>
             <p className="mt-4 text-3xl font-extrabold tracking-widest text-gray-900">{created.issued_code}</p>
             <div className="mt-6 flex gap-3">

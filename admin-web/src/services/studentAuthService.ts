@@ -6,18 +6,40 @@ import {
 } from '../lib/tokenStorage'
 import type { AuthUser } from '../types'
 
+function storeSession(data: { access: string; refresh: string; user: AuthUser }) {
+  localStorage.setItem(STUDENT_ACCESS_KEY, data.access)
+  localStorage.setItem(STUDENT_REFRESH_KEY, data.refresh)
+  return { tokens: { access: data.access, refresh: data.refresh }, user: data.user }
+}
+
 export const studentAuthService = {
   async loginWithCode(email: string, access_code: string) {
     const { data } = await studentApi.post('/users/login_with_code/', {
       email,
       access_code,
     })
-    const { access, refresh, user } = data
+    if (data.must_set_password && !data.access) {
+      return { mustSetPassword: true as const }
+    }
+    return { mustSetPassword: false as const, ...storeSession(data) }
+  },
 
-    localStorage.setItem(STUDENT_ACCESS_KEY, access)
-    localStorage.setItem(STUDENT_REFRESH_KEY, refresh)
+  async setPasswordWithCode(email: string, access_code: string, password: string, password_confirm: string) {
+    const { data } = await studentApi.post('/users/set_password_with_code/', {
+      email,
+      access_code,
+      password,
+      password_confirm,
+    })
+    return storeSession(data)
+  },
 
-    return { tokens: { access, refresh }, user: user as AuthUser }
+  async loginWithPassword(email: string, password: string) {
+    const { data } = await studentApi.post('/users/login_with_password/', {
+      email,
+      password,
+    })
+    return storeSession(data)
   },
 
   async logout() {

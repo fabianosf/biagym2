@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import { ArrowLeft, UserCheck, UserX, Dumbbell, ListChecks, Trash2 } from 'lucide-react'
+import { ArrowLeft, UserCheck, UserX, Dumbbell, ListChecks, Trash2, Copy, CheckCheck, KeyRound } from 'lucide-react'
 import { MainLayout } from '../layouts/MainLayout'
 import { Card, CardHeader, CardTitle } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
@@ -23,6 +23,10 @@ export default function StudentDetail() {
   const [assignments, setAssignments] = useState<Assignment[]>([])
   const [loading, setLoading] = useState(true)
   const [revokingId, setRevokingId] = useState<string | null>(null)
+  const [issuedCode, setIssuedCode] = useState<string | null>(null)
+  const [issuing, setIssuing] = useState(false)
+  const [codeCopied, setCodeCopied] = useState(false)
+  const [codeError, setCodeError] = useState('')
 
   useEffect(() => {
     if (!id) return
@@ -41,6 +45,28 @@ export default function StudentDetail() {
     if (!id) return
     const updated = await studentService.updateStatus(id, newStatus)
     setStudent(updated)
+  }
+
+  const handleIssueCode = async () => {
+    if (!id) return
+    setIssuing(true)
+    setCodeError('')
+    try {
+      const result = await studentService.issueCode(id)
+      setIssuedCode(result.issued_code)
+      setCodeCopied(false)
+    } catch (err) {
+      setCodeError(getAxiosErrorMessage(err, 'Não foi possível gerar o código.'))
+    } finally {
+      setIssuing(false)
+    }
+  }
+
+  const copyIssuedCode = async () => {
+    if (!issuedCode) return
+    await navigator.clipboard.writeText(issuedCode)
+    setCodeCopied(true)
+    setTimeout(() => setCodeCopied(false), 2000)
   }
 
   const handleRevoke = async (assignmentId: string) => {
@@ -103,7 +129,10 @@ export default function StudentDetail() {
             <StatusBadge status={student.status} />
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap justify-end">
+          <Button variant="secondary" size="sm" onClick={handleIssueCode} isLoading={issuing}>
+            <KeyRound size={14} /> Novo código
+          </Button>
           <Link to={`/alunos/${id}/atribuir`}>
             <Button variant="secondary" size="sm">
               <ListChecks size={14} /> Atribuir Conteúdo
@@ -121,6 +150,25 @@ export default function StudentDetail() {
           )}
         </div>
       </div>
+
+      {(issuedCode || codeError) && (
+        <Card className="mb-6">
+          <CardHeader><CardTitle>Código da aluna</CardTitle></CardHeader>
+          {codeError && <p className="text-sm text-red-600">{codeError}</p>}
+          {issuedCode && (
+            <>
+              <p className="text-sm text-gray-600">
+                Entregue este código. O anterior deixa de entrar. Com ele ela cria a senha.
+              </p>
+              <p className="mt-4 text-3xl font-extrabold tracking-widest text-gray-900">{issuedCode}</p>
+              <Button type="button" variant="secondary" className="mt-4" onClick={copyIssuedCode}>
+                {codeCopied ? <CheckCheck size={16} /> : <Copy size={16} />}
+                {codeCopied ? 'Copiado' : 'Copiar código'}
+              </Button>
+            </>
+          )}
+        </Card>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Info */}

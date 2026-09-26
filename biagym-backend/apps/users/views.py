@@ -1,4 +1,4 @@
-from rest_framework import viewsets, status, generics
+from rest_framework import viewsets, status, generics, serializers
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, AllowAny
@@ -11,6 +11,7 @@ from .models import User, AccessCode
 from .serializers import (
     UserSerializer, UserCreateSerializer, UserUpdateSerializer,
     AccessCodeSerializer, AccessCodeGenerateSerializer, LoginSerializer,
+    SetPasswordWithCodeSerializer, LoginWithPasswordSerializer, issue_student_code,
 )
 from .permissions import IsAdminUser, IsOwnerOrAdmin, IsStudentUser
 
@@ -48,8 +49,10 @@ class UserViewSet(viewsets.ModelViewSet):
         return UserSerializer
 
     def get_permissions(self):
-        if self.action == 'login_with_code':
+        if self.action in ('login_with_code', 'login_with_password', 'set_password_with_code'):
             return [AllowAny()]
+        if self.action == 'issue_code':
+            return [IsAuthenticated(), IsAdminUser()]
         if self.action == 'create':
             return [IsAuthenticated(), IsAdminUser()]
         if self.action in ['list', 'destroy', 'update_status']:
@@ -134,22 +137,49 @@ class UserViewSet(viewsets.ModelViewSet):
         serializer = self.get_serializer(request.user)
         return Response(serializer.data)
 
+    def _session(self, user):
+        from rest_framework_simplejwt.tokens import RefreshToken
+        refresh = RefreshToken.for_user(user)
+        return Response({
+            'access': str(refresh.access_token),
+            'refresh': str(refresh),
+            'user': UserSerializer(user).data,
+        })
+
     @action(detail=False, methods=['post'], permission_classes=[AllowAny])
     def login_with_code(self, request):
         serializer = LoginSerializer(data=request.data)
         if serializer.is_valid():
             user = serializer.validated_data['user']
-
-            from rest_framework_simplejwt.tokens import RefreshToken
-            refresh = RefreshToken.for_user(user)
-
-            return Response({
-                'access': str(refresh.access_token),
-                'refresh': str(refresh),
-                'user': UserSerializer(user).data,
-            })
+            if user.must_set_password:
+                return Response({'must_set_password': True})
+            return self._session(user)
 
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=False, methods=['post'], permission_classes=[AllowAny])
+    def set_password_with_code(self, request):
+        serializer = SetPasswordWithCodeSerializer(data=request.data)
+        if serializer.is_valid():
+            user = serializer.save()
+            return self._session(user)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=False, methods=['post'], permission_classes=[AllowAny])
+    def login_with_password(self, request):
+        serializer = LoginWithPasswordSerializer(data=request.data)
+        if serializer.is_valid():
+            return self._session(serializer.validated_data['user'])
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=True, methods=['post'], permission_classes=[IsAuthenticated, IsAdminUser])
+    def issue_code(self, request, pk=None):
+        user = self.get_object()
+        try:
+            code = issue_student_code(user, request.user)
+        except serializers.ValidationError as exc:
+            return Response(exc.detail, status=status.HTTP_400_BAD_REQUEST)
+        return Response({'issued_code': code})
 
     @action(detail=True, methods=['get'], permission_classes=[IsAuthenticated, IsOwnerOrAdmin])
     def assignments(self, request, pk=None):

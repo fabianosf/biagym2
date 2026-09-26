@@ -12,7 +12,9 @@ interface StudentAuthState {
   error: string | null
 
   hydrateSession: () => Promise<void>
-  login: (email: string, accessCode: string) => Promise<void>
+  login: (email: string, accessCode: string) => Promise<'session' | 'password'>
+  loginWithPassword: (email: string, password: string) => Promise<void>
+  setPassword: (email: string, accessCode: string, password: string, confirm: string) => Promise<void>
   logout: () => Promise<void>
   clearError: () => void
 }
@@ -48,7 +50,12 @@ export const useStudentAuthStore = create<StudentAuthState>()(
       login: async (email, accessCode) => {
         set({ isLoading: true, error: null })
         try {
-          const { user } = await studentAuthService.loginWithCode(email, accessCode)
+          const result = await studentAuthService.loginWithCode(email, accessCode)
+          if (result.mustSetPassword) {
+            set({ isLoading: false })
+            return 'password'
+          }
+          const user = result.user
           if (user.role !== 'student') {
             await studentAuthService.logout()
             throw new Error('Esta área é exclusiva para alunos.')
@@ -57,6 +64,43 @@ export const useStudentAuthStore = create<StudentAuthState>()(
             await studentAuthService.logout()
             throw new Error('Sua conta ainda não está ativa. Aguarde o administrador.')
           }
+          set({ user, isAuthenticated: true, isLoading: false })
+          return 'session'
+        } catch (err: unknown) {
+          set({
+            error: extractError(err),
+            isLoading: false,
+            isAuthenticated: false,
+            user: null,
+          })
+          throw err
+        }
+      },
+
+      loginWithPassword: async (email, password) => {
+        set({ isLoading: true, error: null })
+        try {
+          const { user } = await studentAuthService.loginWithPassword(email, password)
+          if (user.role !== 'student') {
+            await studentAuthService.logout()
+            throw new Error('Esta área é exclusiva para alunos.')
+          }
+          set({ user, isAuthenticated: true, isLoading: false })
+        } catch (err: unknown) {
+          set({
+            error: extractError(err),
+            isLoading: false,
+            isAuthenticated: false,
+            user: null,
+          })
+          throw err
+        }
+      },
+
+      setPassword: async (email, accessCode, password, confirm) => {
+        set({ isLoading: true, error: null })
+        try {
+          const { user } = await studentAuthService.setPasswordWithCode(email, accessCode, password, confirm)
           set({ user, isAuthenticated: true, isLoading: false })
         } catch (err: unknown) {
           set({

@@ -1,6 +1,8 @@
 import secrets
 import string
+from datetime import timedelta
 
+from django.db import transaction
 from django.utils import timezone
 from rest_framework import serializers
 from django.contrib.auth import get_user_model
@@ -8,6 +10,106 @@ from django.contrib.auth.password_validation import validate_password
 from .models import AccessCode
 
 User = get_user_model()
+
+
+def student_password_errors(password):
+    errors = []
+    if len(password) < 10:
+        errors.append('A senha precisa ter no mínimo 10 caracteres.')
+    if not any(char.isupper() for char in password):
+        errors.append('A senha precisa ter uma letra maiúscula.')
+    if not any(char.islower() for char in password):
+        errors.append('A senha precisa ter uma letra minúscula.')
+    if not any(char.isdigit() for char in password):
+        errors.append('A senha precisa ter um número.')
+    return errors
+
+
+def fresh_access_code():
+    alphabet = string.ascii_uppercase + string.digits
+    while True:
+        code = ''.join(secrets.choice(alphabet) for _ in range(8))
+        if AccessCode.objects.filter(code=code).exists():
+            continue
+        if User.objects.filter(access_code=code).exists():
+            continue
+        return code
+
+
+def reject_expired_code(code):
+    row = AccessCode.objects.filter(code=code).first()
+    if row and row.expires_at and row.expires_at < timezone.now():
+        raise serializers.ValidationError('Este código de acesso expirou.')
+
+
+def active_student_for_code(email, access_code):
+    access_code = (access_code or '').strip().upper()
+    try:
+        user = User.objects.get(email__iexact=email)
+    except User.DoesNotExist:
+        raise serializers.ValidationError(
+            'E-mail ou código de acesso inválidos. Verifique os dados ou fale com seu treinador.'
+        )
+
+    if user.role != User.Role.STUDENT:
+        raise serializers.ValidationError(
+            'E-mail ou código de acesso inválidos. Verifique os dados ou fale com seu treinador.'
+        )
+
+    if user.status != User.Status.ACTIVE:
+        if user.status == User.Status.PENDING:
+            raise serializers.ValidationError(
+                'Sua conta ainda não foi ativada. Peça ao seu treinador para liberar o acesso.'
+            )
+        if user.status == User.Status.BLOCKED:
+            raise serializers.ValidationError(
+                'Sua conta está bloqueada. Fale com seu treinador.'
+            )
+        raise serializers.ValidationError(
+            'Sua conta não está ativa. Fale com seu treinador.'
+        )
+
+    stored = (user.access_code or '').strip().upper()
+    if stored != access_code:
+        raise serializers.ValidationError('Código de acesso inválido.')
+
+    reject_expired_code(access_code)
+    return user, access_code
+
+
+@transaction.atomic
+def issue_student_code(user, created_by):
+    if user.role != User.Role.STUDENT:
+        raise serializers.ValidationError('Só uma aluna recebe código de acesso.')
+
+    code = fresh_access_code()
+    expires_at = timezone.now() + timedelta(days=30)
+    try:
+        access = user.access_code_obj
+    except AccessCode.DoesNotExist:
+        access = None
+
+    if access is None:
+        AccessCode.objects.create(
+            code=code,
+            user=user,
+            created_by=created_by,
+            is_used=True,
+            used_at=timezone.now(),
+            expires_at=expires_at,
+        )
+    else:
+        access.code = code
+        access.created_by = created_by
+        access.is_used = True
+        access.used_at = timezone.now()
+        access.expires_at = expires_at
+        access.save()
+
+    user.access_code = code
+    user.must_set_password = True
+    user.save(update_fields=['access_code', 'must_set_password'])
+    return code
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -76,13 +178,6 @@ class UserCreateSerializer(serializers.ModelSerializer):
             validate_password(password)
         return attrs
 
-    def _fresh_code(self):
-        alphabet = string.ascii_uppercase + string.digits
-        while True:
-            code = ''.join(secrets.choice(alphabet) for _ in range(8))
-            if not AccessCode.objects.filter(code=code).exists():
-                return code
-
     def create(self, validated_data):
         validated_data.pop('password_confirm', None)
         access_code_value = (validated_data.pop('access_code', '') or '').strip().upper()
@@ -94,11 +189,12 @@ class UserCreateSerializer(serializers.ModelSerializer):
         validated_data['last_name'] = parts[1] if len(parts) > 1 else ''
         validated_data['role'] = User.Role.STUDENT
         validated_data['status'] = User.Status.ACTIVE
+        validated_data['must_set_password'] = True
 
         request = self.context.get('request')
         created_by = request.user if request and request.user.is_authenticated else None
         if not access_code_value:
-            access_code_value = self._fresh_code()
+            access_code_value = fresh_access_code()
             AccessCode.objects.create(code=access_code_value, created_by=created_by)
 
         email = validated_data.pop('email')
@@ -248,34 +344,85 @@ class LoginSerializer(serializers.Serializer):
     access_code = serializers.CharField(required=True)
 
     def validate(self, attrs):
-        email = attrs.get('email')
-        access_code = (attrs.get('access_code') or '').strip().upper()
+        user, access_code = active_student_for_code(attrs.get('email'), attrs.get('access_code'))
+        attrs['user'] = user
+        attrs['access_code'] = access_code
+        return attrs
 
+
+class SetPasswordWithCodeSerializer(serializers.Serializer):
+    email = serializers.EmailField(required=True)
+    access_code = serializers.CharField(required=True)
+    password = serializers.CharField(required=True, trim_whitespace=False)
+    password_confirm = serializers.CharField(required=True, trim_whitespace=False)
+
+    def validate(self, attrs):
+        user, access_code = active_student_for_code(attrs.get('email'), attrs.get('access_code'))
+        if not user.must_set_password:
+            raise serializers.ValidationError(
+                'Peça um código novo ao treinador para criar outra senha.'
+            )
+
+        password = attrs.get('password') or ''
+        confirm = attrs.get('password_confirm') or ''
+        errors = {}
+        rule_errors = student_password_errors(password)
+        if rule_errors:
+            errors['password'] = rule_errors
+        if password != confirm:
+            errors['password_confirm'] = 'As senhas não conferem.'
+        if errors:
+            raise serializers.ValidationError(errors)
+
+        attrs['user'] = user
+        attrs['access_code'] = access_code
+        attrs['password'] = password
+        return attrs
+
+    def save(self):
+        user = self.validated_data['user']
+        user.set_password(self.validated_data['password'])
+        user.must_set_password = False
+        user.save(update_fields=['password', 'must_set_password'])
+        return user
+
+
+class LoginWithPasswordSerializer(serializers.Serializer):
+    email = serializers.EmailField(required=True)
+    password = serializers.CharField(required=True, trim_whitespace=False)
+
+    def validate(self, attrs):
+        email = attrs.get('email')
+        password = attrs.get('password') or ''
+        invalid = 'E-mail ou senha inválidos.'
         try:
             user = User.objects.get(email__iexact=email)
-
-            if user.status != User.Status.ACTIVE:
-                if user.status == User.Status.PENDING:
-                    raise serializers.ValidationError(
-                        "Sua conta ainda não foi ativada. Peça ao seu treinador para liberar o acesso."
-                    )
-                elif user.status == User.Status.BLOCKED:
-                    raise serializers.ValidationError(
-                        "Sua conta está bloqueada. Fale com seu treinador."
-                    )
-                raise serializers.ValidationError(
-                    "Sua conta não está ativa. Fale com seu treinador."
-                )
-
-            stored = (user.access_code or '').strip().upper()
-            if stored != access_code:
-                raise serializers.ValidationError("Código de acesso inválido.")
-
-            attrs['user'] = user
-            attrs['access_code'] = access_code
-            return attrs
-
         except User.DoesNotExist:
+            raise serializers.ValidationError(invalid)
+
+        if user.role != User.Role.STUDENT:
+            raise serializers.ValidationError(invalid)
+
+        if user.status != User.Status.ACTIVE:
+            if user.status == User.Status.PENDING:
+                raise serializers.ValidationError(
+                    'Sua conta ainda não foi ativada. Peça ao seu treinador para liberar o acesso.'
+                )
+            if user.status == User.Status.BLOCKED:
+                raise serializers.ValidationError(
+                    'Sua conta está bloqueada. Fale com seu treinador.'
+                )
             raise serializers.ValidationError(
-                "E-mail ou código de acesso inválidos. Verifique os dados ou fale com seu treinador."
+                'Sua conta não está ativa. Fale com seu treinador.'
             )
+
+        if user.must_set_password:
+            raise serializers.ValidationError(
+                'Crie sua senha com o código do treinador.'
+            )
+
+        if not user.check_password(password):
+            raise serializers.ValidationError(invalid)
+
+        attrs['user'] = user
+        return attrs

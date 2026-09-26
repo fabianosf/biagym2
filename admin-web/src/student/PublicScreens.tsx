@@ -31,49 +31,119 @@ export function OnboardingScreen() {
   )
 }
 
+const passwordRules = (value: string) => [
+  { ok: value.length >= 10, label: 'No mínimo 10 caracteres' },
+  { ok: /[A-Z]/.test(value), label: 'Uma letra maiúscula' },
+  { ok: /[a-z]/.test(value), label: 'Uma letra minúscula' },
+  { ok: /\d/.test(value), label: 'Um número' },
+]
+
 export function LoginScreen() {
   const navigate = useNavigate()
   const login = useStudentAuthStore((s) => s.login)
+  const loginWithPassword = useStudentAuthStore((s) => s.loginWithPassword)
+  const setPassword = useStudentAuthStore((s) => s.setPassword)
   const isLoading = useStudentAuthStore((s) => s.isLoading)
   const error = useStudentAuthStore((s) => s.error)
   const clearError = useStudentAuthStore((s) => s.clearError)
+  const [mode, setMode] = useState<'password' | 'code' | 'choose'>('password')
   const [email, setEmail] = useState('')
-  const [code, setCode] = useState('')
+  const [secret, setSecret] = useState('')
+  const [password, setPasswordValue] = useState('')
+  const [confirm, setConfirm] = useState('')
   const [show, setShow] = useState(false)
   const { dark } = useAuthTheme()
   const muted = dark ? 'text-slate-400' : 'text-slate-500'
+  const rules = passwordRules(password)
 
   useEffect(() => {
     if (!localStorage.getItem(SEEN)) navigate('/aluno/onboarding', { replace: true })
   }, [navigate])
 
+  const switchMode = (next: 'password' | 'code') => {
+    clearError()
+    setSecret('')
+    setShow(false)
+    setMode(next)
+  }
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     clearError()
+    const normalizedEmail = email.trim().toLowerCase()
     try {
-      await login(email.trim().toLowerCase(), code.trim().toUpperCase())
+      if (mode === 'password') {
+        await loginWithPassword(normalizedEmail, secret)
+        navigate('/aluno')
+        return
+      }
+      if (mode === 'code') {
+        const outcome = await login(normalizedEmail, secret.trim().toUpperCase())
+        if (outcome === 'password') {
+          setPasswordValue('')
+          setConfirm('')
+          setMode('choose')
+          return
+        }
+        navigate('/aluno')
+        return
+      }
+      await setPassword(normalizedEmail, secret.trim().toUpperCase(), password, confirm)
       navigate('/aluno')
     } catch { /* store */ }
   }
+
+  const eye = (
+    <button type="button" onClick={() => setShow((v) => !v)} className="text-slate-400">
+      {show ? <EyeOff size={18} /> : <Eye size={18} />}
+    </button>
+  )
 
   return (
     <PublicShell>
       <form onSubmit={submit} className="min-h-full flex flex-col items-center justify-center px-7 gap-4">
         <AthleteMark className="mb-2 h-44 w-auto" />
         {error && <p className="text-red-400 text-sm text-center">{error}</p>}
-        <Field icon={<Mail size={18} />} placeholder="E-mail" value={email} onChange={setEmail} type="email" />
-        <Field
-          icon={<Lock size={18} />}
-          placeholder="Código de Acesso"
-          value={code}
-          onChange={(v) => setCode(v.toUpperCase())}
-          type={show ? 'text' : 'password'}
-          right={<button type="button" onClick={() => setShow((v) => !v)} className="text-slate-400">{show ? <EyeOff size={18} /> : <Eye size={18} />}</button>}
-        />
+        {mode === 'choose' ? (
+          <>
+            <p className={`text-sm text-center ${muted}`}>Crie a senha de {email.trim().toLowerCase()}</p>
+            <Field icon={<Lock size={18} />} placeholder="Nova senha" value={password} onChange={setPasswordValue} type={show ? 'text' : 'password'} right={eye} />
+            <Field icon={<Lock size={18} />} placeholder="Confirmar senha" value={confirm} onChange={setConfirm} type={show ? 'text' : 'password'} />
+            <ul className="w-full text-sm space-y-1">
+              {rules.map((rule) => (
+                <li key={rule.label} className={rule.ok ? 'text-[var(--aluno-accent)]' : muted}>{rule.label}</li>
+              ))}
+              <li className={password && password === confirm ? 'text-[var(--aluno-accent)]' : muted}>As duas senhas iguais</li>
+            </ul>
+          </>
+        ) : (
+          <>
+            <Field icon={<Mail size={18} />} placeholder="E-mail" value={email} onChange={setEmail} type="email" />
+            <Field
+              icon={<Lock size={18} />}
+              placeholder={mode === 'code' ? 'Código de Acesso' : 'Senha'}
+              value={secret}
+              onChange={(v) => setSecret(mode === 'code' ? v.toUpperCase() : v)}
+              type={show ? 'text' : 'password'}
+              right={eye}
+            />
+          </>
+        )}
         <div className="w-full pt-2">
-          <CyanButton type="submit">{isLoading ? 'Entrando...' : 'Entrar'}</CyanButton>
+          <CyanButton type="submit">
+            {isLoading ? 'Entrando...' : mode === 'choose' ? 'Criar senha' : 'Entrar'}
+          </CyanButton>
         </div>
         <p className={`text-sm ${muted}`}>Acesso exclusivo para alunos <span className="font-brand text-lg text-[var(--aluno-accent)]">Mãe Atleta</span></p>
+        {mode === 'password' && (
+          <button type="button" onClick={() => switchMode('code')} className="text-[var(--aluno-accent)] text-sm font-semibold">Tenho um código</button>
+        )}
+        {mode === 'code' && (
+          <button type="button" onClick={() => switchMode('password')} className="text-[var(--aluno-accent)] text-sm font-semibold">Entrar com senha</button>
+        )}
+        {mode === 'choose' && (
+          <button type="button" onClick={() => switchMode('code')} className="text-[var(--aluno-accent)] text-sm font-semibold">Voltar</button>
+        )}
         <Link to="/aluno/cadastro" className="text-[var(--aluno-accent)] text-sm font-semibold">Como entrar</Link>
         <Link to="/aluno/recuperar" className="text-[var(--aluno-accent)] text-sm font-semibold">Perdi o código</Link>
         <Link to="/aluno/sem-codigo" className={`text-sm ${muted}`}>Não tenho código</Link>
@@ -95,7 +165,7 @@ export function RegisterScreen() {
         <ol className={`text-sm text-left space-y-3 ${muted}`}>
           <li><span className="text-[var(--aluno-accent)] font-extrabold">1.</span> O treinador cria a sua conta.</li>
           <li><span className="text-[var(--aluno-accent)] font-extrabold">2.</span> Ele te entrega o e-mail e o código.</li>
-          <li><span className="text-[var(--aluno-accent)] font-extrabold">3.</span> Você entra com esses dois dados.</li>
+          <li><span className="text-[var(--aluno-accent)] font-extrabold">3.</span> Você entra com o código e cria a senha.</li>
         </ol>
         <CyanButton onClick={() => navigate('/aluno')}>Entrar com e-mail e código</CyanButton>
       </div>
@@ -111,9 +181,9 @@ export function ForgotScreen() {
     <PublicShell>
       <div className="min-h-full flex flex-col items-center justify-center px-7 text-center gap-4">
         <AthleteMark className="h-40 w-auto" />
-        <h2 className="text-2xl font-bold mt-4">Sem recuperação de senha</h2>
-        <p className={muted}>O aluno não tem senha. O acesso é o código do treinador. Se perdeu o código, peça outro a ele. Esta tela não envia e-mail.</p>
-        <CyanButton onClick={() => navigate('/aluno')}>Entrar com e-mail e código</CyanButton>
+        <h2 className="text-2xl font-bold mt-4">Peça um código novo</h2>
+        <p className={muted}>O treinador entrega um código novo. Com ele você cria outra senha. Esta tela não envia e-mail.</p>
+        <CyanButton onClick={() => navigate('/aluno')}>Tenho um código</CyanButton>
       </div>
     </PublicShell>
   )
