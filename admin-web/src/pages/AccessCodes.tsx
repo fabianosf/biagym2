@@ -88,7 +88,7 @@ export default function AccessCodes() {
             <option value="used">Utilizados</option>
           </Select>
         </div>
-        <Link to="/access-codes/generate">
+        <Link to="/codigos/gerar">
           <Button>
             <Plus size={16} /> Gerar Códigos
           </Button>

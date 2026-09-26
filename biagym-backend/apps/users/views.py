@@ -4,7 +4,7 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from django.utils import timezone
 from datetime import timedelta
-from django.db.models import Count
+from django.db.models import Count, Max
 from apps.core.media_urls import resolve_media_url
 
 from .models import User, AccessCode
@@ -104,13 +104,24 @@ class UserViewSet(viewsets.ModelViewSet):
         from apps.assignments.models import StudentAssignment
 
         total_assigned = StudentAssignment.objects.filter(user=user).count()
-        total_completed = WorkoutProgress.objects.filter(user=user).count()
+        completed = WorkoutProgress.objects.filter(user=user).select_related('workout').order_by('-completed_at')
+        total_completed = completed.count()
+        finished_workouts = [
+            {
+                'id': str(item.id),
+                'workout_title': item.workout.title,
+                'completed_at': item.completed_at.isoformat(),
+                'duration_seconds': item.duration_seconds,
+            }
+            for item in completed
+        ]
 
         return Response({
             'user_id': str(user.id),
             'user_name': user.get_full_name(),
             'total_workouts_assigned': total_assigned,
             'total_workouts_completed': total_completed,
+            'finished_workouts': finished_workouts,
             'completion_rate': round(
                 (total_completed / total_assigned * 100) if total_assigned > 0 else 0, 2
             ),
@@ -264,8 +275,16 @@ class StudentDashboardView(generics.GenericAPIView):
                     'is_assigned': True,
                 })
 
-        # --- Next recommended workout (hero on home — rest listed separately) ---
-        next_workout = workouts_data[0] if workouts_data else None
+        completed_ids = {
+            str(wid) for wid in WorkoutProgress.objects.filter(
+                user=user,
+                workout_id__in=seen_workout_ids,
+            ).values_list('workout_id', flat=True)
+        }
+        for item in workouts_data:
+            item['is_completed'] = item['id'] in completed_ids
+
+        next_workout = next((item for item in workouts_data if not item['is_completed']), None)
 
         # --- Stats ---
         total_completed = WorkoutProgress.objects.filter(user=user).count()
@@ -416,6 +435,60 @@ class AdminAnalyticsView(generics.GenericAPIView):
             Workout.objects.count() / Program.objects.count(), 1
         ) if Program.objects.count() > 0 else 0
 
+        student_rows = list(
+            students.order_by('first_name', 'last_name', 'email').values(
+                'id', 'email', 'first_name', 'last_name',
+            )
+        )
+        student_ids = [row['id'] for row in student_rows]
+        progress_by_user = {
+            row['user_id']: row
+            for row in progress_qs.filter(user_id__in=student_ids)
+            .values('user_id')
+            .annotate(completions=Count('id'), last_completed_at=Max('completed_at'))
+        }
+        direct_workouts = {}
+        programs_by_user = {}
+        for row in StudentAssignment.objects.filter(
+            user_id__in=student_ids,
+            status='active',
+        ).values('user_id', 'workout_id', 'program_id'):
+            if row['workout_id']:
+                direct_workouts.setdefault(row['user_id'], set()).add(row['workout_id'])
+            if row['program_id']:
+                programs_by_user.setdefault(row['user_id'], set()).add(row['program_id'])
+        program_ids = {pid for ids in programs_by_user.values() for pid in ids}
+        workouts_by_program = {}
+        if program_ids:
+            for program_id, workout_id in Workout.objects.filter(
+                program_id__in=program_ids,
+                is_active=True,
+            ).values_list('program_id', 'id'):
+                workouts_by_program.setdefault(program_id, set()).add(workout_id)
+
+        student_followup = []
+        for row in student_rows:
+            assigned = set(direct_workouts.get(row['id'], ()))
+            for program_id in programs_by_user.get(row['id'], ()):
+                assigned.update(workouts_by_program.get(program_id, ()))
+            progress_row = progress_by_user.get(row['id'], {})
+            last_completed_at = progress_row.get('last_completed_at')
+            if not assigned:
+                situation = 'sem_atribuicao'
+            elif last_completed_at and last_completed_at >= week_start:
+                situation = 'em_dia'
+            else:
+                situation = 'sem_treinar'
+            student_followup.append({
+                'id': str(row['id']),
+                'name': f"{row['first_name']} {row['last_name']}".strip() or row['email'],
+                'email': row['email'],
+                'assigned_workouts': len(assigned),
+                'completions': progress_row.get('completions', 0),
+                'last_completed_at': last_completed_at.isoformat() if last_completed_at else None,
+                'situation': situation,
+            })
+
         return Response({
             'total_students': total_students,
             'active_students': active_students,
@@ -444,4 +517,5 @@ class AdminAnalyticsView(generics.GenericAPIView):
             'top_students': top_students_data,
             'popular_workouts': popular_workouts_data,
             'recent_signups': recent_signups,
+            'student_followup': student_followup,
         })

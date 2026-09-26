@@ -17,7 +17,7 @@ const ACCEPT: Record<UploadKind, string> = {
 }
 
 const MAX_SIZE: Record<UploadKind, number> = {
-  video: 500 * 1024 * 1024,
+  video: 50 * 1024 * 1024,
   image: 10 * 1024 * 1024,
 }
 

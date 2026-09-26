@@ -6,15 +6,11 @@ from rest_framework.permissions import IsAuthenticated
 from .models import Notification
 from .serializers import NotificationSerializer
 from .services import NotificationService
-from apps.users.models import User
-
-
-from apps.users.permissions import IsStudentUser
 
 
 class NotificationViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = NotificationSerializer
-    permission_classes = [IsAuthenticated, IsStudentUser]
+    permission_classes = [IsAuthenticated]
     
     def get_queryset(self):
         # Users only see their own notifications

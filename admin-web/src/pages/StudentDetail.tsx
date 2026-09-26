@@ -68,6 +68,12 @@ export default function StudentDetail() {
     )
   }
 
+  const orderedAssignments = [...assignments].sort((a, b) => {
+    const left = a.workout_data?.order ?? a.program_data?.order ?? Number.MAX_SAFE_INTEGER
+    const right = b.workout_data?.order ?? b.program_data?.order ?? Number.MAX_SAFE_INTEGER
+    return left - right
+  })
+
   return (
     <MainLayout title="Detalhes do Aluno">
       {/* Header */}
@@ -95,7 +101,7 @@ export default function StudentDetail() {
           </div>
         </div>
         <div className="flex gap-2">
-          <Link to={`/students/${id}/assign`}>
+          <Link to={`/alunos/${id}/atribuir`}>
             <Button variant="secondary" size="sm">
               <ListChecks size={14} /> Atribuir Conteúdo
             </Button>
@@ -161,6 +167,23 @@ export default function StudentDetail() {
               icon="📈"
             />
           </div>
+          {progress && (progress.finished_workouts ?? []).length === 0 && (
+            <p className="text-sm text-gray-400 mt-4">Ela ainda não finalizou treino.</p>
+          )}
+          {progress && (progress.finished_workouts ?? []).length > 0 && (
+            <ul className="mt-4 space-y-2 border-t border-gray-100 dark:border-gray-800 pt-3">
+              {(progress.finished_workouts ?? []).map((item) => (
+                <li key={item.id} className="flex items-center justify-between gap-3 text-sm">
+                  <span className="font-medium text-gray-900 dark:text-gray-100 truncate">{item.workout_title}</span>
+                  <span className="text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                    {format(new Date(item.completed_at), "dd MMM yyyy HH:mm", { locale: ptBR })}
+                    {' · '}
+                    {formatDuration(item.duration_seconds)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </Card>
 
         {/* Stats summary */}
@@ -205,20 +228,27 @@ export default function StudentDetail() {
             </tr>
           </TableHead>
           <TableBody>
-            {assignments.length === 0 && (
+            {orderedAssignments.length === 0 && (
               <tr>
                 <td colSpan={5} className="text-center py-10 text-gray-400">
                   Nenhuma atribuição encontrada
                 </td>
               </tr>
             )}
-            {assignments.map((a) => (
+            {orderedAssignments.map((a) => {
+              const title = a.workout_data?.title || a.program_data?.title || a.workout_title || a.program_title || '—'
+              const image = a.workout_data?.thumbnail_url || a.program_data?.cover_image || a.program_data?.thumbnail_url
+              const video = a.workout_data?.video_url
+              return (
               <tr key={a.id} className="hover:bg-gray-50">
                 <Td>
-                  <p className="font-medium text-gray-900">
-                    {a.program_title ?? a.workout_title ?? '—'}
-                  </p>
-                  {a.notes && <p className="text-xs text-gray-500 mt-0.5">{a.notes}</p>}
+                  <div className="flex items-center gap-3">
+                    <AssignmentThumb image={image} video={video} />
+                    <div>
+                      <p className="font-medium text-gray-900">{title}</p>
+                      {a.notes && <p className="text-xs text-gray-500 mt-0.5">{a.notes}</p>}
+                    </div>
+                  </div>
                 </Td>
                 <Td>
                   {a.program ? (
@@ -245,12 +275,31 @@ export default function StudentDetail() {
                   </button>
                 </Td>
               </tr>
-            ))}
+              )
+            })}
           </TableBody>
         </Table>
       </Card>
     </MainLayout>
   )
+}
+
+function AssignmentThumb({ image, video }: { image?: string; video?: string }) {
+  if (image) {
+    return <img src={image} alt="" className="w-16 h-12 rounded-lg object-cover bg-gray-900 flex-shrink-0" />
+  }
+  if (video) {
+    return (
+      <video
+        src={video}
+        muted
+        playsInline
+        preload="metadata"
+        className="w-16 h-12 rounded-lg object-cover bg-gray-900 flex-shrink-0"
+      />
+    )
+  }
+  return <div className="w-16 h-12 rounded-lg bg-gray-100 flex-shrink-0" />
 }
 
 function InfoRow({ label, value }: { label: string; value: string | number }) {
@@ -260,6 +309,11 @@ function InfoRow({ label, value }: { label: string; value: string | number }) {
       <dd className="font-medium text-gray-900 text-right">{value}</dd>
     </div>
   )
+}
+
+function formatDuration(seconds: number) {
+  const minutes = Math.round(seconds / 60)
+  return minutes >= 1 ? `${minutes} min` : `${seconds} s`
 }
 
 function ProgressStat({ label, value, icon }: { label: string; value: string | number; icon: string }) {

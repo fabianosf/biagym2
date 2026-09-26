@@ -35,7 +35,7 @@ biagym/
 - Layout responsivo (desktop e celular)
 
 ### Aluno (`admin-web` → `/aluno`)
-- Login em `/aluno/login` com e-mail + código de acesso
+- Login em `/aluno` com e-mail + código de acesso
 - Treinos e programas atribuídos, player de vídeo, favoritos, histórico e progresso
 
 ---
@@ -60,7 +60,7 @@ Na primeira subida, o e-mail e a senha do admin ficam em `.homolog-credentials` 
 | Quem | URL |
 |------|-----|
 | Admin | `http://SEU_IP:3010/login` |
-| Aluno | `http://SEU_IP:3010/aluno/login` |
+| Aluno | `http://SEU_IP:3010/aluno` |
 | API | `http://SEU_IP:8010/api/docs/` |
 
 O admin cria a aluna em **Nova aluna**, entrega o e-mail e o código, sobe o vídeo e atribui o treino ou o programa. A aluna entra no Chrome com e-mail e código.
@@ -89,7 +89,7 @@ docker compose restart
 |---------|-----|
 | Admin | `http://localhost:3000` |
 | Login admin | `http://localhost:3000/login` |
-| Portal aluno | `http://localhost:3000/aluno/login` |
+| Portal aluno | `http://localhost:3000/aluno` |
 | API | `http://localhost:8000` |
 | Swagger | `http://localhost:8000/api/docs/` |
 
@@ -155,7 +155,7 @@ npm run dev
 |------|-----|
 | Admin | `http://localhost:3000` |
 | Login admin | `http://localhost:3000/login` |
-| Portal aluno | `http://localhost:3000/aluno/login` |
+| Portal aluno | `http://localhost:3000/aluno` |
 
 O Vite está configurado com `host: true` e porta `3000` — no PC use `http://localhost:3000`; no celular use o IP da máquina (detalhes na seção [Usar no celular (LAN)](#usar-no-celular-lan)).
 
@@ -184,7 +184,7 @@ chmod +x scripts/up-homolog.sh scripts/print-lan-env.sh
 | Perfil | Onde abrir | URL |
 |--------|------------|-----|
 | **Admin** | Chrome ou Safari no celular | `http://SEU_IP:3010/login` |
-| **Aluno** | Chrome ou Safari no celular | `http://SEU_IP:3010/aluno/login` |
+| **Aluno** | Chrome ou Safari no celular | `http://SEU_IP:3010/aluno` |
 
 Fluxo do produto: admin cria a aluna e recebe o código → sobe o vídeo → atribui o treino ou o programa → a aluna entra com e-mail e código.
 
@@ -216,7 +216,7 @@ Após `python manage.py seed_users` (ou `docker compose exec api python manage.p
 | Perfil | Onde entrar | Credenciais |
 |--------|-------------|-------------|
 | **Admin (homologação)** | `http://SEU_IP:3010/login` | E-mail e senha em `.homolog-credentials` |
-| **Aluno** | `http://SEU_IP:3010/aluno/login` | E-mail e código criados em Nova aluna |
+| **Aluno** | `http://SEU_IP:3010/aluno` | E-mail e código criados em Nova aluna |
 
 ---
 

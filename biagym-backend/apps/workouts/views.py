@@ -7,6 +7,7 @@ from rest_framework.filters import SearchFilter, OrderingFilter
 from django.db.models import Count
 
 from .models import Workout
+from .ordering import order_for_title
 from .serializers import (
     WorkoutSerializer, WorkoutCreateSerializer,
     WorkoutDetailSerializer, WorkoutListSerializer,
@@ -21,7 +22,7 @@ class WorkoutViewSet(viewsets.ModelViewSet):
     search_fields = ['title', 'description']
     filterset_fields = ['level', 'type', 'program', 'is_active']
     ordering_fields = ['created_at', 'duration_minutes', 'title']
-    ordering = ['-created_at']
+    ordering = ['order', '-created_at']
 
     def get_queryset(self):
         user = self.request.user
@@ -58,7 +59,20 @@ class WorkoutViewSet(viewsets.ModelViewSet):
         return [IsAuthenticated()]
 
     def perform_create(self, serializer):
-        serializer.save(created_by=self.request.user)
+        title = serializer.validated_data.get('title', '')
+        serializer.save(
+            created_by=self.request.user,
+            order=order_for_title(title),
+        )
+
+    def perform_update(self, serializer):
+        if 'title' in serializer.validated_data:
+            serializer.save(order=order_for_title(
+                serializer.validated_data['title'],
+                exclude_pk=serializer.instance.pk,
+            ))
+            return
+        serializer.save()
 
     @action(detail=False, methods=['get'])
     def library(self, request):

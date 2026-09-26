@@ -9,6 +9,7 @@ class ProgramSerializer(serializers.ModelSerializer):
     total_workouts = serializers.ReadOnlyField()
     assigned_students_count = serializers.ReadOnlyField()
     cover_image = serializers.SerializerMethodField()
+    preview_video = serializers.SerializerMethodField()
 
     class Meta:
         model = Program
@@ -17,7 +18,7 @@ class ProgramSerializer(serializers.ModelSerializer):
             'duration_weeks', 'level',
             'created_by', 'created_by_name',
             'is_active', 'order',
-            'total_workouts', 'assigned_students_count',
+            'total_workouts', 'assigned_students_count', 'preview_video',
             'created_at', 'updated_at'
         ]
         read_only_fields = ['id', 'created_at', 'updated_at']
@@ -30,6 +31,15 @@ class ProgramSerializer(serializers.ModelSerializer):
         if not request:
             return obj.cover_image
         return resolve_media_url(request, obj.cover_image)
+
+    def get_preview_video(self, obj):
+        workout = obj.workouts.filter(is_active=True).order_by('order').first()
+        if not workout or not workout.video_url:
+            return None
+        request = self.context.get('request')
+        if not request:
+            return workout.video_url
+        return resolve_media_url(request, workout.video_url)
 
 
 class ProgramDetailSerializer(serializers.ModelSerializer):

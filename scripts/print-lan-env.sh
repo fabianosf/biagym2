@@ -20,7 +20,7 @@ Uso na rede (homologação):
 
 URLs no celular (mesma Wi-Fi, Chrome):
   Admin: http://$IP:3010/login
-  Aluno: http://$IP:3010/aluno/login
+  Aluno: http://$IP:3010/aluno
   API:   http://$IP:8010/api/docs/
 
 O admin entra com o e-mail e a senha de .homolog-credentials.

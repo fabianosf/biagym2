@@ -1,16 +1,17 @@
 import { useEffect } from 'react'
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom'
 import { migrateLegacyTokens } from './lib/tokenStorage'
 import { useAdminAuthStore } from './store/adminAuthStore'
 import { useStudentAuthStore } from './store/studentAuthStore'
 import {
   AdminRoute,
   StudentRoute,
+  StudentDoor,
   PublicAdminRoute,
   PublicStudentRoute,
 } from './routes/AuthGuards'
 import Login from './pages/Login'
-import { ForgotScreen, LoginScreen, NoCodeScreen, OnboardingScreen, RegisterScreen } from './student/PublicScreens'
+import { ForgotScreen, NoCodeScreen, OnboardingScreen, RegisterScreen } from './student/PublicScreens'
 import { Phone } from './student/ui'
 import {
   CompleteScreen,
@@ -45,6 +46,15 @@ import Analytics from './pages/Analytics'
 import BulkAssign from './pages/BulkAssign'
 import Settings from './pages/Settings'
 
+function LegacyRedirect({ to }: { to: string }) {
+  const params = useParams()
+  const path = Object.entries(params).reduce(
+    (acc, [key, value]) => acc.replace(`:${key}`, value ?? ''),
+    to,
+  )
+  return <Navigate to={path} replace />
+}
+
 export default function App() {
   const hydrateAdmin = useAdminAuthStore((s) => s.hydrateSession)
   const hydrateStudent = useStudentAuthStore((s) => s.hydrateSession)
@@ -70,12 +80,12 @@ export default function App() {
 
         {/* ——— Aluno (público) ——— */}
         <Route path="/aluno/onboarding" element={<PublicStudentRoute><OnboardingScreen /></PublicStudentRoute>} />
-        <Route path="/aluno/login" element={<PublicStudentRoute><LoginScreen /></PublicStudentRoute>} />
+        <Route path="/aluno/login" element={<Navigate to="/aluno" replace />} />
         <Route path="/aluno/cadastro" element={<PublicStudentRoute><RegisterScreen /></PublicStudentRoute>} />
         <Route path="/aluno/recuperar" element={<PublicStudentRoute><ForgotScreen /></PublicStudentRoute>} />
         <Route path="/aluno/sem-codigo" element={<PublicStudentRoute><NoCodeScreen /></PublicStudentRoute>} />
 
-        <Route path="/aluno" element={<StudentRoute><HomeScreen /></StudentRoute>} />
+        <Route path="/aluno" element={<StudentDoor><HomeScreen /></StudentDoor>} />
         <Route path="/aluno/treinos" element={<StudentRoute><WorkoutsScreen /></StudentRoute>} />
         <Route path="/aluno/progresso" element={<StudentRoute><ProgressScreen /></StudentRoute>} />
         <Route path="/aluno/perfil" element={<StudentRoute><ProfileScreen /></StudentRoute>} />
@@ -92,23 +102,41 @@ export default function App() {
 
         {/* ——— Admin (autenticado, MainLayout nas páginas) ——— */}
         <Route path="/" element={<AdminRoute><Dashboard /></AdminRoute>} />
-        <Route path="/students" element={<AdminRoute><Students /></AdminRoute>} />
-        <Route path="/students/new" element={<AdminRoute><StudentCreate /></AdminRoute>} />
-        <Route path="/students/:id" element={<AdminRoute><StudentDetail /></AdminRoute>} />
-        <Route path="/students/:id/assign" element={<AdminRoute><StudentAssign /></AdminRoute>} />
-        <Route path="/programs" element={<AdminRoute><Programs /></AdminRoute>} />
-        <Route path="/programs/new" element={<AdminRoute><ProgramForm /></AdminRoute>} />
-        <Route path="/programs/:id/edit" element={<AdminRoute><ProgramForm /></AdminRoute>} />
-        <Route path="/programs/:id/assign" element={<AdminRoute><ProgramAssign /></AdminRoute>} />
-        <Route path="/workouts" element={<AdminRoute><Workouts /></AdminRoute>} />
-        <Route path="/workouts/new" element={<AdminRoute><WorkoutForm /></AdminRoute>} />
-        <Route path="/workouts/:id/edit" element={<AdminRoute><WorkoutForm /></AdminRoute>} />
-        <Route path="/workouts/:id/assign" element={<AdminRoute><WorkoutAssign /></AdminRoute>} />
-        <Route path="/access-codes" element={<AdminRoute><AccessCodes /></AdminRoute>} />
-        <Route path="/access-codes/generate" element={<AdminRoute><AccessCodeGenerate /></AdminRoute>} />
-        <Route path="/assignments/bulk" element={<AdminRoute><BulkAssign /></AdminRoute>} />
-        <Route path="/analytics" element={<AdminRoute><Analytics /></AdminRoute>} />
-        <Route path="/settings" element={<AdminRoute><Settings /></AdminRoute>} />
+        <Route path="/alunos" element={<AdminRoute><Students /></AdminRoute>} />
+        <Route path="/alunos/nova" element={<AdminRoute><StudentCreate /></AdminRoute>} />
+        <Route path="/alunos/:id" element={<AdminRoute><StudentDetail /></AdminRoute>} />
+        <Route path="/alunos/:id/atribuir" element={<AdminRoute><StudentAssign /></AdminRoute>} />
+        <Route path="/programas" element={<AdminRoute><Programs /></AdminRoute>} />
+        <Route path="/programas/novo" element={<AdminRoute><ProgramForm /></AdminRoute>} />
+        <Route path="/programas/:id/editar" element={<AdminRoute><ProgramForm /></AdminRoute>} />
+        <Route path="/programas/:id/atribuir" element={<AdminRoute><ProgramAssign /></AdminRoute>} />
+        <Route path="/treinos" element={<AdminRoute><Workouts /></AdminRoute>} />
+        <Route path="/treinos/novo" element={<AdminRoute><WorkoutForm /></AdminRoute>} />
+        <Route path="/treinos/:id/editar" element={<AdminRoute><WorkoutForm /></AdminRoute>} />
+        <Route path="/treinos/:id/atribuir" element={<AdminRoute><WorkoutAssign /></AdminRoute>} />
+        <Route path="/codigos" element={<AdminRoute><AccessCodes /></AdminRoute>} />
+        <Route path="/codigos/gerar" element={<AdminRoute><AccessCodeGenerate /></AdminRoute>} />
+        <Route path="/atribuicoes" element={<AdminRoute><BulkAssign /></AdminRoute>} />
+        <Route path="/analises" element={<AdminRoute><Analytics /></AdminRoute>} />
+        <Route path="/configuracoes" element={<AdminRoute><Settings /></AdminRoute>} />
+
+        <Route path="/students/new" element={<Navigate to="/alunos/nova" replace />} />
+        <Route path="/students/:id/assign" element={<LegacyRedirect to="/alunos/:id/atribuir" />} />
+        <Route path="/students/:id" element={<LegacyRedirect to="/alunos/:id" />} />
+        <Route path="/students" element={<Navigate to="/alunos" replace />} />
+        <Route path="/programs/new" element={<Navigate to="/programas/novo" replace />} />
+        <Route path="/programs/:id/edit" element={<LegacyRedirect to="/programas/:id/editar" />} />
+        <Route path="/programs/:id/assign" element={<LegacyRedirect to="/programas/:id/atribuir" />} />
+        <Route path="/programs" element={<Navigate to="/programas" replace />} />
+        <Route path="/workouts/new" element={<Navigate to="/treinos/novo" replace />} />
+        <Route path="/workouts/:id/edit" element={<LegacyRedirect to="/treinos/:id/editar" />} />
+        <Route path="/workouts/:id/assign" element={<LegacyRedirect to="/treinos/:id/atribuir" />} />
+        <Route path="/workouts" element={<Navigate to="/treinos" replace />} />
+        <Route path="/access-codes/generate" element={<Navigate to="/codigos/gerar" replace />} />
+        <Route path="/access-codes" element={<Navigate to="/codigos" replace />} />
+        <Route path="/assignments/bulk" element={<Navigate to="/atribuicoes" replace />} />
+        <Route path="/analytics" element={<Navigate to="/analises" replace />} />
+        <Route path="/settings" element={<Navigate to="/configuracoes" replace />} />
 
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>

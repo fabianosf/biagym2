@@ -45,7 +45,7 @@ export default function StudentCreate() {
   return (
     <MainLayout title="Nova aluna" subtitle="A conta nasce ativa. Entregue o e-mail e o código.">
       <div className="flex items-center gap-3 mb-6">
-        <button type="button" onClick={() => navigate('/students')} className="p-2 hover:bg-gray-100 rounded-lg text-gray-500">
+        <button type="button" onClick={() => navigate('/alunos')} className="p-2 hover:bg-gray-100 rounded-lg text-gray-500">
           <ArrowLeft size={18} />
         </button>
       </div>
@@ -65,7 +65,7 @@ export default function StudentCreate() {
                 {copied ? <CheckCheck size={16} /> : <Copy size={16} />}
                 {copied ? 'Copiado' : 'Copiar código'}
               </Button>
-              <Link to={`/students/${created.id}`}>
+              <Link to={`/alunos/${created.id}`}>
                 <Button type="button">Ver aluna</Button>
               </Link>
             </div>

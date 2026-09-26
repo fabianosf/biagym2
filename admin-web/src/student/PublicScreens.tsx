@@ -12,7 +12,7 @@ export function OnboardingScreen() {
   const muted = dark ? 'text-slate-400' : 'text-slate-500'
   return (
     <PublicShell>
-      <div className="min-h-screen flex flex-col items-center justify-between px-7 py-16 text-center">
+      <div className="min-h-dvh flex flex-col items-center justify-between px-7 py-16 text-center">
         <div>
           <div className="mx-auto mb-5 w-36 h-36 rounded-full border-2 border-[#22D3EE] flex items-center justify-center text-[#22D3EE]">
             <Activity size={72} />
@@ -28,7 +28,7 @@ export function OnboardingScreen() {
           <div className="flex flex-col items-center gap-2 text-[#22D3EE]"><Activity /><span className={dark ? 'text-white' : 'text-slate-900'}>Foco em mulheres</span></div>
           <div className="flex flex-col items-center gap-2 text-[#22D3EE]"><BarChart3 /><span className={dark ? 'text-white' : 'text-slate-900'}>Resultados reais</span></div>
         </div>
-        <CyanButton onClick={() => { localStorage.setItem(SEEN, '1'); navigate('/aluno/login') }}>Começar</CyanButton>
+        <CyanButton onClick={() => { localStorage.setItem(SEEN, '1'); navigate('/aluno') }}>Começar</CyanButton>
       </div>
     </PublicShell>
   )
@@ -61,7 +61,7 @@ export function LoginScreen() {
 
   return (
     <PublicShell>
-      <form onSubmit={submit} className="min-h-screen flex flex-col items-center justify-center px-7 gap-4">
+      <form onSubmit={submit} className="min-h-dvh flex flex-col items-center justify-center px-7 gap-4">
         <div className="w-24 h-24 rounded-full border-2 border-[#22D3EE] flex items-center justify-center text-[#22D3EE] mb-1">
           <User size={42} />
         </div>
@@ -80,8 +80,8 @@ export function LoginScreen() {
           <CyanButton type="submit">{isLoading ? 'Entrando...' : 'Entrar'}</CyanButton>
         </div>
         <p className={`text-sm ${muted}`}>Acesso exclusivo para alunos <span className="text-[#22D3EE] font-bold">BiaGym</span></p>
-        <Link to="/aluno/cadastro" className="text-[#22D3EE] text-sm font-semibold">Não há cadastro público</Link>
-        <Link to="/aluno/recuperar" className="text-[#22D3EE] text-sm font-semibold">Não há senha para recuperar</Link>
+        <Link to="/aluno/cadastro" className="text-[#22D3EE] text-sm font-semibold">Como entrar</Link>
+        <Link to="/aluno/recuperar" className="text-[#22D3EE] text-sm font-semibold">Perdi o código</Link>
         <Link to="/aluno/sem-codigo" className={`text-sm ${muted}`}>Não tenho código</Link>
       </form>
     </PublicShell>
@@ -97,9 +97,13 @@ export function RegisterScreen() {
     <PublicShell>
       <div className="px-6 py-14 space-y-4 text-center">
         <div className="flex items-center justify-center gap-2 text-[#22D3EE] font-extrabold text-2xl"><Dumbbell /> BiaGym</div>
-        <h1 className="text-3xl font-extrabold">Sem cadastro público</h1>
-        <p className={`text-sm ${muted}`}>O acesso é o código do treinador. Ele cria a conta, ativa e envia o e-mail com o código. Esta tela não cria conta.</p>
-        <CyanButton onClick={() => navigate('/aluno/login')}>Entrar com e-mail e código</CyanButton>
+        <h1 className="text-3xl font-extrabold">Como entrar</h1>
+        <ol className={`text-sm text-left space-y-3 ${muted}`}>
+          <li><span className="text-[#22D3EE] font-extrabold">1.</span> O treinador cria a sua conta.</li>
+          <li><span className="text-[#22D3EE] font-extrabold">2.</span> Ele te entrega o e-mail e o código.</li>
+          <li><span className="text-[#22D3EE] font-extrabold">3.</span> Você entra com esses dois dados.</li>
+        </ol>
+        <CyanButton onClick={() => navigate('/aluno')}>Entrar com e-mail e código</CyanButton>
       </div>
     </PublicShell>
   )
@@ -111,12 +115,12 @@ export function ForgotScreen() {
   const muted = dark ? 'text-slate-400' : 'text-slate-500'
   return (
     <PublicShell>
-      <div className="min-h-screen flex flex-col items-center justify-center px-7 text-center gap-4">
+      <div className="min-h-dvh flex flex-col items-center justify-center px-7 text-center gap-4">
         <Dumbbell size={56} className="text-[#22D3EE]" />
         <h1 className="text-3xl font-extrabold">BiaGym</h1>
         <h2 className="text-2xl font-bold mt-4">Sem recuperação de senha</h2>
         <p className={muted}>O aluno não tem senha. O acesso é o código do treinador. Se perdeu o código, peça outro a ele. Esta tela não envia e-mail.</p>
-        <CyanButton onClick={() => navigate('/aluno/login')}>Entrar com e-mail e código</CyanButton>
+        <CyanButton onClick={() => navigate('/aluno')}>Entrar com e-mail e código</CyanButton>
       </div>
     </PublicShell>
   )
@@ -128,12 +132,12 @@ export function NoCodeScreen() {
   const muted = dark ? 'text-slate-400' : 'text-slate-500'
   return (
     <PublicShell>
-      <div className="min-h-screen px-7 py-10 flex flex-col gap-4">
-        <button type="button" className="text-[#22D3EE] font-semibold text-left" onClick={() => navigate('/aluno/login')}>← Voltar ao login</button>
+      <div className="min-h-dvh px-7 py-10 flex flex-col gap-4">
+        <button type="button" className="text-[#22D3EE] font-semibold text-left" onClick={() => navigate('/aluno')}>← Voltar ao login</button>
         <div className="mx-auto w-20 h-20 rounded-full bg-[#083344] flex items-center justify-center text-[#22D3EE]"><KeyRound size={36} /></div>
         <h1 className="text-2xl font-extrabold text-center">Não tenho código</h1>
         <p className={`text-center ${muted}`}>O acesso ao BiaGym é liberado pelo seu treinador. Peça o e-mail cadastrado e o código de acesso.</p>
-        <CyanButton onClick={() => navigate('/aluno/login')}>Ir para o login</CyanButton>
+        <CyanButton onClick={() => navigate('/aluno')}>Ir para o login</CyanButton>
       </div>
     </PublicShell>
   )

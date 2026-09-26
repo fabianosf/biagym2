@@ -1,6 +1,7 @@
 import { Navigate } from 'react-router-dom'
 import { useAdminAuthStore } from '../store/adminAuthStore'
 import { useStudentAuthStore } from '../store/studentAuthStore'
+import { LoginScreen } from '../student/PublicScreens'
 
 export function AuthLoading() {
   return (
@@ -26,7 +27,7 @@ export function StudentRoute({ children }: { children: React.ReactNode }) {
   const user = useStudentAuthStore((s) => s.user)
 
   if (isHydrating) return <AuthLoading />
-  if (!isAuthenticated || user?.role !== 'student') return <Navigate to="/aluno/login" replace />
+  if (!isAuthenticated || user?.role !== 'student') return <Navigate to="/aluno" replace />
   return <>{children}</>
 }
 
@@ -37,6 +38,16 @@ export function PublicAdminRoute({ children }: { children: React.ReactNode }) {
 
   if (isHydrating) return <AuthLoading />
   if (isAuthenticated && user?.role === 'admin') return <Navigate to="/" replace />
+  return <>{children}</>
+}
+
+export function StudentDoor({ children }: { children: React.ReactNode }) {
+  const isAuthenticated = useStudentAuthStore((s) => s.isAuthenticated)
+  const isHydrating = useStudentAuthStore((s) => s.isHydrating)
+  const user = useStudentAuthStore((s) => s.user)
+
+  if (isHydrating) return <AuthLoading />
+  if (!isAuthenticated || user?.role !== 'student') return <LoginScreen />
   return <>{children}</>
 }
 

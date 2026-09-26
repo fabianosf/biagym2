@@ -86,7 +86,7 @@ export function FileUpload({
             </p>
             <p className="text-xs text-gray-400 mt-1">
               {isVideo
-                ? 'MP4, WebM ou MOV — até 500 MB'
+                ? 'MP4, WebM ou MOV — até 50 MB'
                 : 'JPG, PNG ou WebP — até 10 MB'}
             </p>
           </div>

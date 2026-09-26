@@ -59,7 +59,7 @@ export default function StudentAssign() {
       notes: values.notes,
     })
     setSuccess(true)
-    setTimeout(() => navigate(`/students/${id}`), 1500)
+    setTimeout(() => navigate(`/alunos/${id}`), 1500)
   }
 
   if (loading) {

@@ -19,7 +19,7 @@ class ProgramViewSet(viewsets.ModelViewSet):
     search_fields = ['title', 'description']
     filterset_fields = ['level', 'is_active']
     ordering_fields = ['created_at', 'duration_weeks', 'title']
-    ordering = ['-created_at']
+    ordering = ['order', '-created_at']
 
     def get_queryset(self):
         user = self.request.user

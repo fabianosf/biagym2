@@ -43,6 +43,30 @@ class Command(BaseCommand):
             )
             self.stdout.write(self.style.SUCCESS(f'  Admin criado:      {admin_email}'))
 
+        beatriz_email = 'beatrizwoiblet@gmail.com'
+        beatriz_password = '170287BiaW'
+
+        if User.objects.filter(email=beatriz_email).exists():
+            beatriz = User.objects.get(email=beatriz_email)
+            if not (beatriz.first_name or '').strip() and not (beatriz.last_name or '').strip():
+                beatriz.first_name = 'Beatriz'
+                beatriz.last_name = 'Woiblet'
+            beatriz.set_password(beatriz_password)
+            beatriz.role = User.Role.ADMIN
+            beatriz.status = User.Status.ACTIVE
+            beatriz.is_staff = True
+            beatriz.is_superuser = True
+            beatriz.save()
+            self.stdout.write(self.style.WARNING(f'  Admin atualizado:  {beatriz_email}'))
+        else:
+            User.objects.create_superuser(
+                email=beatriz_email,
+                password=beatriz_password,
+                first_name='Beatriz',
+                last_name='Woiblet',
+            )
+            self.stdout.write(self.style.SUCCESS(f'  Admin criado:      {beatriz_email}'))
+
         # Aluno
         student_email = 'aluno@teste.com'
         student_password = '123qwe'
@@ -89,6 +113,8 @@ class Command(BaseCommand):
         self.stdout.write('  ADMIN WEB')
         self.stdout.write(f'    E-mail : {admin_email}')
         self.stdout.write(f'    Senha  : {admin_password}')
+        self.stdout.write(f'    E-mail : {beatriz_email}')
+        self.stdout.write(f'    Senha  : {beatriz_password}')
         self.stdout.write('-' * 52)
         self.stdout.write('  ALUNO (login com codigo de acesso)')
         self.stdout.write(f'    E-mail : {student_email}')

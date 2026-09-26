@@ -8,7 +8,7 @@ const pt = {
     programs: 'Programas',
     workouts: 'Treinos',
     codes: 'Códigos',
-    analytics: 'Analytics',
+    analytics: 'Análises',
     settings: 'Configurações',
     logout: 'Sair',
     collapse: 'Recolher',

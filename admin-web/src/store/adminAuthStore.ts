@@ -55,7 +55,7 @@ export const useAdminAuthStore = create<AdminAuthState>()(
           })
           if (user.role !== 'admin') {
             await adminAuthService.logout()
-            throw new Error('Este painel é só para administradores. Alunos: use /aluno/login')
+            throw new Error('Este painel é só para administradores. Alunos: use /aluno')
           }
           set({ user, isAuthenticated: true, isLoading: false })
         } catch (err: unknown) {

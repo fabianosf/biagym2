@@ -2,7 +2,7 @@ import api from './api'
 import type { Program, ProgramFormData, PaginatedResponse } from '../types'
 
 export const programService = {
-  async list(params?: { search?: string; level?: string; page?: number }) {
+  async list(params?: { search?: string; level?: string; page?: number; page_size?: number }) {
     const { data } = await api.get<PaginatedResponse<Program>>('/programs/', { params })
     return data
   },

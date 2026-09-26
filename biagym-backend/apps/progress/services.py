@@ -15,6 +15,20 @@ class ProgressService:
             duration_seconds=duration_seconds,
             calories=calories
         )
+
+        if user.role == User.Role.STUDENT:
+            from apps.notifications.services import NotificationService
+            name = user.get_full_name() or user.email
+            when = timezone.localtime(progress.completed_at).strftime('%d/%m/%Y %H:%M')
+            admins = User.objects.filter(role=User.Role.ADMIN, is_active=True)
+            for admin in admins:
+                NotificationService.create_notification(
+                    user=admin,
+                    title='Treino concluído',
+                    message=f'{name} concluiu {workout.title} em {when}.',
+                    type='treino',
+                    reference_id=str(user.id),
+                )
         
         # Check for streak achievement
         ProgressService.update_streak(user)

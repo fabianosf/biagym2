@@ -175,7 +175,7 @@ export const adminApi = createApiClient(ADMIN_ACCESS_KEY, ADMIN_REFRESH_KEY, '/l
 export const studentApi = createApiClient(
   STUDENT_ACCESS_KEY,
   STUDENT_REFRESH_KEY,
-  '/aluno/login',
+  '/aluno',
   clearStudentTokens
 )
 

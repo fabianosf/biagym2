@@ -11,6 +11,8 @@ export default function Login() {
   const { login, isLoading, error, clearError } = useAdminAuthStore()
   const navigate = useNavigate()
   const { dark } = useAuthTheme()
+  const accent = dark ? 'text-[#22D3EE] border-[#22D3EE]' : 'text-[#0F766E] border-[#0F766E]'
+  const muted = dark ? 'text-slate-400' : 'text-[#57534E]'
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -25,12 +27,12 @@ export default function Login() {
 
   return (
     <PublicShell>
-      <form onSubmit={handleSubmit} className="min-h-screen flex flex-col items-center justify-center px-7 gap-4">
-        <div className="w-24 h-24 rounded-full border-2 border-[#22D3EE] flex items-center justify-center text-[#22D3EE] mb-1">
+      <form onSubmit={handleSubmit} className="min-h-dvh flex flex-col items-center justify-center px-7 gap-4">
+        <div className={`w-24 h-24 rounded-full border-2 flex items-center justify-center mb-1 ${accent}`}>
           <Shield size={42} />
         </div>
-        <h1 className="text-4xl font-extrabold text-[#22D3EE] mb-1">BiaGym</h1>
-        <p className={`text-sm mb-3 ${dark ? 'text-slate-400' : 'text-slate-500'}`}>Painel administrativo</p>
+        <h1 className={`text-4xl font-extrabold mb-1 ${accent}`}>BiaGym</h1>
+        <p className={`text-sm mb-3 ${muted}`}>Painel administrativo</p>
         {error && <p className="text-red-400 text-sm text-center">{error}</p>}
         <Field
           icon={<Mail size={18} />}
@@ -54,10 +56,10 @@ export default function Login() {
         <div className="w-full pt-2">
           <CyanButton type="submit">{isLoading ? 'Entrando...' : 'Entrar'}</CyanButton>
         </div>
-        <p className={`text-sm ${dark ? 'text-slate-400' : 'text-slate-500'}`}>
+        <p className={`text-sm ${muted}`}>
           Acesso exclusivo para administradores
         </p>
-        <Link to="/aluno/login" className="text-[#22D3EE] text-sm font-semibold">
+        <Link to="/aluno" className={`text-sm font-semibold ${accent}`}>
           Entrar na área do aluno
         </Link>
       </form>

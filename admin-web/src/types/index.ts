@@ -43,6 +43,13 @@ export interface Student {
   updated_at: string
 }
 
+export interface FinishedWorkout {
+  id: string
+  workout_title: string
+  completed_at: string
+  duration_seconds: number
+}
+
 export interface StudentProgress {
   user_id: string
   user_name: string
@@ -51,6 +58,7 @@ export interface StudentProgress {
   completion_rate: number
   current_streak: number
   longest_streak: number
+  finished_workouts: FinishedWorkout[]
 }
 
 // ─── Programs ─────────────────────────────────────────────────────────────────
@@ -62,6 +70,7 @@ export interface Program {
   title: string
   description: string
   cover_image?: string
+  preview_video?: string
   duration_weeks: number
   level: ProgramLevel
   is_active: boolean
@@ -126,14 +135,24 @@ export interface WorkoutFormData {
 
 // ─── Assignments ──────────────────────────────────────────────────────────────
 
+export interface AssignmentMedia {
+  title?: string
+  thumbnail_url?: string
+  video_url?: string
+  cover_image?: string
+  order?: number
+}
+
 export interface Assignment {
   id: string
   user: string
   user_email?: string
   program?: string
   program_title?: string
+  program_data?: AssignmentMedia
   workout?: string
   workout_title?: string
+  workout_data?: AssignmentMedia
   assigned_by?: string
   status: 'active' | 'completed' | 'locked'
   notes?: string
@@ -196,6 +215,15 @@ export interface DashboardStats {
   top_students: { id: string; name: string; email: string; completions: number }[]
   popular_workouts: { id: string; title: string; completions: number }[]
   recent_signups: Student[]
+  student_followup: {
+    id: string
+    name: string
+    email: string
+    assigned_workouts: number
+    completions: number
+    last_completed_at: string | null
+    situation: 'em_dia' | 'sem_treinar' | 'sem_atribuicao'
+  }[]
 }
 
 // ─── Pagination ───────────────────────────────────────────────────────────────

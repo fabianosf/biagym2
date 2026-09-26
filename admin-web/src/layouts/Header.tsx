@@ -1,8 +1,9 @@
-import { Bell, Search, Menu, X } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Bell, Menu, X } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
 import clsx from 'clsx'
 import { useAdminAuthStore } from '../store/adminAuthStore'
-import { useTranslation } from '../i18n/useTranslation'
+import { adminApi } from '../services/api'
 import type { AuthUser } from '../types'
 
 interface HeaderProps {
@@ -13,9 +14,57 @@ interface HeaderProps {
   onCloseMenu?: () => void
 }
 
+interface AdminNotice {
+  id: string
+  title: string
+  message: string
+  reference_id?: string | null
+  is_read: boolean
+  created_at: string
+}
+
+function noticeList(data: unknown): AdminNotice[] {
+  if (Array.isArray(data)) return data as AdminNotice[]
+  if (data && typeof data === 'object' && Array.isArray((data as { results?: AdminNotice[] }).results)) {
+    return (data as { results: AdminNotice[] }).results
+  }
+  return []
+}
+
 export function Header({ title, subtitle, onMenuClick, menuOpen, onCloseMenu }: HeaderProps) {
   const user = useAdminAuthStore((s: { user: AuthUser | null }) => s.user)
-  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const panelRef = useRef<HTMLDivElement>(null)
+  const [open, setOpen] = useState(false)
+  const [notices, setNotices] = useState<AdminNotice[]>([])
+  const [unread, setUnread] = useState(0)
+
+  const loadNotices = () => {
+    adminApi.get('/notifications/').then(({ data }) => setNotices(noticeList(data))).catch(() => setNotices([]))
+    adminApi.get('/notifications/unread_count/').then(({ data }) => setUnread(data.unread_count ?? 0)).catch(() => setUnread(0))
+  }
+
+  useEffect(() => {
+    loadNotices()
+  }, [])
+
+  useEffect(() => {
+    if (!open) return
+    const onPointer = (event: MouseEvent) => {
+      if (!panelRef.current?.contains(event.target as Node)) setOpen(false)
+    }
+    document.addEventListener('mousedown', onPointer)
+    return () => document.removeEventListener('mousedown', onPointer)
+  }, [open])
+
+  const openNotice = async (notice: AdminNotice) => {
+    if (!notice.is_read) {
+      await adminApi.post(`/notifications/${notice.id}/mark_read/`).catch(() => undefined)
+    }
+    setOpen(false)
+    loadNotices()
+    if (notice.reference_id) navigate(`/alunos/${notice.reference_id}`)
+  }
 
   return (
     <header
@@ -42,21 +91,55 @@ export function Header({ title, subtitle, onMenuClick, menuOpen, onCloseMenu }: 
       </div>
 
       <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
-        <div className="relative hidden md:block">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-          <input
-            type="text"
-            placeholder={t('nav.search')}
-            className="pl-9 pr-4 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-200 focus:border-primary-600 bg-gray-50 dark:bg-gray-800 dark:text-gray-100 w-56"
-          />
+        <div className="relative" ref={panelRef}>
+          <button
+            type="button"
+            className="relative p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-600 dark:text-gray-300"
+            aria-label="Avisos"
+            aria-expanded={open}
+            onClick={() => {
+              const next = !open
+              setOpen(next)
+              if (next) loadNotices()
+            }}
+          >
+            <Bell size={18} />
+            {unread > 0 && (
+              <span className="absolute top-1 right-1 min-w-[16px] h-4 px-1 rounded-full bg-primary-600 text-white text-[10px] font-bold leading-4 text-center">
+                {unread > 9 ? '9+' : unread}
+              </span>
+            )}
+          </button>
+          {open && (
+            <div className="absolute right-0 top-full mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-lg z-20">
+              <p className="px-3 py-2 text-xs font-semibold text-gray-500 dark:text-gray-400 border-b border-gray-100 dark:border-gray-800">
+                Avisos
+              </p>
+              {notices.length === 0 ? (
+                <p className="px-3 py-4 text-sm text-gray-400">Nenhum aviso</p>
+              ) : (
+                <ul className="max-h-80 overflow-y-auto">
+                  {notices.map((notice) => (
+                    <li key={notice.id}>
+                      <button
+                        type="button"
+                        className="w-full text-left px-3 py-2 hover:bg-gray-50 dark:hover:bg-gray-800"
+                        onClick={() => openNotice(notice)}
+                      >
+                        <p className={clsx('text-sm text-gray-900 dark:text-gray-100', !notice.is_read && 'font-semibold')}>
+                          {notice.title}
+                        </p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-2">{notice.message}</p>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
         </div>
-
-        <button className="relative p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors text-gray-500 dark:text-gray-400">
-          <Bell size={18} />
-        </button>
-
         <Link
-          to="/settings"
+          to="/configuracoes"
           className="flex items-center gap-2 pl-2 border-l border-gray-200 dark:border-gray-700 hover:opacity-80 transition-opacity"
         >
           <div className="w-8 h-8 rounded-full bg-primary-600 flex items-center justify-center">
@@ -75,3 +158,4 @@ export function Header({ title, subtitle, onMenuClick, menuOpen, onCloseMenu }: 
     </header>
   )
 }
+

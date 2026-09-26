@@ -33,3 +33,129 @@
     @apply bg-primary-600 flex items-center justify-center text-white font-bold;
   }
 }
+
+/* Claro do painel: mesma paleta da área da aluna. O escuro permanece. */
+html:not(.dark) body {
+  background-color: #F6F3EE;
+  color: #1C1917;
+}
+
+html:not(.dark) .bg-gray-50,
+html:not(.dark) .hover\:bg-gray-50:hover {
+  background-color: #F6F3EE;
+}
+
+html:not(.dark) .bg-gray-100,
+html:not(.dark) .hover\:bg-gray-100:hover {
+  background-color: #E7E0D6;
+}
+
+html:not(.dark) .border-gray-100,
+html:not(.dark) .border-gray-200,
+html:not(.dark) .border-gray-300,
+html:not(.dark) .divide-gray-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #E7E0D6;
+}
+
+html:not(.dark) .text-gray-900,
+html:not(.dark) .hover\:text-gray-900:hover {
+  color: #1C1917;
+}
+
+html:not(.dark) .text-gray-400,
+html:not(.dark) .text-gray-500,
+html:not(.dark) .text-gray-600,
+html:not(.dark) .text-gray-700 {
+  color: #57534E;
+}
+
+html:not(.dark) .text-primary-500,
+html:not(.dark) .text-primary-600,
+html:not(.dark) .text-primary-700,
+html:not(.dark) .text-primary-800,
+html:not(.dark) .hover\:text-primary-600:hover {
+  color: #0F766E;
+}
+
+html:not(.dark) .bg-primary-50,
+html:not(.dark) .hover\:bg-primary-50:hover,
+html:not(.dark) .hover\:bg-primary-50\/40:hover {
+  background-color: #E7F5F3;
+}
+
+html:not(.dark) .bg-primary-100,
+html:not(.dark) .hover\:bg-primary-100:hover {
+  background-color: #CCFBF1;
+}
+
+html:not(.dark) .bg-primary-200 {
+  background-color: #99F6E4;
+}
+
+html:not(.dark) .border-primary-600,
+html:not(.dark) .hover\:border-primary-600:hover,
+html:not(.dark) .focus\:border-primary-600:focus {
+  border-color: #0F766E;
+}
+
+html:not(.dark) .bg-primary-600 {
+  background-color: #22D3EE;
+}
+
+html:not(.dark) .hover\:bg-primary-700:hover {
+  background-color: #06B6D4;
+}
+
+html:not(.dark) .bg-primary-600.text-white,
+html:not(.dark) .bg-primary-600 .text-white {
+  color: #042F3A;
+}
+
+html:not(.dark) .accent-primary-600 {
+  accent-color: #0F766E;
+}
+
+html:not(.dark) .focus\:ring-primary-200:focus,
+html:not(.dark) .focus\:ring-primary-600\/30:focus {
+  --tw-ring-color: rgb(15 118 110 / 0.35);
+}
+
+html:not(.dark) .btn-primary {
+  background-color: #22D3EE;
+  color: #042F3A;
+}
+
+html:not(.dark) .btn-primary:hover {
+  background-color: #06B6D4;
+}
+
+html:not(.dark) .btn-secondary {
+  background-color: #ffffff;
+  color: #1C1917;
+  border-color: #E7E0D6;
+}
+
+html:not(.dark) .btn-secondary:hover {
+  background-color: #F6F3EE;
+}
+
+html:not(.dark) .input-base {
+  background-color: #ffffff;
+  border-color: #E7E0D6;
+  color: #1C1917;
+}
+
+html:not(.dark) .input-base:focus {
+  border-color: #0F766E;
+  --tw-ring-color: rgb(15 118 110 / 0.35);
+}
+
+html:not(.dark) .card {
+  background-color: #ffffff;
+  border-color: #E7E0D6;
+}
+
+html:not(.dark) .brand-avatar {
+  background-color: #22D3EE;
+  color: #042F3A;
+}

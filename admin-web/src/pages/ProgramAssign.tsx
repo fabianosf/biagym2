@@ -37,7 +37,7 @@ export default function ProgramAssign() {
     if (!id || id === 'undefined') {
       setLoading(false)
       toast.error('Programa inválido.')
-      navigate('/programs')
+      navigate('/programas')
       return
     }
     Promise.all([
@@ -50,7 +50,7 @@ export default function ProgramAssign() {
       })
       .catch(() => {
         toast.error('Não foi possível carregar o programa.')
-        navigate('/programs')
+        navigate('/programas')
       })
       .finally(() => setLoading(false))
   }, [id, navigate, toast])
@@ -105,7 +105,7 @@ export default function ProgramAssign() {
     >
       <div className="flex items-center gap-3 mb-6">
         <button
-          onClick={() => navigate('/programs')}
+          onClick={() => navigate('/programas')}
           className="p-2 hover:bg-gray-100 rounded-lg text-gray-500 transition-colors"
         >
           <ArrowLeft size={18} />
@@ -151,7 +151,7 @@ export default function ProgramAssign() {
                   </span>
                 </div>
                 <Link
-                  to={`/programs/${program.id}/edit`}
+                  to={`/programas/${program.id}/editar`}
                   className="text-sm text-primary-600 hover:underline mt-3 inline-block"
                 >
                   Editar programa
@@ -195,7 +195,7 @@ export default function ProgramAssign() {
               <Button
                 type="button"
                 variant="secondary"
-                onClick={() => navigate('/programs')}
+                onClick={() => navigate('/programas')}
                 className="w-full"
               >
                 Voltar à lista

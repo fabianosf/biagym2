@@ -11,6 +11,7 @@ export interface StudentWorkout {
   type?: string
   calories_estimate?: number
   equipment?: string[]
+  order?: number
   is_favorite?: boolean
   is_completed?: boolean
   instructions?: string
@@ -80,7 +81,7 @@ export const studentContent = {
   favorites: async () => list<StudentWorkout>((await studentApi.get('/workouts/favorites/')).data),
   toggleFavorite: async (id: string) => (await studentApi.post(`/workouts/${id}/favorite/`)).data as { is_favorite: boolean },
   complete: async (id: string, durationSeconds: number, calories?: number) =>
-    studentApi.post(`/workouts/${id}/complete/`, { duration_seconds: durationSeconds, calories }),
+    (await studentApi.post<{ current_streak: number }>(`/workouts/${id}/complete/`, { duration_seconds: durationSeconds, calories })).data,
   stats: async () => (await studentApi.get<UserStats>('/progress/workout-progress/stats/')).data,
   history: async (days: number) => {
     const { data } = await studentApi.get<{ history: Record<string, HistoryItem[]> }>('/progress/workout-progress/history/', { params: { days } })

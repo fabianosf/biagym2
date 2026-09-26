@@ -146,7 +146,7 @@ export default function AccessCodeGenerate() {
             </div>
 
             <div className="mt-4 pt-4 border-t border-gray-100 flex gap-3">
-              <Button variant="secondary" onClick={() => navigate('/access-codes')} className="flex-1">
+              <Button variant="secondary" onClick={() => navigate('/codigos')} className="flex-1">
                 Ver todos os códigos
               </Button>
               <Button onClick={() => setGeneratedCodes([])} variant="ghost" className="flex-1">

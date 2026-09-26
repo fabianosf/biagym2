@@ -46,6 +46,7 @@ export default function Workouts() {
         search,
         level: levelFilter || undefined,
         type: typeFilter || undefined,
+        page_size: 100,
       })
       setWorkouts(Array.isArray(data) ? data : data.results ?? [])
       setTotal(Array.isArray(data) ? data.length : data.count ?? 0)
@@ -60,6 +61,25 @@ export default function Workouts() {
     if (!deleteId) return
     await workoutService.delete(deleteId)
     setDeleteId(null)
+    load()
+  }
+
+  const move = async (index: number, direction: -1 | 1) => {
+    const target = index + direction
+    if (target < 0 || target >= workouts.length) return
+    const reordered = [...workouts]
+    const [item] = reordered.splice(index, 1)
+    reordered.splice(target, 0, item)
+    await Promise.all(
+      reordered.map((workout, position) =>
+        workout.order === position ? Promise.resolve() : workoutService.update(workout.id, { order: position }),
+      ),
+    )
+    load()
+  }
+
+  const toggleActive = async (workout: Workout) => {
+    await workoutService.update(workout.id, { is_active: !workout.is_active })
     load()
   }
 
@@ -97,7 +117,7 @@ export default function Workouts() {
             ))}
           </Select>
         </div>
-        <Link to="/workouts/new">
+        <Link to="/treinos/novo">
           <Button>
             <Plus size={16} /> Novo Treino
           </Button>
@@ -110,7 +130,7 @@ export default function Workouts() {
             <div className="animate-spin w-8 h-8 border-4 border-primary-600 border-t-transparent rounded-full" />
           </div>
         ) : (
-          <Table>
+          <Table className="min-w-[48rem]">
             <TableHead>
               <tr>
                 <Th>Treino</Th>
@@ -131,20 +151,29 @@ export default function Workouts() {
                   </td>
                 </tr>
               )}
-              {workouts.map((workout) => (
+              {workouts.map((workout, index) => (
                 <tr key={workout.id} className="hover:bg-gray-50 transition-colors">
                   <Td>
                     <div className="flex items-center gap-3">
                       {workout.thumbnail_url && !isBrokenStorageUrl(workout.thumbnail_url) ? (
                         <img
                           src={workout.thumbnail_url}
-                          alt={workout.title}
-                          className="w-10 h-10 rounded-lg object-cover flex-shrink-0"
+                          alt=""
+                          className="w-10 h-10 rounded-lg object-cover flex-shrink-0 bg-gray-900"
+                        />
+                      ) : workout.video_url ? (
+                        <video
+                          src={`${workout.video_url}#t=0.5`}
+                          muted
+                          playsInline
+                          preload="metadata"
+                          onLoadedMetadata={(event) => {
+                            event.currentTarget.currentTime = 0.5
+                          }}
+                          className="w-10 h-10 rounded-lg object-cover flex-shrink-0 bg-gray-900"
                         />
                       ) : (
-                        <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-100 to-blue-200 flex items-center justify-center flex-shrink-0">
-                          <span className="text-lg">🏋️</span>
-                        </div>
+                        <div className="w-10 h-10 rounded-lg bg-gray-100 flex-shrink-0" />
                       )}
                       <div>
                         <p className="font-medium text-gray-900 max-w-[200px] truncate">{workout.title}</p>
@@ -192,16 +221,39 @@ export default function Workouts() {
                     </Badge>
                   </Td>
                   <Td>
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <button
+                        type="button"
+                        onClick={() => move(index, -1)}
+                        disabled={index === 0}
+                        className="text-xs font-medium text-gray-600 hover:text-primary-600 disabled:opacity-30"
+                      >
+                        Subir
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => move(index, 1)}
+                        disabled={index === workouts.length - 1}
+                        className="text-xs font-medium text-gray-600 hover:text-primary-600 disabled:opacity-30"
+                      >
+                        Descer
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => toggleActive(workout)}
+                        className={`text-xs font-medium hover:underline ${workout.is_active ? 'text-amber-700' : 'text-green-600'}`}
+                      >
+                        {workout.is_active ? 'Pausar' : 'Ativar'}
+                      </button>
                       <Link
-                        to={`/workouts/${workout.id}/assign`}
+                        to={`/treinos/${workout.id}/atribuir`}
                         className="p-1.5 hover:bg-primary-50 rounded text-gray-400 hover:text-primary-600 transition-colors"
                         title="Atribuir alunos"
                       >
                         <UserPlus size={14} />
                       </Link>
                       <Link
-                        to={`/workouts/${workout.id}/edit`}
+                        to={`/treinos/${workout.id}/editar`}
                         className="p-1.5 hover:bg-blue-50 rounded text-gray-400 hover:text-blue-500 transition-colors"
                         title="Editar"
                       >

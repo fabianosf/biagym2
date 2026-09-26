@@ -44,7 +44,7 @@ interface StatCardProps {
 
 function StatCard({ title, value, icon: Icon, color, bg, to, sub }: StatCardProps) {
   const content = (
-    <Card className="hover:shadow-md transition-shadow">
+    <Card className={to ? 'hover:shadow-md transition-shadow' : undefined}>
       <div className="flex items-center justify-between">
         <div>
           <p className="text-sm text-gray-500 dark:text-gray-400 font-medium">{title}</p>
@@ -104,7 +104,7 @@ export default function Dashboard() {
           icon={Users}
           color="text-primary-600"
           bg="bg-primary-50 dark:bg-primary-950/40"
-          to="/students"
+          to="/alunos"
         />
         <StatCard
           title="Alunos Ativos"
@@ -113,6 +113,7 @@ export default function Dashboard() {
           color="text-green-600"
           bg="bg-green-50 dark:bg-green-950/40"
           sub={`${stats.activation_rate}% ativação`}
+          to="/alunos?status=active"
         />
         <StatCard
           title="Pendentes"
@@ -120,6 +121,7 @@ export default function Dashboard() {
           icon={Clock}
           color="text-yellow-600"
           bg="bg-yellow-50 dark:bg-yellow-950/40"
+          to="/alunos?status=pending"
         />
         <StatCard
           title="Bloqueados"
@@ -127,6 +129,7 @@ export default function Dashboard() {
           icon={UserX}
           color="text-red-600"
           bg="bg-red-50 dark:bg-red-950/40"
+          to="/alunos?status=blocked"
         />
       </div>
 
@@ -137,7 +140,7 @@ export default function Dashboard() {
           icon={ListChecks}
           color="text-purple-600"
           bg="bg-purple-50 dark:bg-purple-950/40"
-          to="/programs"
+          to="/programas"
         />
         <StatCard
           title="Treinos"
@@ -145,7 +148,7 @@ export default function Dashboard() {
           icon={Dumbbell}
           color="text-blue-600"
           bg="bg-blue-50 dark:bg-blue-950/40"
-          to="/workouts"
+          to="/treinos"
         />
         <StatCard
           title="Atribuições"
@@ -154,7 +157,7 @@ export default function Dashboard() {
           color="text-indigo-600"
           bg="bg-indigo-50 dark:bg-indigo-950/40"
           sub={`${stats.active_assignments} ativas`}
-          to="/assignments/bulk"
+          to="/atribuicoes"
         />
         <StatCard
           title="Treinos Completos"
@@ -163,7 +166,7 @@ export default function Dashboard() {
           color="text-orange-600"
           bg="bg-orange-50 dark:bg-orange-950/40"
           sub={`${stats.completions_this_week} esta semana`}
-          to="/analytics"
+          to="/analises"
         />
       </div>
 
@@ -223,7 +226,7 @@ export default function Dashboard() {
         <Card>
           <CardHeader>
             <CardTitle>Cadastros Recentes</CardTitle>
-            <Link to="/students" className="text-sm text-primary-600 hover:underline font-medium">
+            <Link to="/alunos" className="text-sm text-primary-600 hover:underline font-medium">
               Ver todos
             </Link>
           </CardHeader>
@@ -232,7 +235,11 @@ export default function Dashboard() {
               <p className="text-sm text-gray-400 text-center py-4">Nenhum aluno ainda</p>
             )}
             {stats.recent_signups.map((student) => (
-              <div key={student.id} className="flex items-center gap-3">
+              <Link
+                key={student.id}
+                to={`/alunos/${student.id}`}
+                className="flex items-center gap-3 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800/60 -mx-1 px-1 py-0.5"
+              >
                 <div className="w-8 h-8 rounded-full bg-primary-600 flex items-center justify-center flex-shrink-0">
                   <span className="text-white text-xs font-bold">
                     {student.first_name?.[0]?.toUpperCase() ?? '?'}
@@ -245,7 +252,7 @@ export default function Dashboard() {
                   <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{student.email}</p>
                 </div>
                 <StatusBadge status={student.status} />
-              </div>
+              </Link>
             ))}
           </div>
         </Card>
@@ -257,34 +264,40 @@ export default function Dashboard() {
         </CardHeader>
         <div className="flex flex-wrap gap-3">
           <Link
-            to="/students"
+            to="/alunos/nova"
+            className="flex items-center gap-2 px-4 py-2 bg-primary-50 dark:bg-primary-950/40 text-primary-700 dark:text-primary-300 rounded-lg text-sm font-medium hover:bg-primary-100 dark:hover:bg-primary-950/60 transition-colors"
+          >
+            <Users size={16} /> Nova aluna
+          </Link>
+          <Link
+            to="/alunos"
             className="flex items-center gap-2 px-4 py-2 bg-primary-50 dark:bg-primary-950/40 text-primary-700 dark:text-primary-300 rounded-lg text-sm font-medium hover:bg-primary-100 dark:hover:bg-primary-950/60 transition-colors"
           >
             <Users size={16} /> Gerenciar Alunos
           </Link>
           <Link
-            to="/access-codes"
+            to="/codigos"
             className="flex items-center gap-2 px-4 py-2 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 rounded-lg text-sm font-medium hover:bg-indigo-100 transition-colors"
           >
             <Key size={16} /> Gerar Códigos
           </Link>
           <Link
-            to="/programs/new"
+            to="/programas/novo"
             className="flex items-center gap-2 px-4 py-2 bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 rounded-lg text-sm font-medium hover:bg-purple-100 transition-colors"
           >
             <ListChecks size={16} /> Novo Programa
           </Link>
           <Link
-            to="/workouts/new"
+            to="/treinos/novo"
             className="flex items-center gap-2 px-4 py-2 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 rounded-lg text-sm font-medium hover:bg-blue-100 transition-colors"
           >
             <Dumbbell size={16} /> Novo Treino
           </Link>
           <Link
-            to="/analytics"
+            to="/analises"
             className="flex items-center gap-2 px-4 py-2 bg-green-50 dark:bg-green-950/40 text-green-700 dark:text-green-300 rounded-lg text-sm font-medium hover:bg-green-100 transition-colors"
           >
-            <TrendingUp size={16} /> Ver Analytics
+            <TrendingUp size={16} /> Ver análises
           </Link>
         </div>
       </Card>

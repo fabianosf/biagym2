@@ -32,13 +32,13 @@ export function Sidebar({ onNavigate, onClose }: SidebarProps) {
 
   const navItems = [
     { to: '/', label: t('nav.dashboard'), icon: LayoutDashboard, exact: true },
-    { to: '/students', label: t('nav.students'), icon: Users },
-    { to: '/assignments/bulk', label: t('nav.assignments'), icon: UserPlus },
-    { to: '/programs', label: t('nav.programs'), icon: ListChecks },
-    { to: '/workouts', label: t('nav.workouts'), icon: Dumbbell },
-    { to: '/access-codes', label: t('nav.codes'), icon: Key },
-    { to: '/analytics', label: t('nav.analytics'), icon: BarChart3 },
-    { to: '/settings', label: t('nav.settings'), icon: Settings },
+    { to: '/alunos', label: t('nav.students'), icon: Users },
+    { to: '/atribuicoes', label: t('nav.assignments'), icon: UserPlus },
+    { to: '/programas', label: t('nav.programs'), icon: ListChecks },
+    { to: '/treinos', label: t('nav.workouts'), icon: Dumbbell },
+    { to: '/codigos', label: t('nav.codes'), icon: Key },
+    { to: '/analises', label: t('nav.analytics'), icon: BarChart3 },
+    { to: '/configuracoes', label: t('nav.settings'), icon: Settings },
   ]
 
   const handleLogout = async () => {

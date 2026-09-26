@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react'
-import { Link } from 'react-router-dom'
-import { Search, ChevronLeft, ChevronRight, UserCheck, UserX, UserPlus } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { Search, ChevronLeft, ChevronRight, UserPlus } from 'lucide-react'
 import { MainLayout } from '../layouts/MainLayout'
 import { Card } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
@@ -13,13 +13,25 @@ import type { Student } from '../types'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 
+const STATUS_VALUES = new Set(['active', 'pending', 'blocked'])
+
 export default function Students() {
+  const [params, setParams] = useSearchParams()
+  const rawStatus = params.get('status') ?? ''
+  const statusFilter = STATUS_VALUES.has(rawStatus) ? rawStatus : ''
   const [students, setStudents] = useState<Student[]>([])
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState('')
   const [page, setPage] = useState(1)
+
+  const setStatusFilter = (value: string) => {
+    const next = new URLSearchParams(params)
+    if (value) next.set('status', value)
+    else next.delete('status')
+    setParams(next)
+    setPage(1)
+  }
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -49,7 +61,7 @@ export default function Students() {
   return (
     <MainLayout title="Alunos" subtitle="Crie a conta e entregue o código de acesso">
       <div className="flex justify-end mb-4">
-        <Link to="/students/new">
+        <Link to="/alunos/nova">
           <Button>
             <UserPlus size={16} />
             Nova aluna
@@ -135,7 +147,7 @@ export default function Students() {
                   <Td>
                     <div className="flex items-center gap-2">
                       <Link
-                        to={`/students/${student.id}`}
+                        to={`/alunos/${student.id}`}
                         className="text-xs font-medium text-primary-600 hover:underline"
                       >
                         Ver
@@ -143,19 +155,17 @@ export default function Students() {
                       {student.status !== 'active' && (
                         <button
                           onClick={() => handleStatus(student.id, 'active')}
-                          className="p-1 hover:bg-green-50 rounded text-gray-400 hover:text-green-500 transition-colors"
-                          title="Ativar"
+                          className="text-xs font-medium text-green-600 hover:underline"
                         >
-                          <UserCheck size={14} />
+                          Ativar
                         </button>
                       )}
                       {student.status !== 'blocked' && (
                         <button
                           onClick={() => handleStatus(student.id, 'blocked')}
-                          className="p-1 hover:bg-red-50 rounded text-gray-400 hover:text-red-500 transition-colors"
-                          title="Bloquear"
+                          className="text-xs font-medium text-red-600 hover:underline"
                         >
-                          <UserX size={14} />
+                          Bloquear
                         </button>
                       )}
                     </div>

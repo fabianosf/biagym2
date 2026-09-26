@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { MainLayout } from '../layouts/MainLayout'
 import { Card, CardHeader, CardTitle } from '../components/ui/Card'
+import { Badge } from '../components/ui/Badge'
 import { DataLoadError } from '../components/DataLoadError'
 import { useDashboardStats } from '../hooks/useDashboardStats'
 import { useChartTheme } from '../hooks/useChartTheme'
@@ -38,13 +39,24 @@ const TYPE_LABELS: Record<string, string> = {
   pilates: 'Pilates',
 }
 
+const SITUATION_LABELS = {
+  em_dia: { label: 'Em dia', variant: 'success' as const },
+  sem_treinar: { label: 'Sem treinar', variant: 'warning' as const },
+  sem_atribuicao: { label: 'Sem treino atribuído', variant: 'gray' as const },
+}
+
+function formatFollowupDate(value: string | null) {
+  if (!value) return '—'
+  return new Date(value).toLocaleDateString('pt-BR')
+}
+
 export default function Analytics() {
   const { stats, loading, error, reload } = useDashboardStats()
   const chart = useChartTheme()
 
   if (loading) {
     return (
-      <MainLayout title="Analytics">
+      <MainLayout title="Análises">
         <div className="flex items-center justify-center h-64">
           <div className="animate-spin w-10 h-10 border-4 border-primary-600 border-t-transparent rounded-full" />
         </div>
@@ -54,7 +66,7 @@ export default function Analytics() {
 
   if (!stats) {
     return (
-      <MainLayout title="Analytics" subtitle="Métricas e indicadores da plataforma">
+      <MainLayout title="Análises" subtitle="Métricas e indicadores da plataforma">
         <DataLoadError
           message={error ?? 'Não foi possível carregar analytics.'}
           onRetry={reload}
@@ -139,7 +151,41 @@ export default function Analytics() {
   }
 
   return (
-    <MainLayout title="Analytics" subtitle="Métricas e indicadores da plataforma">
+    <MainLayout title="Análises" subtitle="Métricas e indicadores da plataforma">
+      <Card className="mb-6">
+        <CardHeader>
+          <CardTitle>Acompanhamento das alunas</CardTitle>
+        </CardHeader>
+        {stats.student_followup.length === 0 ? (
+          <p className="text-sm text-gray-400 text-center py-6">Nenhuma aluna cadastrada</p>
+        ) : (
+          <ul className="divide-y divide-gray-100 dark:divide-gray-800">
+            {stats.student_followup.map((student) => {
+              const situation = SITUATION_LABELS[student.situation]
+              return (
+                <li key={student.id}>
+                  <Link
+                    to={`/alunos/${student.id}`}
+                    className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between hover:bg-gray-50 dark:hover:bg-gray-800/40 -mx-2 px-2 rounded-lg"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-medium text-gray-900 dark:text-gray-100 truncate">{student.name}</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{student.email}</p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-gray-600 dark:text-gray-300">
+                      <span>Atribuídos <strong className="text-gray-900 dark:text-gray-50 tabular-nums">{student.assigned_workouts}</strong></span>
+                      <span>Feitos <strong className="text-gray-900 dark:text-gray-50 tabular-nums">{student.completions}</strong></span>
+                      <span>Último <strong className="text-gray-900 dark:text-gray-50">{formatFollowupDate(student.last_completed_at)}</strong></span>
+                      <Badge variant={situation.variant}>{situation.label}</Badge>
+                    </div>
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </Card>
+
       <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-6">
         {kpis.map((kpi) => (
           <Card key={kpi.label}>
@@ -203,17 +249,15 @@ export default function Analytics() {
           <CardHeader>
             <CardTitle>Status dos Alunos</CardTitle>
           </CardHeader>
-          <div className="flex items-center justify-center">
-            <PieChart width={280} height={200}>
+          <div className="flex flex-col items-center">
+            <PieChart width={220} height={180}>
               <Pie
                 data={studentStatusData}
-                cx={140}
-                cy={100}
-                outerRadius={80}
-                innerRadius={45}
+                cx={110}
+                cy={90}
+                outerRadius={70}
+                innerRadius={42}
                 dataKey="value"
-                label={({ name, value }) => `${name}: ${value}`}
-                labelLine={false}
               >
                 {studentStatusData.map((entry, index) => (
                   <Cell key={index} fill={entry.color} />
@@ -221,6 +265,17 @@ export default function Analytics() {
               </Pie>
               <Tooltip contentStyle={tooltipStyle} />
             </PieChart>
+            <ul className="w-full space-y-2 pt-2">
+              {studentStatusData.map((entry) => (
+                <li key={entry.name} className="flex items-center justify-between gap-3 text-sm">
+                  <span className="flex items-center gap-2 text-gray-700 dark:text-gray-200">
+                    <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: entry.color }} />
+                    {entry.name}
+                  </span>
+                  <span className="font-semibold text-gray-900 dark:text-gray-50 tabular-nums">{entry.value}</span>
+                </li>
+              ))}
+            </ul>
           </div>
         </Card>
 
@@ -338,7 +393,7 @@ export default function Analytics() {
               </div>
             ))}
             <Link
-              to="/students"
+              to="/alunos"
               className="text-sm text-primary-600 hover:underline font-medium block text-center pt-2"
             >
               Ver todos os alunos
@@ -371,7 +426,7 @@ export default function Analytics() {
               </div>
             ))}
             <Link
-              to="/workouts"
+              to="/treinos"
               className="text-sm text-primary-600 hover:underline font-medium block text-center pt-2"
             >
               Ver biblioteca de treinos

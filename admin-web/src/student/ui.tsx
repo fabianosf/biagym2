@@ -45,7 +45,7 @@ export function ThemeToggle() {
       type="button"
       onClick={toggle}
       aria-label={dark ? 'Usar tema claro' : 'Usar tema escuro'}
-      className="absolute top-4 right-4 z-10 w-10 h-10 rounded-full border border-[#22D3EE] text-[#22D3EE] flex items-center justify-center bg-transparent"
+      className={`absolute top-4 right-4 z-10 w-10 h-10 rounded-full border flex items-center justify-center bg-transparent ${dark ? 'border-[#22D3EE] text-[#22D3EE]' : 'border-[#0F766E] text-[#0F766E]'}`}
     >
       {dark ? <Sun size={18} /> : <Moon size={18} />}
     </button>
@@ -54,9 +54,22 @@ export function ThemeToggle() {
 
 export function PublicShell({ children }: { children: React.ReactNode }) {
   const { dark } = useAuthTheme()
+  const page = dark ? '#070d18' : '#E7E0D6'
+  useEffect(() => {
+    const html = document.documentElement
+    const body = document.body
+    const prevHtml = html.style.backgroundColor
+    const prevBody = body.style.backgroundColor
+    html.style.backgroundColor = page
+    body.style.backgroundColor = page
+    return () => {
+      html.style.backgroundColor = prevHtml
+      body.style.backgroundColor = prevBody
+    }
+  }, [page])
   return (
-    <div className={dark ? 'min-h-screen bg-[#070d18] flex justify-center' : 'min-h-screen bg-slate-100 flex justify-center'}>
-      <div className={`w-full max-w-[430px] min-h-screen relative shadow-2xl ${dark ? 'bg-[#0B1220] text-white' : 'bg-white text-slate-900'}`}>
+    <div className="min-h-dvh flex justify-center" style={{ backgroundColor: page }}>
+      <div className={`w-full max-w-[430px] min-h-dvh relative shadow-2xl ${dark ? 'bg-[#0B1220] text-white' : 'bg-[#F6F3EE] text-[#1C1917]'}`}>
         <ThemeToggle />
         {children}
       </div>
@@ -78,21 +91,22 @@ export function useShellTheme(): Theme {
 function shellStyle(theme: Theme): CSSProperties {
   const dark = theme === 'dark'
   return {
-    ['--aluno-page' as string]: dark ? '#070d18' : '#e2e8f0',
-    ['--aluno-bg' as string]: dark ? '#0B1220' : '#e8eef6',
-    ['--aluno-card' as string]: dark ? '#152033' : '#ffffff',
-    ['--aluno-text' as string]: dark ? '#ffffff' : '#0f172a',
-    ['--aluno-muted' as string]: dark ? '#94a3b8' : '#64748b',
-    ['--aluno-line' as string]: dark ? '#243044' : '#e2e8f0',
-    ['--aluno-track' as string]: dark ? '#1E293B' : '#cbd5e1',
+    ['--aluno-page' as string]: dark ? '#070d18' : '#E7E0D6',
+    ['--aluno-bg' as string]: dark ? '#0B1220' : '#F6F3EE',
+    ['--aluno-card' as string]: dark ? '#152033' : '#FFFFFF',
+    ['--aluno-text' as string]: dark ? '#ffffff' : '#1C1917',
+    ['--aluno-muted' as string]: dark ? '#94a3b8' : '#57534E',
+    ['--aluno-line' as string]: dark ? '#243044' : '#E7E0D6',
+    ['--aluno-track' as string]: dark ? '#1E293B' : '#E7E0D6',
+    ['--aluno-accent' as string]: dark ? '#22D3EE' : '#0F766E',
   }
 }
 
 export function Phone({ children }: { children: React.ReactNode }) {
   const theme = useShellTheme()
   return (
-    <div className="min-h-screen flex justify-center bg-[var(--aluno-page)]" style={shellStyle(theme)}>
-      <div className="w-full max-w-[430px] min-h-screen relative shadow-2xl bg-[var(--aluno-bg)] text-[var(--aluno-text)]">
+    <div className="min-h-dvh flex justify-center bg-[var(--aluno-page)]" style={shellStyle(theme)}>
+      <div className="w-full max-w-[430px] min-h-dvh relative shadow-2xl bg-[var(--aluno-bg)] text-[var(--aluno-text)]">
         {children}
       </div>
     </div>
@@ -111,7 +125,7 @@ export function StudentBell() {
     studentContent.dashboard().then((d) => setCount(d.unread_notifications || 0)).catch(() => setCount(0))
   }, [notify])
   return (
-    <Link to="/aluno/notificacoes" className="relative text-[#22D3EE]" aria-label={t.notifications.title}>
+    <Link to="/aluno/notificacoes" className="relative text-[var(--aluno-accent)]" aria-label={t.notifications.title}>
       <Bell />
       {notify !== false && count > 0 && (
         <span className="absolute -top-1.5 -right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-[#22D3EE] text-[#042F3A] text-[10px] font-extrabold flex items-center justify-center">
@@ -125,7 +139,7 @@ export function StudentBell() {
 export function TabBar() {
   const { t } = useStudentCopy()
   const item = 'flex flex-col items-center gap-1 text-[11px] font-semibold text-[var(--aluno-muted)]'
-  const on = 'text-[#22D3EE]'
+  const on = 'text-[var(--aluno-accent)]'
   return (
     <nav className="z-20 shrink-0 grid grid-cols-4 border-t border-[var(--aluno-line)] bg-[var(--aluno-bg)] px-2 py-2">
       <NavLink to="/aluno" end className={({ isActive }) => `${item} ${isActive ? on : ''}`}>
@@ -161,7 +175,7 @@ export function Back({ to }: { to?: string }) {
     <button
       type="button"
       onClick={() => (to ? navigate(to) : navigate(-1))}
-      className="w-9 h-9 rounded-full bg-black/40 flex items-center justify-center text-[#22D3EE]"
+      className="w-9 h-9 rounded-full bg-black/40 flex items-center justify-center text-[var(--aluno-accent)]"
     >
       <ChevronLeft size={22} />
     </button>
@@ -193,10 +207,10 @@ export function Field({
 }) {
   const { dark } = useAuthTheme()
   return (
-    <label className={`w-full flex items-center gap-3 h-[54px] px-4 rounded-2xl border ${dark ? 'border-[#243044] bg-[#121A2B]' : 'border-slate-200 bg-slate-50'}`}>
-      <span className="text-slate-400">{icon}</span>
+    <label className={`w-full flex items-center gap-3 h-[54px] px-4 rounded-2xl border ${dark ? 'border-[#243044] bg-[#121A2B]' : 'border-[#E7E0D6] bg-white'}`}>
+      <span className={dark ? 'text-slate-400' : 'text-[#57534E]'}>{icon}</span>
       <input
-        className={`flex-1 bg-transparent outline-none placeholder:text-slate-400 ${dark ? 'text-white' : 'text-slate-900'}`}
+        className={`flex-1 bg-transparent outline-none ${dark ? 'text-white placeholder:text-slate-400' : 'text-[#1C1917] placeholder:text-[#57534E]'}`}
         placeholder={placeholder}
         value={value}
         type={type}
@@ -213,7 +227,7 @@ export function Ring({ percent }: { percent: number }) {
   const offset = c * (1 - Math.min(100, Math.max(0, percent)) / 100)
   return (
     <svg width="28" height="28" viewBox="0 0 28 28">
-      <circle cx="14" cy="14" r={r} stroke="#1E293B" strokeWidth="3" fill="none" />
+      <circle cx="14" cy="14" r={r} stroke="var(--aluno-track)" strokeWidth="3" fill="none" />
       <circle cx="14" cy="14" r={r} stroke="#22D3EE" strokeWidth="3" fill="none" strokeDasharray={c} strokeDashoffset={offset} strokeLinecap="round" transform="rotate(-90 14 14)" />
     </svg>
   )

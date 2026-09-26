@@ -58,17 +58,17 @@ export default function ProgramForm() {
       if (isEdit && id) {
         await programService.update(id, payload)
         toast.success('Programa atualizado com sucesso!')
-        navigate('/programs')
+        navigate('/programas')
       } else {
         const created = await programService.create(payload)
         if (!created?.id) {
           toast.success('Programa criado com sucesso!')
           toast.info('Use "Atribuir alunos" na lista de programas.')
-          navigate('/programs')
+          navigate('/programas')
           return
         }
         toast.success('Programa criado! Agora selecione os alunos.')
-        navigate(`/programs/${created.id}/assign`)
+        navigate(`/programas/${created.id}/atribuir`)
       }
     } catch (err: any) {
       toast.error(err?.readableMessage ?? 'Erro ao salvar programa.')
@@ -172,7 +172,7 @@ export default function ProgramForm() {
             </div>
 
             <div className="flex gap-3 pt-2">
-              <Button type="button" variant="secondary" onClick={() => navigate('/programs')} className="flex-1">
+              <Button type="button" variant="secondary" onClick={() => navigate('/programas')} className="flex-1">
                 Cancelar
               </Button>
               <Button type="submit" isLoading={isSubmitting} className="flex-1">

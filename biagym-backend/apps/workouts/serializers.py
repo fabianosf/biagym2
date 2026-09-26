@@ -164,15 +164,16 @@ class WorkoutListSerializer(serializers.ModelSerializer):
     thumbnail_url = serializers.SerializerMethodField()
     video_url = serializers.SerializerMethodField()
     program_cover = serializers.SerializerMethodField()
+    program_title = serializers.ReadOnlyField(source='program.title')
     level_display = serializers.CharField(source='get_level_display', read_only=True)
     type_display = serializers.CharField(source='get_type_display', read_only=True)
 
     class Meta:
         model = Workout
         fields = [
-            'id', 'title', 'thumbnail_url', 'video_url', 'program_cover',
+            'id', 'title', 'thumbnail_url', 'video_url', 'program_cover', 'program_title',
             'duration_minutes', 'level', 'level_display', 'type', 'type_display',
-            'calories_estimate', 'description',
+            'calories_estimate', 'description', 'is_active', 'order',
         ]
 
     def get_thumbnail_url(self, obj):

@@ -11,7 +11,9 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(({ className, error, c
       <select
         ref={ref}
         className={clsx(
-          'w-full border rounded-lg px-3 py-2 text-sm bg-white transition-all outline-none appearance-none cursor-pointer',
+          'w-full border rounded-lg px-3 py-2 text-sm transition-all outline-none appearance-none cursor-pointer',
+          'text-gray-900 bg-white border-gray-300',
+          'dark:bg-gray-900 dark:text-gray-100 dark:border-gray-700',
           error
             ? 'border-red-400 focus:ring-2 focus:ring-red-200'
             : 'border-gray-300 focus:ring-2 focus:ring-primary-200 focus:border-primary-600',

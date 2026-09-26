@@ -103,17 +103,17 @@ export default function WorkoutForm() {
       if (isEdit && id) {
         await workoutService.update(id, payload)
         toast.success('Treino atualizado com sucesso!')
-        navigate('/workouts')
+        navigate('/treinos')
       } else {
         const created = await workoutService.create(payload)
         if (!created?.id) {
           toast.success('Treino criado com sucesso!')
           toast.info('Use "Atribuir alunos" na lista de treinos.')
-          navigate('/workouts')
+          navigate('/treinos')
           return
         }
         toast.success('Treino criado! Agora selecione os alunos.')
-        navigate(`/workouts/${created.id}/assign`)
+        navigate(`/treinos/${created.id}/atribuir`)
       }
     } catch (err: any) {
       toast.error(err?.readableMessage ?? 'Erro ao salvar treino.')
@@ -183,7 +183,7 @@ export default function WorkoutForm() {
               value={videoUrl}
               onChange={(url) => { setVideoUrl(url); setValue('video_url', url) }}
               label="Vídeo do Treino *"
-              hint="MP4, WebM ou MOV — até 500 MB"
+              hint="MP4, WebM ou MOV — até 50 MB"
             />
             {!videoUrl && errors.video_url && (
               <p className="text-xs text-red-500 mt-1">{errors.video_url.message}</p>
@@ -300,7 +300,7 @@ export default function WorkoutForm() {
             </div>
 
             <div className="flex gap-3 pt-2">
-              <Button type="button" variant="secondary" onClick={() => navigate('/workouts')} className="flex-1">
+              <Button type="button" variant="secondary" onClick={() => navigate('/treinos')} className="flex-1">
                 Cancelar
               </Button>
               <Button type="submit" isLoading={isSubmitting} className="flex-1">

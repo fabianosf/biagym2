@@ -36,7 +36,7 @@ export default function WorkoutAssign() {
     if (!id || id === 'undefined') {
       setLoading(false)
       toast.error('Treino inválido.')
-      navigate('/workouts')
+      navigate('/treinos')
       return
     }
     Promise.all([
@@ -49,7 +49,7 @@ export default function WorkoutAssign() {
       })
       .catch(() => {
         toast.error('Não foi possível carregar o treino.')
-        navigate('/workouts')
+        navigate('/treinos')
       })
       .finally(() => setLoading(false))
   }, [id, navigate, toast])
@@ -104,7 +104,7 @@ export default function WorkoutAssign() {
     >
       <div className="flex items-center gap-3 mb-6">
         <button
-          onClick={() => navigate('/workouts')}
+          onClick={() => navigate('/treinos')}
           className="p-2 hover:bg-gray-100 rounded-lg text-gray-500 transition-colors"
         >
           <ArrowLeft size={18} />
@@ -151,7 +151,7 @@ export default function WorkoutAssign() {
                   </span>
                 </div>
                 <Link
-                  to={`/workouts/${workout.id}/edit`}
+                  to={`/treinos/${workout.id}/editar`}
                   className="text-sm text-primary-600 hover:underline mt-3 inline-block"
                 >
                   Editar treino
@@ -195,7 +195,7 @@ export default function WorkoutAssign() {
               <Button
                 type="button"
                 variant="secondary"
-                onClick={() => navigate('/workouts')}
+                onClick={() => navigate('/treinos')}
                 className="w-full"
               >
                 Voltar à lista
