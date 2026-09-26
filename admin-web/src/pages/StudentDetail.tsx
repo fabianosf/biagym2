@@ -4,10 +4,13 @@ import { ArrowLeft, UserCheck, UserX, Dumbbell, ListChecks, Trash2 } from 'lucid
 import { MainLayout } from '../layouts/MainLayout'
 import { Card, CardHeader, CardTitle } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
+import { Input } from '../components/ui/Input'
+import { Label } from '../components/ui/Label'
 import { StatusBadge } from '../components/ui/Badge'
 import { Table, TableHead, TableBody, Th, Td } from '../components/ui/Table'
 import { studentService } from '../services/studentService'
 import { assignmentService } from '../services/assignmentService'
+import { getAxiosErrorMessage } from '../services/api'
 import type { Student, StudentProgress, Assignment } from '../types'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
@@ -122,24 +125,7 @@ export default function StudentDetail() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Info */}
         <Card>
-          <CardHeader><CardTitle>Informações Pessoais</CardTitle></CardHeader>
-          <dl className="space-y-3 text-sm">
-            <InfoRow label="E-mail" value={student.email} />
-            <InfoRow label="Telefone" value={student.phone ?? '—'} />
-            <InfoRow
-              label="Nascimento"
-              value={student.birth_date
-                ? format(new Date(student.birth_date), 'dd/MM/yyyy')
-                : '—'}
-            />
-            <InfoRow label="Objetivo" value={student.fitness_goal ?? '—'} />
-            <InfoRow label="Peso" value={student.weight ? `${student.weight} kg` : '—'} />
-            <InfoRow label="Altura" value={student.height ? `${student.height} cm` : '—'} />
-            <InfoRow
-              label="Cadastro"
-              value={format(new Date(student.created_at), "dd MMM yyyy", { locale: ptBR })}
-            />
-          </dl>
+          <PersonalInfo student={student} onSaved={setStudent} />
         </Card>
 
         {/* Progress */}
@@ -300,6 +286,120 @@ function AssignmentThumb({ image, video }: { image?: string; video?: string }) {
     )
   }
   return <div className="w-16 h-12 rounded-lg bg-gray-100 flex-shrink-0" />
+}
+
+function profileDraft(student: Student) {
+  return {
+    name: `${student.first_name} ${student.last_name}`.trim(),
+    email: student.email,
+    phone: student.phone ?? '',
+    birth_date: student.birth_date?.slice(0, 10) ?? '',
+    fitness_goal: student.fitness_goal ?? '',
+    weight: student.weight != null ? String(student.weight) : '',
+    height: student.height != null ? String(student.height) : '',
+  }
+}
+
+function PersonalInfo({ student, onSaved }: { student: Student; onSaved: (student: Student) => void }) {
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState(() => profileDraft(student))
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+
+  const open = () => {
+    setDraft(profileDraft(student))
+    setError('')
+    setEditing(true)
+  }
+
+  const save = async () => {
+    const name = draft.name.trim()
+    const email = draft.email.trim()
+    if (!name) {
+      setError('Informe o nome.')
+      return
+    }
+    if (!email) {
+      setError('Informe o e-mail.')
+      return
+    }
+    const weight = draft.weight.trim() ? Number(draft.weight.replace(',', '.')) : null
+    const height = draft.height.trim() ? Number(draft.height.replace(',', '.')) : null
+    if (weight != null && !(weight > 0)) {
+      setError('O peso precisa ser maior que zero.')
+      return
+    }
+    if (height != null && !(height > 0)) {
+      setError('A altura precisa ser maior que zero.')
+      return
+    }
+    setSaving(true)
+    setError('')
+    try {
+      const updated = await studentService.update(student.id, {
+        name,
+        email,
+        phone: draft.phone.trim() || null,
+        birth_date: draft.birth_date || null,
+        fitness_goal: draft.fitness_goal.trim() || null,
+        weight,
+        height,
+      })
+      onSaved(updated)
+      setEditing(false)
+    } catch (err) {
+      setError(getAxiosErrorMessage(err, 'Não foi possível salvar.'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <>
+      <CardHeader>
+        <CardTitle>Informações Pessoais</CardTitle>
+        {!editing && (
+          <Button type="button" variant="secondary" size="sm" onClick={open}>Editar</Button>
+        )}
+      </CardHeader>
+      {editing ? (
+        <div className="space-y-3">
+          <Field label="Nome" value={draft.name} onChange={(name) => setDraft({ ...draft, name })} />
+          <Field label="E-mail" type="email" value={draft.email} onChange={(email) => setDraft({ ...draft, email })} />
+          <Field label="Telefone" value={draft.phone} onChange={(phone) => setDraft({ ...draft, phone })} />
+          <Field label="Nascimento" type="date" value={draft.birth_date} onChange={(birth_date) => setDraft({ ...draft, birth_date })} />
+          <Field label="Objetivo" value={draft.fitness_goal} onChange={(fitness_goal) => setDraft({ ...draft, fitness_goal })} />
+          <Field label="Peso (kg)" inputMode="decimal" value={draft.weight} onChange={(weight) => setDraft({ ...draft, weight })} />
+          <Field label="Altura (cm)" inputMode="decimal" value={draft.height} onChange={(height) => setDraft({ ...draft, height })} />
+          <InfoRow label="Cadastro" value={format(new Date(student.created_at), 'dd MMM yyyy', { locale: ptBR })} />
+          {error && <p className="text-sm text-red-500">{error}</p>}
+          <div className="flex gap-2">
+            <Button type="button" className="flex-1" onClick={save} isLoading={saving}>Salvar</Button>
+            <Button type="button" variant="secondary" className="flex-1" onClick={() => setEditing(false)} disabled={saving}>Cancelar</Button>
+          </div>
+        </div>
+      ) : (
+        <dl className="space-y-3 text-sm">
+          <InfoRow label="E-mail" value={student.email} />
+          <InfoRow label="Telefone" value={student.phone ?? '—'} />
+          <InfoRow label="Nascimento" value={student.birth_date ? format(new Date(student.birth_date.slice(0, 10) + 'T12:00:00'), 'dd/MM/yyyy') : '—'} />
+          <InfoRow label="Objetivo" value={student.fitness_goal ?? '—'} />
+          <InfoRow label="Peso" value={student.weight ? `${student.weight} kg` : '—'} />
+          <InfoRow label="Altura" value={student.height ? `${student.height} cm` : '—'} />
+          <InfoRow label="Cadastro" value={format(new Date(student.created_at), 'dd MMM yyyy', { locale: ptBR })} />
+        </dl>
+      )}
+    </>
+  )
+}
+
+function Field({ label, value, onChange, type = 'text', inputMode }: { label: string; value: string; onChange: (value: string) => void; type?: string; inputMode?: 'decimal' }) {
+  return (
+    <div>
+      <Label>{label}</Label>
+      <Input type={type} inputMode={inputMode} value={value} onChange={(e) => onChange(e.target.value)} />
+    </div>
+  )
 }
 
 function InfoRow({ label, value }: { label: string; value: string | number }) {

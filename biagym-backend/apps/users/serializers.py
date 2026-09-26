@@ -123,11 +123,48 @@ class UserUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = [
-            'first_name', 'last_name', 'name',
+            'email', 'first_name', 'last_name', 'name',
             'avatar_url', 'phone', 'birth_date',
             'weight', 'height', 'fitness_goal',
             'has_seen_onboarding',
         ]
+        extra_kwargs = {
+            'email': {'required': False},
+            'phone': {'allow_blank': True, 'allow_null': True, 'required': False},
+            'birth_date': {'allow_null': True, 'required': False},
+            'weight': {'allow_null': True, 'required': False},
+            'height': {'allow_null': True, 'required': False},
+            'fitness_goal': {'allow_blank': True, 'allow_null': True, 'required': False},
+        }
+
+    def to_internal_value(self, data):
+        if hasattr(data, 'copy'):
+            data = data.copy()
+        else:
+            data = dict(data)
+        for key in ('phone', 'fitness_goal', 'birth_date', 'weight', 'height'):
+            if data.get(key) == '':
+                data[key] = None
+        return super().to_internal_value(data)
+
+    def validate_email(self, value):
+        email = User.objects.normalize_email(value)
+        taken = User.objects.filter(email__iexact=email)
+        if self.instance is not None:
+            taken = taken.exclude(pk=self.instance.pk)
+        if taken.exists():
+            raise serializers.ValidationError('Este e-mail já está em uso.')
+        return email
+
+    def validate_weight(self, value):
+        if value is not None and value <= 0:
+            raise serializers.ValidationError('O peso precisa ser maior que zero.')
+        return value
+
+    def validate_height(self, value):
+        if value is not None and value <= 0:
+            raise serializers.ValidationError('A altura precisa ser maior que zero.')
+        return value
 
     def update(self, instance, validated_data):
         if 'name' in validated_data:
