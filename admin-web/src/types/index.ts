@@ -183,6 +183,7 @@ export interface AccessCode {
 export interface AccessCodeGenerateData {
   quantity: number
   expires_at?: string
+  expires_days?: number
 }
 
 // ─── Dashboard ────────────────────────────────────────────────────────────────

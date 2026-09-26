@@ -33,6 +33,7 @@ export default function AccessCodeGenerate() {
     const codes = await accessCodeService.generate({
       quantity: Number(values.quantity),
       expires_at: values.expires_at || undefined,
+      expires_days: values.expires_at ? undefined : 30,
     })
     setGeneratedCodes(codes)
   }
@@ -90,7 +91,7 @@ export default function AccessCodeGenerate() {
                 type="datetime-local"
                 {...register('expires_at')}
               />
-              <p className="mt-1 text-xs text-gray-500">Deixe em branco para código sem expiração</p>
+              <p className="mt-1 text-xs text-gray-500">Em branco, o código vale 30 dias</p>
             </div>
 
             <Button type="submit" isLoading={isSubmitting} className="w-full">

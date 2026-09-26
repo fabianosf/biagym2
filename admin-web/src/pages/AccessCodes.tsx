@@ -13,6 +13,31 @@ import type { AccessCode } from '../types'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 
+type CodeState = 'used' | 'expired' | 'available'
+
+function codeState(code: AccessCode): CodeState {
+  if (code.is_used) return 'used'
+  if (code.expires_at && new Date(code.expires_at).getTime() < Date.now()) return 'expired'
+  return 'available'
+}
+
+function expiryLabel(code: AccessCode) {
+  if (!code.expires_at) return 'Não expira'
+  return format(new Date(code.expires_at), 'dd/MM/yyyy', { locale: ptBR })
+}
+
+const stateLabel: Record<CodeState, string> = {
+  used: 'Usado',
+  expired: 'Expirado',
+  available: 'Disponível',
+}
+
+const stateBadge: Record<CodeState, 'gray' | 'danger' | 'success'> = {
+  used: 'gray',
+  expired: 'danger',
+  available: 'success',
+}
+
 export default function AccessCodes() {
   const [codes, setCodes] = useState<AccessCode[]>([])
   const [total, setTotal] = useState(0)
@@ -100,79 +125,77 @@ export default function AccessCodes() {
           <div className="flex items-center justify-center h-40">
             <div className="animate-spin w-8 h-8 border-4 border-primary-600 border-t-transparent rounded-full" />
           </div>
+        ) : codes.length === 0 ? (
+          <p className="text-center py-12 text-gray-400">Nenhum código encontrado</p>
         ) : (
-          <Table>
-            <TableHead>
-              <tr>
-                <Th>Código</Th>
-                <Th>Status</Th>
-                <Th>Aluno</Th>
-                <Th>Criado em</Th>
-                <Th>Usado em</Th>
-                <Th>Expira em</Th>
-                <Th>Ações</Th>
-              </tr>
-            </TableHead>
-            <TableBody>
-              {codes.length === 0 && (
-                <tr>
-                  <td colSpan={7} className="text-center py-12 text-gray-400">
-                    Nenhum código encontrado
-                  </td>
-                </tr>
-              )}
-              {codes.map((code) => (
-                <tr key={code.id} className="hover:bg-gray-50 transition-colors">
-                  <Td>
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono font-bold text-gray-900 tracking-widest">
-                        {code.code}
-                      </span>
-                      <button
-                        onClick={() => copyCode(code.code, code.id)}
-                        className="p-1 hover:bg-gray-100 rounded text-gray-400 hover:text-gray-600 transition-colors"
-                        title="Copiar"
-                      >
-                        {copiedId === code.id ? (
-                          <CheckCheck size={14} className="text-green-500" />
-                        ) : (
-                          <Copy size={14} />
-                        )}
-                      </button>
+          <>
+            <div className="sm:hidden divide-y divide-gray-100">
+              {codes.map((code) => {
+                const state = codeState(code)
+                return (
+                  <div key={code.id} className="p-4 space-y-2">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="font-mono font-bold text-gray-900 tracking-widest truncate">{code.code}</span>
+                        <button type="button" onClick={() => copyCode(code.code, code.id)} className="p-1 text-gray-400" title="Copiar">
+                          {copiedId === code.id ? <CheckCheck size={14} className="text-green-500" /> : <Copy size={14} />}
+                        </button>
+                      </div>
+                      <Badge variant={stateBadge[state]}>{stateLabel[state]}</Badge>
                     </div>
-                  </Td>
-                  <Td>
-                    <Badge variant={code.is_used ? 'gray' : 'success'}>
-                      {code.is_used ? 'Utilizado' : 'Disponível'}
-                    </Badge>
-                  </Td>
-                  <Td>
-                    <span className="text-sm text-gray-600">{code.user_email ?? '—'}</span>
-                  </Td>
-                  <Td className="text-xs text-gray-500">
-                    {format(new Date(code.created_at), "dd/MM/yyyy", { locale: ptBR })}
-                  </Td>
-                  <Td className="text-xs text-gray-500">
-                    {code.used_at ? format(new Date(code.used_at), "dd/MM/yyyy", { locale: ptBR }) : '—'}
-                  </Td>
-                  <Td className="text-xs text-gray-500">
-                    {code.expires_at ? format(new Date(code.expires_at), "dd/MM/yyyy", { locale: ptBR }) : '—'}
-                  </Td>
-                  <Td>
-                    {!code.is_used && (
-                      <button
-                        onClick={() => setInvalidateId(code.id)}
-                        className="p-1.5 hover:bg-red-50 rounded text-gray-400 hover:text-red-500 transition-colors"
-                        title="Invalidar"
-                      >
-                        <Ban size={14} />
-                      </button>
-                    )}
-                  </Td>
-                </tr>
-              ))}
-            </TableBody>
-          </Table>
+                    <p className="text-xs text-gray-500">Criado em {format(new Date(code.created_at), 'dd/MM/yyyy', { locale: ptBR })}</p>
+                    <p className="text-xs text-gray-500">Usado em {code.used_at ? format(new Date(code.used_at), 'dd/MM/yyyy', { locale: ptBR }) : '—'}</p>
+                    <p className="text-xs text-gray-500">Expira em {expiryLabel(code)}</p>
+                    <CodeAction code={code} state={state} onInvalidate={setInvalidateId} />
+                  </div>
+                )
+              })}
+            </div>
+            <div className="hidden sm:block">
+              <Table>
+                <TableHead>
+                  <tr>
+                    <Th>Código</Th>
+                    <Th>Status</Th>
+                    <Th>Aluno</Th>
+                    <Th>Criado em</Th>
+                    <Th>Usado em</Th>
+                    <Th>Expira em</Th>
+                    <Th>Ações</Th>
+                  </tr>
+                </TableHead>
+                <TableBody>
+                  {codes.map((code) => {
+                    const state = codeState(code)
+                    return (
+                      <tr key={code.id} className="hover:bg-gray-50 transition-colors">
+                        <Td>
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono font-bold text-gray-900 tracking-widest">{code.code}</span>
+                            <button type="button" onClick={() => copyCode(code.code, code.id)} className="p-1 hover:bg-gray-100 rounded text-gray-400 hover:text-gray-600 transition-colors" title="Copiar">
+                              {copiedId === code.id ? <CheckCheck size={14} className="text-green-500" /> : <Copy size={14} />}
+                            </button>
+                          </div>
+                        </Td>
+                        <Td>
+                          <Badge variant={stateBadge[state]}>{stateLabel[state]}</Badge>
+                        </Td>
+                        <Td>
+                          <span className="text-sm text-gray-600">{code.user_email ?? '—'}</span>
+                        </Td>
+                        <Td className="text-xs text-gray-500">{format(new Date(code.created_at), 'dd/MM/yyyy', { locale: ptBR })}</Td>
+                        <Td className="text-xs text-gray-500">{code.used_at ? format(new Date(code.used_at), 'dd/MM/yyyy', { locale: ptBR }) : '—'}</Td>
+                        <Td className="text-xs text-gray-500">{expiryLabel(code)}</Td>
+                        <Td>
+                          <CodeAction code={code} state={state} onInvalidate={setInvalidateId} />
+                        </Td>
+                      </tr>
+                    )
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          </>
         )}
       </Card>
 
@@ -191,5 +214,20 @@ export default function AccessCodes() {
         </div>
       </Dialog>
     </MainLayout>
+  )
+}
+
+function CodeAction({ code, state, onInvalidate }: { code: AccessCode; state: CodeState; onInvalidate: (id: string) => void }) {
+  if (state === 'used' && code.user) {
+    return <Link to={`/alunos/${code.user}`} className="text-sm font-semibold text-primary-600">Ver aluna</Link>
+  }
+  if (state === 'used') return <span className="text-sm text-gray-500">Usado</span>
+  if (state === 'expired') {
+    return <Link to="/codigos/gerar" className="text-sm font-semibold text-primary-600">Gerar novo</Link>
+  }
+  return (
+    <button type="button" onClick={() => onInvalidate(code.id)} className="inline-flex items-center gap-1 text-sm font-semibold text-red-500">
+      <Ban size={14} /> Invalidar
+    </button>
   )
 }
