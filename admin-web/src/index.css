@@ -25,17 +25,6 @@
     background-color: var(--aluno-accent, #C52F68);
   }
 
-  input:-webkit-autofill,
-  input:-webkit-autofill:hover,
-  input:-webkit-autofill:focus,
-  input:-webkit-autofill:active,
-  input:autofill {
-    -webkit-text-fill-color: var(--aluno-text);
-    caret-color: var(--aluno-text);
-    box-shadow: 0 0 0 1000px var(--aluno-card) inset;
-    transition: background-color 9999s ease-out;
-  }
-
   .btn-primary {
     @apply bg-primary-600 hover:bg-primary-700 text-white font-semibold px-4 py-2 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
   }
@@ -187,4 +176,31 @@ html:not(.dark) .card {
 html:not(.dark) .brand-avatar {
   background-color: #22D3EE;
   color: #042F3A;
+}
+
+html.dark input {
+  color-scheme: dark;
+}
+
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active,
+input:autofill {
+  -webkit-text-fill-color: #12131A !important;
+  caret-color: #12131A;
+  box-shadow: 0 0 0 1000px #ffffff inset !important;
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
+  transition: background-color 9999s ease-out 0s;
+}
+
+html.dark input:-webkit-autofill,
+html.dark input:-webkit-autofill:hover,
+html.dark input:-webkit-autofill:focus,
+html.dark input:-webkit-autofill:active,
+html.dark input:autofill {
+  -webkit-text-fill-color: #F7F7FA !important;
+  caret-color: #F7F7FA;
+  box-shadow: 0 0 0 1000px #2A2C36 inset !important;
+  -webkit-box-shadow: 0 0 0 1000px #2A2C36 inset !important;
 }
