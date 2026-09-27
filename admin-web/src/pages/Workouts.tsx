@@ -32,6 +32,40 @@ const TYPE_LABELS: Record<string, string> = {
   pilates: 'Pilates',
 }
 
+function WorkoutMediaThumb({
+  thumbnailUrl,
+  videoUrl,
+  sizeClass = 'w-10 h-10',
+}: {
+  thumbnailUrl?: string | null
+  videoUrl?: string | null
+  sizeClass?: string
+}) {
+  const thumb = thumbnailUrl && !isBrokenStorageUrl(thumbnailUrl) ? thumbnailUrl : null
+  const video = videoUrl && !isBrokenStorageUrl(videoUrl) ? videoUrl : null
+  const frame = video ? (video.includes('#') ? video : `${video}#t=0.5`) : null
+  const box = `${sizeClass} rounded-lg object-cover flex-shrink-0 bg-gray-900`
+
+  if (thumb) {
+    return <img src={thumb} alt="" className={box} />
+  }
+  if (frame) {
+    return (
+      <video
+        src={frame}
+        muted
+        playsInline
+        preload="metadata"
+        onLoadedMetadata={(event) => {
+          event.currentTarget.currentTime = 0.5
+        }}
+        className={box}
+      />
+    )
+  }
+  return <div className={`${sizeClass} rounded-lg bg-gray-100 flex-shrink-0`} />
+}
+
 export default function Workouts() {
   const toast = useToast()
   const [workouts, setWorkouts] = useState<Workout[]>([])
@@ -151,11 +185,11 @@ export default function Workouts() {
             {workouts.map((workout, index) => (
               <div key={workout.id} className="p-4 space-y-2">
                 <div className="flex gap-3">
-                  {workout.thumbnail_url && !isBrokenStorageUrl(workout.thumbnail_url) ? (
-                    <img src={workout.thumbnail_url} alt="" className="w-14 h-14 rounded-lg object-cover flex-shrink-0 bg-gray-900" />
-                  ) : (
-                    <div className="w-14 h-14 rounded-lg bg-gray-100 flex-shrink-0" />
-                  )}
+                  <WorkoutMediaThumb
+                    thumbnailUrl={workout.thumbnail_url}
+                    videoUrl={workout.video_url}
+                    sizeClass="w-14 h-14"
+                  />
                   <div className="min-w-0">
                     <p className="font-medium text-gray-900 truncate">{workout.title}</p>
                     <p className="text-xs text-gray-500">{TYPE_LABELS[workout.type] ?? workout.type} · {LEVEL_LABELS[workout.level] ?? workout.level}</p>
@@ -201,26 +235,10 @@ export default function Workouts() {
                 <tr key={workout.id} className="hover:bg-gray-50 transition-colors">
                   <Td>
                     <div className="flex items-center gap-3">
-                      {workout.thumbnail_url && !isBrokenStorageUrl(workout.thumbnail_url) ? (
-                        <img
-                          src={workout.thumbnail_url}
-                          alt=""
-                          className="w-10 h-10 rounded-lg object-cover flex-shrink-0 bg-gray-900"
-                        />
-                      ) : workout.video_url ? (
-                        <video
-                          src={`${workout.video_url}#t=0.5`}
-                          muted
-                          playsInline
-                          preload="metadata"
-                          onLoadedMetadata={(event) => {
-                            event.currentTarget.currentTime = 0.5
-                          }}
-                          className="w-10 h-10 rounded-lg object-cover flex-shrink-0 bg-gray-900"
-                        />
-                      ) : (
-                        <div className="w-10 h-10 rounded-lg bg-gray-100 flex-shrink-0" />
-                      )}
+                      <WorkoutMediaThumb
+                        thumbnailUrl={workout.thumbnail_url}
+                        videoUrl={workout.video_url}
+                      />
                       <div>
                         <p className="font-medium text-gray-900 max-w-[200px] truncate">{workout.title}</p>
                         <p className="text-xs text-gray-500 max-w-[200px] truncate">{workout.description}</p>
