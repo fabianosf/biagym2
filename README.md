@@ -35,7 +35,8 @@ biagym/
 - Layout responsivo (desktop e celular)
 
 ### Aluno (`admin-web` → `/aluno`)
-- Login em `/aluno` com e-mail + código de acesso
+- Primeiro acesso: e-mail + código do treinador → cria a senha
+- Depois: login com e-mail + senha em `/aluno`
 - Treinos e programas atribuídos, player de vídeo, favoritos, histórico e progresso
 
 ---
@@ -63,7 +64,7 @@ Na primeira subida, o e-mail e a senha do admin ficam em `.homolog-credentials` 
 | Aluno | `http://SEU_IP:3010/aluno` |
 | API | `http://SEU_IP:8010/api/docs/` |
 
-O admin cria a aluna em **Nova aluna**, entrega o e-mail e o código, sobe o vídeo e atribui o treino ou o programa. A aluna entra no Chrome com e-mail e código.
+O admin cria a aluna em **Nova aluna**, entrega o e-mail e o código, sobe o vídeo e atribui o treino ou o programa. A aluna usa o código **uma vez** para criar a senha; nas próximas vezes entra com e-mail e senha.
 
 O compose de desenvolvimento (`docker compose up`, portas 3000 e 8000, `seed_users`) fica para o notebook. Não é o acesso de quem vai testar.
 
@@ -186,7 +187,7 @@ chmod +x scripts/up-homolog.sh scripts/print-lan-env.sh
 | **Admin** | Chrome ou Safari no celular | `http://SEU_IP:3010/login` |
 | **Aluno** | Chrome ou Safari no celular | `http://SEU_IP:3010/aluno` |
 
-Fluxo do produto: admin cria a aluna e recebe o código → sobe o vídeo → atribui o treino ou o programa → a aluna entra com e-mail e código.
+Fluxo do produto: admin cria a aluna e recebe o código → sobe o vídeo → atribui o treino ou o programa → a aluna cria a senha com o código → depois entra com e-mail e senha.
 
 #### 4. O que o backend faz em `DEBUG=True`
 
@@ -216,20 +217,24 @@ Após `python manage.py seed_users` (ou `docker compose exec api python manage.p
 | Perfil | Onde entrar | Credenciais |
 |--------|-------------|-------------|
 | **Admin (homologação)** | `http://SEU_IP:3010/login` | E-mail e senha em `.homolog-credentials` |
-| **Aluno** | `http://SEU_IP:3010/aluno` | E-mail e código criados em Nova aluna |
+| **Aluno** | `http://SEU_IP:3010/aluno` | E-mail + senha (após criar senha com o código) |
 
 ---
 
 ## Fluxo de autenticação
 
+Sessão via **JWT em cookies httpOnly** (`biagym-access` / `biagym-refresh`), não em `localStorage`. O front envia cookies same-site e header CSRF nas mutações. Tokens não ficam expostos a JS de terceiros.
+
 ### Admin
 1. Login com e-mail + senha → `POST /api/auth/login/`
-2. Retorna JWT (`access` + `refresh`)
+2. Sessão em cookies httpOnly + CSRF
 
 ### Aluno
-1. Admin cria a aluna em `/students/new` (conta ativa e código gerados na hora)
-2. Admin atribui um treino ou um programa
-3. Aluno faz login com e-mail + código → `POST /api/users/login_with_code/`
+1. Admin cria a aluna (conta ativa e código gerados na hora)
+2. Aluna valida o código → `POST /api/users/login_with_code/` → recebe `must_set_password`
+3. Aluna define a senha → `POST /api/users/set_password_with_code/`
+4. Próximos acessos: e-mail + senha → `POST /api/users/login_with_password/` (mesmos cookies)
+5. Código já usado não serve de novo; o treinador emite outro se precisar resetar a senha
 
 ---
 
@@ -237,9 +242,11 @@ Após `python manage.py seed_users` (ou `docker compose exec api python manage.p
 
 | Método | Rota | Descrição |
 |--------|------|-----------|
-| POST | `/api/auth/login/` | Login admin |
-| POST | `/api/auth/token/refresh/` | Renovar JWT |
-| POST | `/api/users/login_with_code/` | Login aluno |
+| POST | `/api/auth/login/` | Login admin (cookies) |
+| POST | `/api/auth/token/refresh/` | Renovar sessão (cookie) |
+| POST | `/api/users/login_with_code/` | Validar código (primeiro acesso) |
+| POST | `/api/users/set_password_with_code/` | Criar senha com código |
+| POST | `/api/users/login_with_password/` | Login aluno com senha |
 | GET | `/api/users/dashboard/student/` | Dashboard do aluno |
 | GET | `/api/users/dashboard/admin/` | Analytics do admin |
 | GET/POST | `/api/programs/` | Programas |

@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useState } from 'react'
 import { NavLink } from 'react-router-dom'
-import { BarChart3, Dumbbell, Key, LayoutDashboard, Settings, Users } from 'lucide-react'
+import { Dumbbell, Key, LayoutDashboard, Settings, Users } from 'lucide-react'
 import clsx from 'clsx'
 import { Sidebar } from './Sidebar'
 import { Header } from './Header'
@@ -68,34 +68,42 @@ export function MainLayout({ title, subtitle, children }: MainLayoutProps) {
 }
 
 const shortcuts = [
-  { to: '/', labelKey: 'nav.dashboard', icon: LayoutDashboard, exact: true },
-  { to: '/alunos', labelKey: 'nav.students', icon: Users },
-  { to: '/treinos', labelKey: 'nav.workouts', icon: Dumbbell },
-  { to: '/codigos', labelKey: 'nav.codes', icon: Key },
-  { to: '/analises', labelKey: 'nav.analytics', icon: BarChart3 },
-  { to: '/configuracoes', labelKey: 'nav.settings', icon: Settings },
+  { to: '/', labelKey: 'nav.dashboard', shortKey: 'nav.dashboardShort', icon: LayoutDashboard, exact: true },
+  { to: '/alunos', labelKey: 'nav.students', shortKey: 'nav.students', icon: Users },
+  { to: '/treinos', labelKey: 'nav.workouts', shortKey: 'nav.workouts', icon: Dumbbell },
+  { to: '/codigos', labelKey: 'nav.codes', shortKey: 'nav.codes', icon: Key },
+  { to: '/configuracoes', labelKey: 'nav.settings', shortKey: 'nav.settingsShort', icon: Settings },
 ]
 
 function AdminShortcuts() {
   const { t } = useTranslation()
   return (
-    <nav className="lg:hidden shrink-0 grid grid-cols-6 border-t border-gray-200 dark:border-gray-800 bg-[var(--app-page)] px-1 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-      {shortcuts.map(({ to, labelKey, icon: Icon, exact }) => (
-        <NavLink
-          key={to}
-          to={to}
-          end={exact}
-          className={({ isActive }) =>
-            clsx(
-              'flex min-w-0 flex-col items-center gap-1 py-1 text-[11px] font-semibold text-center leading-tight break-words',
-              isActive ? 'text-primary-600' : 'text-gray-500 dark:text-gray-400'
-            )
-          }
-        >
-          <Icon size={20} />
-          <span className="w-full min-w-0 break-words">{t(labelKey)}</span>
-        </NavLink>
-      ))}
+    <nav
+      className="lg:hidden shrink-0 grid grid-cols-5 border-t border-gray-200 dark:border-gray-800 bg-[var(--app-page)] px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+      aria-label="Atalhos"
+    >
+      {shortcuts.map(({ to, labelKey, shortKey, icon: Icon, exact }) => {
+        const full = t(labelKey)
+        const short = t(shortKey)
+        return (
+          <NavLink
+            key={to}
+            to={to}
+            end={exact}
+            title={full}
+            aria-label={full}
+            className={({ isActive }) =>
+              clsx(
+                'flex min-w-0 flex-col items-center gap-0.5 py-1.5 text-[10px] font-semibold text-center leading-tight',
+                isActive ? 'text-primary-600' : 'text-gray-500 dark:text-gray-400'
+              )
+            }
+          >
+            <Icon size={22} aria-hidden />
+            <span className="w-full min-w-0 truncate px-0.5">{short}</span>
+          </NavLink>
+        )
+      })}
     </nav>
   )
 }

@@ -6,6 +6,7 @@ import { useStudentCopy } from './copy'
 import { AthleteMark, PrimaryButton, Field, PublicShell } from './ui'
 
 const SEEN = 'biagym_onboarding_seen'
+const LOGIN_MODE_KEY = 'biagym_login_mode'
 
 export function OnboardingScreen() {
   const navigate = useNavigate()
@@ -22,22 +23,15 @@ export function OnboardingScreen() {
           </p>
         </div>
         <div className="grid grid-cols-3 gap-3 w-full text-sm font-semibold">
-          <div className="flex flex-col items-center gap-2 text-[var(--aluno-accent)]"><Dumbbell /><span className={`text-xs leading-tight break-words text-[var(--aluno-text)]`}>Treinos exclusivos</span></div>
-          <div className="flex flex-col items-center gap-2 text-[var(--aluno-accent)]"><Activity /><span className={`text-xs leading-tight break-words text-[var(--aluno-text)]`}>Foco em mulheres</span></div>
-          <div className="flex flex-col items-center gap-2 text-[var(--aluno-accent)]"><BarChart3 /><span className={`text-xs leading-tight break-words text-[var(--aluno-text)]`}>Resultados reais</span></div>
+          <div className="flex flex-col items-center gap-2 text-[var(--aluno-accent)]"><Dumbbell /><span className="text-xs leading-tight break-words text-[var(--aluno-text)]">Treinos exclusivos</span></div>
+          <div className="flex flex-col items-center gap-2 text-[var(--aluno-accent)]"><Activity /><span className="text-xs leading-tight break-words text-[var(--aluno-text)]">Foco em mulheres</span></div>
+          <div className="flex flex-col items-center gap-2 text-[var(--aluno-accent)]"><BarChart3 /><span className="text-xs leading-tight break-words text-[var(--aluno-text)]">Resultados reais</span></div>
         </div>
         <PrimaryButton onClick={() => { localStorage.setItem(SEEN, '1'); navigate('/aluno') }}>{t.public.start}</PrimaryButton>
       </div>
     </PublicShell>
   )
 }
-
-const passwordRules = (value: string) => [
-  { ok: value.length >= 10, label: 'No mínimo 10 caracteres' },
-  { ok: /[A-Z]/.test(value), label: 'Uma letra maiúscula' },
-  { ok: /[a-z]/.test(value), label: 'Uma letra minúscula' },
-  { ok: /\d/.test(value), label: 'Um número' },
-]
 
 export function LoginScreen() {
   const navigate = useNavigate()
@@ -48,14 +42,25 @@ export function LoginScreen() {
   const isLoading = useStudentAuthStore((s) => s.isLoading)
   const error = useStudentAuthStore((s) => s.error)
   const clearError = useStudentAuthStore((s) => s.clearError)
-  const [mode, setMode] = useState<'password' | 'code' | 'choose'>('password')
+  const [mode, setMode] = useState<'password' | 'code' | 'choose'>(() => {
+    try {
+      return sessionStorage.getItem(LOGIN_MODE_KEY) === 'code' ? 'code' : 'password'
+    } catch {
+      return 'password'
+    }
+  })
   const [email, setEmail] = useState('')
   const [secret, setSecret] = useState('')
   const [password, setPasswordValue] = useState('')
   const [confirm, setConfirm] = useState('')
   const [show, setShow] = useState(false)
   const muted = 'text-[var(--aluno-muted)]'
-  const rules = passwordRules(password)
+  const rules = [
+    { ok: password.length >= 10, label: t.public.passwordRulesMin },
+    { ok: /[A-Z]/.test(password), label: t.public.passwordRulesUpper },
+    { ok: /[a-z]/.test(password), label: t.public.passwordRulesLower },
+    { ok: /\d/.test(password), label: t.public.passwordRulesDigit },
+  ]
   const passwordReady = rules.every((rule) => rule.ok) && password === confirm && password.length > 0
 
   useEffect(() => {
@@ -67,6 +72,9 @@ export function LoginScreen() {
     setSecret('')
     setShow(false)
     setMode(next)
+    try {
+      sessionStorage.setItem(LOGIN_MODE_KEY, next)
+    } catch { /* ignore */ }
   }
 
   const submit = async (e: React.FormEvent) => {
@@ -92,6 +100,9 @@ export function LoginScreen() {
       }
       if (!passwordReady) return
       await setPassword(normalizedEmail, secret.trim().toUpperCase(), password, confirm)
+      try {
+        sessionStorage.setItem(LOGIN_MODE_KEY, 'password')
+      } catch { /* ignore */ }
       navigate('/aluno')
     } catch { /* store */ }
   }
@@ -109,22 +120,25 @@ export function LoginScreen() {
         {error && <p className="text-[var(--aluno-accent)] text-sm text-center">{error}</p>}
         {mode === 'choose' ? (
           <>
-            <p className={`text-sm text-center ${muted}`}>Crie a senha de {email.trim().toLowerCase()}</p>
-            <Field icon={<Lock size={18} />} placeholder="Nova senha" value={password} onChange={setPasswordValue} type={show ? 'text' : 'password'} right={eye} />
-            <Field icon={<Lock size={18} />} placeholder="Confirmar senha" value={confirm} onChange={setConfirm} type={show ? 'text' : 'password'} />
+            <p className={`text-sm text-center ${muted}`}>{t.public.createPasswordFor} {email.trim().toLowerCase()}</p>
+            <Field icon={<Lock size={18} />} placeholder={t.public.newPassword} value={password} onChange={setPasswordValue} type={show ? 'text' : 'password'} right={eye} />
+            <Field icon={<Lock size={18} />} placeholder={t.public.confirmPassword} value={confirm} onChange={setConfirm} type={show ? 'text' : 'password'} />
             <ul className="w-full text-sm space-y-1">
               {rules.map((rule) => (
                 <li key={rule.label} className={rule.ok ? 'text-[var(--aluno-accent)]' : muted}>{rule.label}</li>
               ))}
-              <li className={password && password === confirm ? 'text-[var(--aluno-accent)]' : muted}>As duas senhas iguais</li>
+              <li className={password && password === confirm ? 'text-[var(--aluno-accent)]' : muted}>{t.public.passwordRulesMatch}</li>
             </ul>
           </>
         ) : (
           <>
-            <Field icon={<Mail size={18} />} placeholder="E-mail" value={email} onChange={setEmail} type="email" />
+            <p className={`text-sm text-center ${muted}`}>
+              {mode === 'code' ? t.public.codeHint : t.public.passwordHint}
+            </p>
+            <Field icon={<Mail size={18} />} placeholder={t.public.email} value={email} onChange={setEmail} type="email" />
             <Field
               icon={<Lock size={18} />}
-              placeholder={mode === 'code' ? 'Código de Acesso' : 'Senha'}
+              placeholder={mode === 'code' ? t.public.accessCode : t.public.password}
               value={secret}
               onChange={(v) => setSecret(mode === 'code' ? v.toUpperCase() : v)}
               type={show ? 'text' : 'password'}
@@ -134,22 +148,22 @@ export function LoginScreen() {
         )}
         <div className="w-full pt-2">
           <PrimaryButton type="submit" disabled={isLoading || (mode === 'choose' && !passwordReady)}>
-            {isLoading ? 'Entrando...' : mode === 'choose' ? 'Criar senha' : 'Entrar'}
+            {isLoading ? t.public.entering : mode === 'choose' ? t.public.createPassword : t.public.enter}
           </PrimaryButton>
         </div>
         <p className={`text-sm ${muted}`}>{t.public.exclusive} <span className="font-brand text-lg text-[var(--aluno-accent)]">Mãe Atleta</span></p>
         {mode === 'password' && (
-          <button type="button" onClick={() => switchMode('code')} className="text-[var(--aluno-accent)] text-sm font-semibold">Tenho um código</button>
+          <button type="button" onClick={() => switchMode('code')} className="text-[var(--aluno-accent)] text-sm font-semibold">{t.public.haveCode}</button>
         )}
         {mode === 'code' && (
-          <button type="button" onClick={() => switchMode('password')} className="text-[var(--aluno-accent)] text-sm font-semibold">Entrar com senha</button>
+          <button type="button" onClick={() => switchMode('password')} className="text-[var(--aluno-accent)] text-sm font-semibold">{t.public.usePassword}</button>
         )}
         {mode === 'choose' && (
-          <button type="button" onClick={() => switchMode('code')} className="text-[var(--aluno-accent)] text-sm font-semibold">Voltar</button>
+          <button type="button" onClick={() => switchMode('code')} className="text-[var(--aluno-accent)] text-sm font-semibold">{t.public.back}</button>
         )}
-        <Link to="/aluno/cadastro" className="text-[var(--aluno-accent)] text-sm font-semibold">Como entrar</Link>
-        <Link to="/aluno/recuperar" className="text-[var(--aluno-accent)] text-sm font-semibold">Perdi o código</Link>
-        <Link to="/aluno/sem-codigo" className={`text-sm ${muted}`}>Não tenho código</Link>
+        <Link to="/aluno/cadastro" className="text-[var(--aluno-accent)] text-sm font-semibold">{t.public.howToEnter}</Link>
+        <Link to="/aluno/recuperar" className="text-[var(--aluno-accent)] text-sm font-semibold">{t.public.lostCode}</Link>
+        <Link to="/aluno/sem-codigo" className={`text-sm ${muted}`}>{t.public.noCodeLink}</Link>
       </form>
     </PublicShell>
   )
@@ -186,7 +200,16 @@ export function ForgotScreen() {
         <AthleteMark className="h-32 w-auto max-h-36" />
         <h2 className="text-2xl font-bold mt-4">{t.public.forgotTitle}</h2>
         <p className={muted}>{t.public.forgotBody}</p>
-        <PrimaryButton onClick={() => navigate('/aluno')}>{t.public.forgotCta}</PrimaryButton>
+        <PrimaryButton
+          onClick={() => {
+            try {
+              sessionStorage.setItem(LOGIN_MODE_KEY, 'code')
+            } catch { /* ignore */ }
+            navigate('/aluno')
+          }}
+        >
+          {t.public.forgotCta}
+        </PrimaryButton>
       </div>
     </PublicShell>
   )
@@ -199,7 +222,7 @@ export function NoCodeScreen() {
   return (
     <PublicShell>
       <div className="min-h-full px-7 py-10 flex flex-col gap-4">
-        <button type="button" className="text-[var(--aluno-accent)] font-semibold text-left" onClick={() => navigate('/aluno')}>← Voltar ao login</button>
+        <button type="button" className="text-[var(--aluno-accent)] font-semibold text-left" onClick={() => navigate('/aluno')}>← {t.public.back}</button>
         <div className="mx-auto w-20 h-20 rounded-full bg-[var(--aluno-card)] flex items-center justify-center text-[var(--aluno-accent)]"><KeyRound size={36} /></div>
         <h1 className="text-2xl font-extrabold text-center">{t.public.noCodeTitle}</h1>
         <p className={`text-center ${muted}`}>{t.public.noCodeBody}</p>

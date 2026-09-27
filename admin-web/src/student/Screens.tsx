@@ -5,6 +5,7 @@ import { enUS, ptBR } from 'date-fns/locale'
 import {
   Bell, ChevronRight, Clock, Dumbbell, Flame, Heart, Home, KeyRound, Lock, Play, Search, Settings, Shield, Share2, Star, Trophy,
 } from 'lucide-react'
+import { getAxiosErrorMessage } from '../services/api'
 import { usePreferencesStore } from '../store/preferencesStore'
 import { useStudentAuthStore } from '../store/studentAuthStore'
 import { LEVEL, TYPE, studentContent, type HistoryItem, type StudentProgram, type StudentWorkout, type UserStats, type AppNotification } from './api'
@@ -333,22 +334,45 @@ export function PlayerScreen() {
   const { t } = useStudentCopy()
   const { id = '' } = useParams()
   const navigate = useNavigate()
-  const { data } = useLoad(() => studentContent.workout(id), null as StudentWorkout | null)
+  const { data, error: loadError, reload } = useLoad(() => studentContent.workout(id), null as StudentWorkout | null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [fav, setFav] = useState(false)
+  const [videoBroken, setVideoBroken] = useState(false)
+  const [videoKey, setVideoKey] = useState(0)
+  useEffect(() => {
+    setVideoBroken(false)
+    setError('')
+  }, [id, data?.video_url])
   useEffect(() => {
     if (!id) return
     studentContent.favorites().then((rows) => setFav(rows.some((w) => w.id === id))).catch(() => null)
   }, [id])
+  if (loadError && !data) {
+    return (
+      <div className="p-6">
+        <Back variant="plain" />
+        <EmptyState icon={<Play size={24} />} title={loadError} actionLabel={t.common.retry} onAction={reload} />
+      </div>
+    )
+  }
   if (!data) return <div className="p-6 text-[var(--aluno-muted)]">{t.player.loading}</div>
+  const hasVideo = Boolean(data.video_url) && !videoBroken
   const finish = async () => {
     setBusy(true)
+    setError('')
     try {
       const result = await studentContent.complete(data.id, (data.duration_minutes || 1) * 60, data.calories_estimate)
-      navigate(`/aluno/conclusao/${data.id}`, { state: { title: data.title, seconds: (data.duration_minutes || 1) * 60, calories: data.calories_estimate || 0, streak: result.current_streak } })
-    } catch {
-      setError(t.player.finishError)
+      navigate(`/aluno/conclusao/${data.id}`, {
+        state: {
+          title: data.title,
+          seconds: (data.duration_minutes || 1) * 60,
+          calories: data.calories_estimate || 0,
+          streak: result.current_streak,
+        },
+      })
+    } catch (err: unknown) {
+      setError(getAxiosErrorMessage(err, t.player.finishError))
     } finally {
       setBusy(false)
     }
@@ -363,24 +387,60 @@ export function PlayerScreen() {
           aria-label={fav ? t.done.saved : t.done.save}
           className="text-[var(--aluno-accent)]"
           onClick={async () => {
-            const r = await studentContent.toggleFavorite(data.id)
-            setFav(r.is_favorite)
+            try {
+              const r = await studentContent.toggleFavorite(data.id)
+              setFav(r.is_favorite)
+            } catch (err: unknown) {
+              setError(getAxiosErrorMessage(err, t.player.finishError))
+            }
           }}
         >
           <Heart fill={fav ? 'currentColor' : 'none'} />
         </button>
       </div>
       <div className="flex-1 min-h-0 flex items-center justify-center px-4 py-3">
-        {data.video_url ? (
-          <video src={data.video_url} controls playsInline className="max-w-full max-h-full rounded-2xl object-contain bg-black" onError={() => setError(t.player.error)} />
-        ) : <p className="p-6 text-[var(--aluno-muted)]">{t.player.unavailable}</p>}
+        {hasVideo ? (
+          <video
+            key={videoKey}
+            src={data.video_url!}
+            controls
+            playsInline
+            className="max-w-full max-h-full rounded-2xl object-contain bg-black"
+            onError={() => {
+              setVideoBroken(true)
+              setError(t.player.error)
+            }}
+          />
+        ) : (
+          <EmptyState
+            icon={<Play size={24} />}
+            title={data.video_url ? t.player.error : t.player.unavailable}
+            actionLabel={data.video_url ? t.player.retryVideo : undefined}
+            onAction={
+              data.video_url
+                ? () => {
+                    setError('')
+                    setVideoBroken(false)
+                    setVideoKey((n) => n + 1)
+                  }
+                : undefined
+            }
+          />
+        )}
       </div>
       {error && <p className="px-4 text-[var(--aluno-accent)] text-sm">{error}</p>}
       <div className="px-4 pb-6">
         <h2 className="text-2xl font-extrabold">{data.title}</h2>
         <p className="text-[var(--aluno-accent)] text-sm">{data.duration_minutes} {t.player.min}</p>
         <p className="text-[var(--aluno-muted)] text-sm mt-2">{data.description}</p>
-        <div className="mt-4"><PrimaryButton onClick={finish}>{busy ? t.player.saving : t.player.finish}</PrimaryButton></div>
+        {data.is_completed && (
+          <p className="text-sm text-[var(--aluno-muted)] mt-3">{t.player.alreadyDone}</p>
+        )}
+        <div className="mt-4">
+          <PrimaryButton onClick={finish} disabled={busy}>
+            {busy ? t.player.saving : data.is_completed ? t.player.finishAgain : t.player.finish}
+          </PrimaryButton>
+        </div>
       </div>
     </div>
   )
@@ -390,9 +450,12 @@ export function CompleteScreen() {
   const { t } = useStudentCopy()
   const { id = '' } = useParams()
   const navigate = useNavigate()
-  const state = (useLocation().state || {}) as { title?: string; seconds?: number; calories?: number; streak?: number }
+  const location = useLocation()
+  const state = (location.state || {}) as { title?: string; seconds?: number; calories?: number; streak?: number }
+  const hasSession = Boolean(state.title || state.seconds || state.calories || typeof state.streak === 'number')
   const [fav, setFav] = useState(false)
   const [shareHint, setShareHint] = useState('')
+  const [favError, setFavError] = useState('')
   const [streak, setStreak] = useState<number | null>(typeof state.streak === 'number' ? state.streak : null)
   useEffect(() => {
     if (typeof state.streak === 'number') return
@@ -422,6 +485,19 @@ export function CompleteScreen() {
       setShareHint(t.done.shareFail)
     }
   }
+  if (!hasSession) {
+    return (
+      <div className="min-h-screen px-5 py-8">
+        <Back to={id ? `/aluno/treinos/${id}` : '/aluno/treinos'} variant="plain" />
+        <EmptyState
+          icon={<Play size={24} />}
+          title={t.done.openFromPlayer}
+          actionLabel={t.done.seeWorkout}
+          onAction={() => navigate(id ? `/aluno/player/${id}` : '/aluno/treinos')}
+        />
+      </div>
+    )
+  }
   return (
     <div className="min-h-screen px-5 py-8 flex flex-col items-center text-center">
       <AthleteMark className="h-16 w-auto self-start" />
@@ -434,13 +510,26 @@ export function CompleteScreen() {
         <Stat label={t.done.streak} value={String(streak ?? 0)} hint={t.done.days} />
       </div>
       <p className="text-[var(--aluno-accent)] italic mt-5">{t.done.quote}</p>
-      <button type="button" className="w-full mt-4" onClick={async () => { const r = await studentContent.toggleFavorite(id); setFav(r.is_favorite) }}>
+      <button
+        type="button"
+        className="w-full mt-4"
+        onClick={async () => {
+          setFavError('')
+          try {
+            const r = await studentContent.toggleFavorite(id)
+            setFav(r.is_favorite)
+          } catch (err: unknown) {
+            setFavError(getAxiosErrorMessage(err, t.done.shareFail))
+          }
+        }}
+      >
         <Row icon={<Star size={18} />} label={fav ? t.done.saved : t.done.save} />
       </button>
       <button type="button" className="w-full" onClick={share}>
         <Row icon={<Share2 size={18} />} label={t.done.share} />
       </button>
       {shareHint && <p className="text-xs text-[var(--aluno-muted)] mt-2">{shareHint}</p>}
+      {favError && <p className="text-xs text-[var(--aluno-accent)] mt-2">{favError}</p>}
       <button type="button" className="w-full" onClick={() => navigate('/aluno')}><Row icon={<Home size={18} />} label={t.done.home} /></button>
     </div>
   )
@@ -711,7 +800,7 @@ export function SettingsScreen() {
 
 const ACCESS_STEPS = [
   { title: 'O treinador cria a conta', body: 'Ela cadastra seu e-mail e libera o acesso.' },
-  { title: 'Você recebe o código', body: 'Com o e-mail e o código, você cria a senha.' },
+  { title: 'Você recebe o código', body: 'Com o e-mail e o código, você cria a senha (só na primeira vez).' },
   { title: 'Entra pelo app', body: 'Nas próximas vezes, use e-mail e a senha que escolheu.' },
 ]
 

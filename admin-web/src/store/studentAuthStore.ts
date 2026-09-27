@@ -19,8 +19,8 @@ interface StudentAuthState {
   clearError: () => void
 }
 
-function extractError(err: unknown): string {
-  return getAxiosErrorMessage(err, 'E-mail ou código de acesso inválidos. Verifique os dados ou fale com seu treinador.')
+function extractError(err: unknown, fallback: string): string {
+  return getAxiosErrorMessage(err, fallback)
 }
 
 export const useStudentAuthStore = create<StudentAuthState>()(
@@ -67,7 +67,10 @@ export const useStudentAuthStore = create<StudentAuthState>()(
           return 'session'
         } catch (err: unknown) {
           set({
-            error: extractError(err),
+            error: extractError(
+              err,
+              'Não foi possível validar o código. Se já usou este código, entre com a senha ou peça um código novo.',
+            ),
             isLoading: false,
             isAuthenticated: false,
             user: null,
@@ -91,7 +94,10 @@ export const useStudentAuthStore = create<StudentAuthState>()(
           set({ user, isAuthenticated: true, isLoading: false })
         } catch (err: unknown) {
           set({
-            error: extractError(err),
+            error: extractError(
+              err,
+              'E-mail ou senha inválidos. Se é o primeiro acesso, use “Primeiro acesso / tenho um código”.',
+            ),
             isLoading: false,
             isAuthenticated: false,
             user: null,
@@ -107,7 +113,7 @@ export const useStudentAuthStore = create<StudentAuthState>()(
           set({ user, isAuthenticated: true, isLoading: false })
         } catch (err: unknown) {
           set({
-            error: extractError(err),
+            error: extractError(err, 'Não foi possível criar a senha. Verifique o código e tente de novo.'),
             isLoading: false,
             isAuthenticated: false,
             user: null,

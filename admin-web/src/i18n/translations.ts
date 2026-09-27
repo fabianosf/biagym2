@@ -3,6 +3,7 @@ export type Locale = 'pt' | 'en'
 const pt = {
   nav: {
     dashboard: 'Dashboard',
+    dashboardShort: 'Início',
     students: 'Alunos',
     assignments: 'Atribuições',
     programs: 'Programas',
@@ -10,6 +11,7 @@ const pt = {
     codes: 'Códigos',
     analytics: 'Análises',
     settings: 'Configurações',
+    settingsShort: 'Config',
     logout: 'Sair',
     collapse: 'Recolher',
     expand: 'Expandir',
@@ -68,13 +70,15 @@ const pt = {
 const en: typeof pt = {
   nav: {
     dashboard: 'Dashboard',
+    dashboardShort: 'Home',
     students: 'Students',
     assignments: 'Assignments',
     programs: 'Programs',
     workouts: 'Workouts',
-    codes: 'Access Codes',
+    codes: 'Codes',
     analytics: 'Analytics',
     settings: 'Settings',
+    settingsShort: 'Settings',
     logout: 'Log out',
     collapse: 'Collapse',
     expand: 'Expand',
