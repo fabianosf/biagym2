@@ -2,6 +2,7 @@ from django.test import TestCase
 from rest_framework import status
 from rest_framework.test import APIClient
 
+from apps.core.tests.auth_helpers import access_token
 from apps.core.tests.factories import (
     assign_program,
     assign_workout,
@@ -34,14 +35,14 @@ class AssignmentScopeTests(TestCase):
             {'email': 'admin@test.com', 'password': 'adminpass123'},
             format='json',
         )
-        self.admin_token = admin_login.json()['access']
+        self.admin_token = access_token(admin_login)
 
         student_login = self.client.post(
             '/api/users/login_with_password/',
             {'email': 'aluno-a@test.com', 'password': 'studentpass123'},
             format='json',
         )
-        self.student_token = student_login.json()['access']
+        self.student_token = access_token(student_login)
 
     def test_admin_can_assign_program_to_student(self):
         new_program = create_program(self.admin, title='Programa Novo')

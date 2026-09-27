@@ -15,6 +15,7 @@ from .serializers import (
 )
 from .permissions import IsAdminUser, IsOwnerOrAdmin, IsStudentUser
 from .throttles import AuthAnonThrottle
+from .jwt_cookies import build_session_response, clear_session_cookies
 
 
 class UserViewSet(viewsets.ModelViewSet):
@@ -143,13 +144,7 @@ class UserViewSet(viewsets.ModelViewSet):
         return Response(serializer.data)
 
     def _session(self, user):
-        from rest_framework_simplejwt.tokens import RefreshToken
-        refresh = RefreshToken.for_user(user)
-        return Response({
-            'access': str(refresh.access_token),
-            'refresh': str(refresh),
-            'user': UserSerializer(user).data,
-        })
+        return build_session_response(user, include_tokens_in_body=False)
 
     @action(detail=False, methods=['post'], permission_classes=[AllowAny],
             throttle_classes=[AuthAnonThrottle])

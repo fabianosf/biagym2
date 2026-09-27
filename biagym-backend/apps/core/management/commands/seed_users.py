@@ -1,16 +1,16 @@
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.contrib.auth import get_user_model
 from django.utils import timezone
+from decouple import config
 
 User = get_user_model()
 
 
 class Command(BaseCommand):
-    help = 'Cria usuarios de seed: admin e aluno de teste'
+    help = 'Cria usuarios de seed: admin e aluno de teste (só com DEBUG=True)'
 
     def handle(self, *args, **options):
         from django.conf import settings
-        from django.core.management.base import CommandError
         from apps.users.models import AccessCode
 
         if not settings.DEBUG:
@@ -19,11 +19,22 @@ class Command(BaseCommand):
                 'Em homologação o admin entra pela senha definida na subida, não por esta senha fixa.'
             )
 
-        self.stdout.write('\nCriando usuarios de seed...\n')
+        admin_email = config('SEED_ADMIN_EMAIL', default='').strip()
+        admin_password = config('SEED_ADMIN_PASSWORD', default='').strip()
+        admin2_email = config('SEED_ADMIN2_EMAIL', default='').strip()
+        admin2_password = config('SEED_ADMIN2_PASSWORD', default='').strip()
+        student_email = config('SEED_STUDENT_EMAIL', default='aluno@teste.com').strip()
+        student_password = config('SEED_STUDENT_PASSWORD', default='').strip()
+        student_code = config('SEED_STUDENT_CODE', default='TESTE001').strip().upper()
 
-        # Admin
-        admin_email = 'fabiano.freitas@gmail.com'
-        admin_password = '260281xx'
+        if not admin_email or not admin_password:
+            raise CommandError(
+                'Defina SEED_ADMIN_EMAIL e SEED_ADMIN_PASSWORD no ambiente (ou .env) para o seed.'
+            )
+        if not student_password:
+            raise CommandError('Defina SEED_STUDENT_PASSWORD no ambiente (ou .env) para o seed.')
+
+        self.stdout.write('\nCriando usuarios de seed...\n')
 
         if User.objects.filter(email=admin_email).exists():
             admin = User.objects.get(email=admin_email)
@@ -38,39 +49,29 @@ class Command(BaseCommand):
             admin = User.objects.create_superuser(
                 email=admin_email,
                 password=admin_password,
-                first_name='Fabiano',
-                last_name='Freitas',
+                first_name='Admin',
+                last_name='Seed',
             )
             self.stdout.write(self.style.SUCCESS(f'  Admin criado:      {admin_email}'))
 
-        beatriz_email = 'beatrizwoiblet@gmail.com'
-        beatriz_password = '170287BiaW'
-
-        if User.objects.filter(email=beatriz_email).exists():
-            beatriz = User.objects.get(email=beatriz_email)
-            if not (beatriz.first_name or '').strip() and not (beatriz.last_name or '').strip():
-                beatriz.first_name = 'Beatriz'
-                beatriz.last_name = 'Woiblet'
-            beatriz.set_password(beatriz_password)
-            beatriz.role = User.Role.ADMIN
-            beatriz.status = User.Status.ACTIVE
-            beatriz.is_staff = True
-            beatriz.is_superuser = True
-            beatriz.save()
-            self.stdout.write(self.style.WARNING(f'  Admin atualizado:  {beatriz_email}'))
-        else:
-            User.objects.create_superuser(
-                email=beatriz_email,
-                password=beatriz_password,
-                first_name='Beatriz',
-                last_name='Woiblet',
-            )
-            self.stdout.write(self.style.SUCCESS(f'  Admin criado:      {beatriz_email}'))
-
-        # Aluno
-        student_email = 'aluno@teste.com'
-        student_password = '123qwe'
-        student_code = 'TESTE001'
+        if admin2_email and admin2_password:
+            if User.objects.filter(email=admin2_email).exists():
+                admin2 = User.objects.get(email=admin2_email)
+                admin2.set_password(admin2_password)
+                admin2.role = User.Role.ADMIN
+                admin2.status = User.Status.ACTIVE
+                admin2.is_staff = True
+                admin2.is_superuser = True
+                admin2.save()
+                self.stdout.write(self.style.WARNING(f'  Admin atualizado:  {admin2_email}'))
+            else:
+                User.objects.create_superuser(
+                    email=admin2_email,
+                    password=admin2_password,
+                    first_name='Admin',
+                    last_name='Seed2',
+                )
+                self.stdout.write(self.style.SUCCESS(f'  Admin criado:      {admin2_email}'))
 
         code_obj, _ = AccessCode.objects.get_or_create(
             code=student_code,
@@ -110,14 +111,10 @@ class Command(BaseCommand):
             self.stdout.write(self.style.SUCCESS(f'  Aluno criado:      {student_email}'))
 
         self.stdout.write('\n' + '-' * 52)
-        self.stdout.write('  ADMIN WEB')
-        self.stdout.write(f'    E-mail : {admin_email}')
-        self.stdout.write(f'    Senha  : {admin_password}')
-        self.stdout.write(f'    E-mail : {beatriz_email}')
-        self.stdout.write(f'    Senha  : {beatriz_password}')
-        self.stdout.write('-' * 52)
-        self.stdout.write('  ALUNO (login com codigo de acesso)')
-        self.stdout.write(f'    E-mail : {student_email}')
-        self.stdout.write(f'    Codigo : {student_code}')
+        self.stdout.write('  Seed concluído (credenciais só no seu .env — não no git).')
+        self.stdout.write(f'  Admin : {admin_email}')
+        if admin2_email:
+            self.stdout.write(f'  Admin2: {admin2_email}')
+        self.stdout.write(f'  Aluno : {student_email} / código {student_code}')
         self.stdout.write('-' * 52 + '\n')
         self.stdout.write(self.style.SUCCESS('Seed concluido!\n'))

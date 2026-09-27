@@ -79,11 +79,36 @@ class FavoriteViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated, IsStudentUser]
 
     def get_queryset(self):
+        from django.db.models import Q
+        from apps.assignments.models import StudentAssignment
+
+        assigned = StudentAssignment.objects.filter(
+            user=self.request.user, status='active',
+        )
+        direct_ids = assigned.filter(workout__isnull=False).values_list('workout_id', flat=True)
+        program_ids = assigned.filter(program__isnull=False).values_list('program_id', flat=True)
+
         return Favorite.objects.filter(
             user=self.request.user,
+        ).filter(
+            Q(workout_id__in=direct_ids) | Q(workout__program_id__in=program_ids),
         ).select_related('workout').order_by('-created_at')
 
     def perform_create(self, serializer):
+        from apps.assignments.models import StudentAssignment
+        from django.db.models import Q
+
+        workout = serializer.validated_data['workout']
+        qs = StudentAssignment.objects.filter(
+            user=self.request.user,
+            status='active',
+        )
+        if workout.program_id:
+            assigned = qs.filter(Q(workout=workout) | Q(program_id=workout.program_id)).exists()
+        else:
+            assigned = qs.filter(workout=workout).exists()
+        if not assigned:
+            raise PermissionDenied('Só é possível favoritar treinos atribuídos a você.')
         serializer.save(user=self.request.user)
 
     def get_permissions(self):

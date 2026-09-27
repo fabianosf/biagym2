@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom'
-import { migrateLegacyTokens } from './lib/tokenStorage'
+import { clearLegacyTokenStorage } from './lib/tokenStorage'
+import { ensureCsrfCookie } from './services/api'
 import { useAdminAuthStore } from './store/adminAuthStore'
 import { useStudentAuthStore } from './store/studentAuthStore'
 import {
@@ -60,9 +61,11 @@ export default function App() {
   const hydrateStudent = useStudentAuthStore((s) => s.hydrateSession)
 
   useEffect(() => {
-    migrateLegacyTokens()
-    void hydrateAdmin()
-    void hydrateStudent()
+    clearLegacyTokenStorage()
+    void ensureCsrfCookie().finally(() => {
+      void hydrateAdmin()
+      void hydrateStudent()
+    })
   }, [hydrateAdmin, hydrateStudent])
 
   return (

@@ -3,6 +3,7 @@ from rest_framework import status
 from rest_framework.test import APIClient
 
 from apps.core.tests.factories import create_admin, create_student
+from apps.core.tests.auth_helpers import access_token
 from apps.users.models import User
 
 
@@ -12,7 +13,7 @@ class AdminJWTLoginTests(TestCase):
         self.admin = create_admin()
         self.url = '/api/auth/login/'
 
-    def test_admin_login_success_returns_jwt(self):
+    def test_admin_login_success_sets_http_only_cookies(self):
         response = self.client.post(
             self.url,
             {'email': 'admin@test.com', 'password': 'adminpass123'},
@@ -20,11 +21,14 @@ class AdminJWTLoginTests(TestCase):
         )
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIn('biagym-access', response.cookies)
+        self.assertIn('biagym-refresh', response.cookies)
+        self.assertTrue(response.cookies['biagym-access']['httponly'])
         data = response.json()
-        self.assertIn('access', data)
-        self.assertIn('refresh', data)
-        self.assertTrue(data['access'])
-        self.assertTrue(data['refresh'])
+        self.assertIn('user', data)
+        # Em DEBUG o body ainda pode trazer access para facilitar testes locais
+        if 'access' in data:
+            self.assertTrue(data['access'])
 
     def test_admin_login_wrong_password_returns_400(self):
         response = self.client.post(
@@ -131,7 +135,7 @@ class JWTRefreshTests(TestCase):
             {'email': 'admin@test.com', 'password': 'adminpass123'},
             format='json',
         )
-        self.refresh_token = login.json()['refresh']
+        self.refresh_token = login.cookies['biagym-refresh'].value
         self.url = '/api/auth/token/refresh/'
 
     def test_refresh_returns_new_access_token(self):
@@ -145,6 +149,12 @@ class JWTRefreshTests(TestCase):
         data = response.json()
         self.assertIn('access', data)
         self.assertTrue(data['access'])
+        self.assertIn('biagym-access', response.cookies)
+
+    def test_refresh_from_cookie_without_body(self):
+        response = self.client.post(self.url, {}, format='json')
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIn('access', response.json())
 
     def test_refresh_invalid_token_returns_401(self):
         response = self.client.post(
@@ -165,7 +175,7 @@ class StudentPasswordFromCodeTests(TestCase):
             {'email': 'admin@test.com', 'password': 'adminpass123'},
             format='json',
         )
-        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {login.json()["access"]}')
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {access_token(login)}')
         created = self.client.post(
             '/api/users/',
             {'email': 'nova@test.com', 'name': 'Nova Aluna'},
@@ -205,7 +215,8 @@ class StudentPasswordFromCodeTests(TestCase):
             format='json',
         )
         self.assertEqual(chosen.status_code, status.HTTP_200_OK)
-        self.assertIn('access', chosen.json())
+        self.assertIn('user', chosen.json())
+        self.assertIn('biagym-access', chosen.cookies)
 
         again = self.client.post(
             '/api/users/set_password_with_code/',
@@ -250,7 +261,7 @@ class StudentPasswordFromCodeTests(TestCase):
             {'email': 'admin@test.com', 'password': 'adminpass123'},
             format='json',
         )
-        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {admin.json()["access"]}')
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {access_token(admin)}')
         issued = self.client.post(f'/api/users/{self.student_id}/issue_code/', {}, format='json')
         self.assertEqual(issued.status_code, status.HTTP_200_OK)
         new_code = issued.json()['issued_code']
@@ -346,7 +357,7 @@ class AuthBypassAndInvalidateTests(TestCase):
             {'email': 'admin@test.com', 'password': 'adminpass123'},
             format='json',
         )
-        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {login.json()["access"]}')
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {access_token(login)}')
         response = self.client.patch(
             f'/api/users/{student.id}/status/',
             {'status': 'blocked'},
@@ -379,7 +390,7 @@ class AuthBypassAndInvalidateTests(TestCase):
             {'email': 'admin@test.com', 'password': 'adminpass123'},
             format='json',
         )
-        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {login.json()["access"]}')
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {access_token(login)}')
         inv = self.client.post(f'/api/users/access-codes/{row.id}/invalidate/', {}, format='json')
         self.assertEqual(inv.status_code, status.HTTP_200_OK)
         student.refresh_from_db()
@@ -399,7 +410,7 @@ class AuthBypassAndInvalidateTests(TestCase):
             {'email': 'admin@test.com', 'password': 'adminpass123'},
             format='json',
         )
-        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {admin_login.json()["access"]}')
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {access_token(admin_login)}')
         created = self.client.post(
             '/api/users/',
             {'email': 'ciclo@test.com', 'name': 'Ciclo'},
@@ -419,7 +430,8 @@ class AuthBypassAndInvalidateTests(TestCase):
             format='json',
         )
         self.assertEqual(set_pw.status_code, status.HTTP_200_OK)
-        self.assertIn('access', set_pw.json())
+        self.assertIn('user', set_pw.json())
+        self.assertIn('biagym-access', set_pw.cookies)
 
         reuse = self.client.post(
             '/api/users/login_with_code/',

@@ -2,6 +2,7 @@ from django.test import TestCase
 from rest_framework import status
 from rest_framework.test import APIClient
 
+from apps.core.tests.auth_helpers import access_token
 from apps.core.tests.factories import create_admin, create_student
 
 
@@ -14,7 +15,7 @@ class StudentForbiddenEndpointsTests(TestCase):
             {'email': 'aluno@ativo.com', 'password': 'studentpass123'},
             format='json',
         )
-        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {login.json()["access"]}')
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {access_token(login)}')
 
     def test_student_cannot_generate_access_codes(self):
         response = self.client.post(
@@ -60,7 +61,7 @@ class AdminCreatesStudentTests(TestCase):
             {'email': 'admin@test.com', 'password': 'adminpass123'},
             format='json',
         )
-        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {login.json()["access"]}')
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {access_token(login)}')
 
     def test_admin_creates_active_student_with_code(self):
         response = self.client.post(

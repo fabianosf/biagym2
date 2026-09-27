@@ -3,6 +3,7 @@ from rest_framework import status
 from rest_framework.test import APIClient
 
 from apps.core.tests.factories import create_admin, create_student
+from apps.core.tests.auth_helpers import access_token
 
 
 LAN_HOST = '192.168.0.17:8000'
@@ -26,7 +27,8 @@ class LanHostAccessTests(TestCase):
         )
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertIn('access', response.json())
+        self.assertIn('user', response.json())
+        self.assertIn('biagym-access', response.cookies)
 
     def test_api_schema_accepts_lan_http_host(self):
         response = self.client.get(
@@ -34,7 +36,11 @@ class LanHostAccessTests(TestCase):
             HTTP_HOST=LAN_HOST,
         )
 
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        # Objetivo: Host LAN não vira DisallowedHost (400 HTML).
+        # Em DEBUG o schema é público (200); em prod exige staff (403).
+        self.assertNotEqual(response.status_code, 400)
+        self.assertNotIn(b'DisallowedHost', response.content)
+        self.assertIn(response.status_code, (200, 403))
 
     def test_cors_preflight_with_lan_origin_does_not_disallowed_host(self):
         response = self.client.options(
@@ -47,7 +53,10 @@ class LanHostAccessTests(TestCase):
         self.assertNotEqual(response.status_code, 400)
         self.assertNotIn(b'DisallowedHost', response.content)
 
-    @override_settings(DEBUG=True, CORS_ALLOW_ALL_ORIGINS=True)
+    @override_settings(
+        DEBUG=True,
+        CORS_ALLOWED_ORIGINS=['http://192.168.0.17:3000', 'http://localhost:3000'],
+    )
     def test_authenticated_get_with_lan_origin_header(self):
         login = self.client.post(
             '/api/users/login_with_password/',
@@ -55,7 +64,7 @@ class LanHostAccessTests(TestCase):
             format='json',
             HTTP_HOST=LAN_HOST,
         )
-        token = login.json()['access']
+        token = access_token(login)
 
         response = self.client.get(
             '/api/users/dashboard/student/',

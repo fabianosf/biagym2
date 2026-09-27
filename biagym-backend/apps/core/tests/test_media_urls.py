@@ -6,6 +6,7 @@ from apps.core.media_urls import (
     normalize_media_url_for_storage,
     resolve_media_url,
 )
+from apps.core.tests.auth_helpers import access_token
 from apps.core.tests.factories import assign_workout, create_admin, create_student, create_workout
 from rest_framework import status
 from rest_framework.test import APIClient
@@ -71,7 +72,7 @@ class StudentDashboardMediaUrlTests(TestCase):
             format='json',
             HTTP_HOST='192.168.0.17:8000',
         )
-        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {login.json()["access"]}')
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {access_token(login)}')
 
     def test_student_dashboard_video_url_is_absolute(self):
         response = self.client.get(

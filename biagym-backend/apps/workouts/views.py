@@ -138,6 +138,7 @@ class WorkoutViewSet(viewsets.ModelViewSet):
 
         from apps.progress.services import ProgressService
 
+        # get_object uses get_queryset — students only see assigned workouts (404 otherwise)
         favorite = ProgressService.toggle_favorite(request.user, workout)
 
         return Response({
@@ -149,8 +150,10 @@ class WorkoutViewSet(viewsets.ModelViewSet):
     def favorites(self, request):
         from apps.progress.models import Favorite
 
+        assigned_ids = self.get_queryset().values_list('id', flat=True)
         favorites = Favorite.objects.filter(
             user=request.user,
+            workout_id__in=assigned_ids,
         ).select_related('workout')
 
         workouts = [fav.workout for fav in favorites]

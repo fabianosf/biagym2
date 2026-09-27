@@ -94,21 +94,32 @@ class ProgressService:
     
     @staticmethod
     def toggle_favorite(user, workout):
-        """Toggle workout favorite status"""
+        """Toggle workout favorite status (caller must ensure workout is assigned)."""
+        from django.db.models import Q
+        from apps.assignments.models import StudentAssignment
+        from rest_framework.exceptions import PermissionDenied
+
+        qs = StudentAssignment.objects.filter(user=user, status='active')
+        if workout.program_id:
+            assigned = qs.filter(Q(workout=workout) | Q(program_id=workout.program_id)).exists()
+        else:
+            assigned = qs.filter(workout=workout).exists()
+        if not assigned:
+            raise PermissionDenied('Só é possível favoritar treinos atribuídos a você.')
+
         favorite = Favorite.objects.filter(
             user=user,
             workout=workout
         ).first()
-        
+
         if favorite:
             favorite.delete()
             return None
-        else:
-            favorite = Favorite.objects.create(
-                user=user,
-                workout=workout
-            )
-            return favorite
+        favorite = Favorite.objects.create(
+            user=user,
+            workout=workout
+        )
+        return favorite
     
     @staticmethod
     def get_user_stats(user):

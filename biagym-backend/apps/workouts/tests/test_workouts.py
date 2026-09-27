@@ -3,6 +3,7 @@ from rest_framework import status
 from rest_framework.test import APIClient
 
 from apps.assignments.models import StudentAssignment
+from apps.core.tests.auth_helpers import access_token
 from apps.core.tests.factories import (
     assign_program,
     assign_workout,
@@ -46,7 +47,7 @@ class WorkoutAccessTests(TestCase):
             format='json',
             HTTP_HOST='192.168.0.17:8000',
         )
-        self.student_token = student_login.json()['access']
+        self.student_token = access_token(student_login)
 
     def test_student_library_lists_only_assigned_workouts(self):
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {self.student_token}')

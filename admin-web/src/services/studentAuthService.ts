@@ -1,53 +1,46 @@
-import { studentApi } from './api'
-import {
-  STUDENT_ACCESS_KEY,
-  STUDENT_REFRESH_KEY,
-  clearStudentTokens,
-} from '../lib/tokenStorage'
+import { studentApi, ensureCsrfCookie } from './api'
+import { clearStudentTokens } from '../lib/tokenStorage'
 import type { AuthUser } from '../types'
-
-function storeSession(data: { access: string; refresh: string; user: AuthUser }) {
-  localStorage.setItem(STUDENT_ACCESS_KEY, data.access)
-  localStorage.setItem(STUDENT_REFRESH_KEY, data.refresh)
-  return { tokens: { access: data.access, refresh: data.refresh }, user: data.user }
-}
 
 export const studentAuthService = {
   async loginWithCode(email: string, access_code: string) {
+    await ensureCsrfCookie()
     const { data } = await studentApi.post('/users/login_with_code/', {
       email,
       access_code,
     })
-    if (data.must_set_password && !data.access) {
+    if (data.must_set_password && !data.user) {
       return { mustSetPassword: true as const }
     }
-    return { mustSetPassword: false as const, ...storeSession(data) }
+    clearStudentTokens()
+    return { mustSetPassword: false as const, user: data.user as AuthUser }
   },
 
   async setPasswordWithCode(email: string, access_code: string, password: string, password_confirm: string) {
+    await ensureCsrfCookie()
     const { data } = await studentApi.post('/users/set_password_with_code/', {
       email,
       access_code,
       password,
       password_confirm,
     })
-    return storeSession(data)
+    clearStudentTokens()
+    return { user: data.user as AuthUser }
   },
 
   async loginWithPassword(email: string, password: string) {
+    await ensureCsrfCookie()
     const { data } = await studentApi.post('/users/login_with_password/', {
       email,
       password,
     })
-    return storeSession(data)
+    clearStudentTokens()
+    return { user: data.user as AuthUser }
   },
 
   async logout() {
-    const refresh = localStorage.getItem(STUDENT_REFRESH_KEY)
     try {
-      if (refresh) {
-        await studentApi.post('/auth/logout/', { refresh })
-      }
+      await studentApi.post('/auth/logout/', {})
     } finally {
       clearStudentTokens()
     }
@@ -59,9 +52,6 @@ export const studentAuthService = {
   },
 
   async validateSession(): Promise<AuthUser | null> {
-    const token = localStorage.getItem(STUDENT_ACCESS_KEY)
-    if (!token) return null
-
     try {
       const user = await this.getProfile()
       if (user.role !== 'student') {

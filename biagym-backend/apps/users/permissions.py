@@ -25,3 +25,12 @@ class IsStudentUser(permissions.BasePermission):
 class IsOwnerOrAdmin(permissions.BasePermission):
     def has_object_permission(self, request, view, obj):
         return obj == request.user or request.user.role == 'admin'
+
+class SchemaAccessPermission(permissions.BasePermission):
+    """OpenAPI público só com DEBUG; em produção exige staff."""
+
+    def has_permission(self, request, view):
+        from django.conf import settings
+        if settings.DEBUG:
+            return True
+        return bool(request.user and request.user.is_authenticated and request.user.is_staff)

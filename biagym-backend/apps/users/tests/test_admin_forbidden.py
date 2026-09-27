@@ -2,6 +2,7 @@ from django.test import TestCase
 from rest_framework import status
 from rest_framework.test import APIClient
 
+from apps.core.tests.auth_helpers import access_token
 from apps.core.tests.factories import create_admin, create_program, create_student, create_workout
 
 
@@ -13,7 +14,7 @@ def _student_client() -> tuple[APIClient, str]:
         {'email': 'aluno@ativo.com', 'password': 'studentpass123'},
         format='json',
     )
-    token = login.json()['access']
+    token = access_token(login)
     client.credentials(HTTP_AUTHORIZATION=f'Bearer {token}')
     return client, token
 

@@ -8,5 +8,8 @@ python manage.py test \
   apps.assignments.tests \
   apps.workouts.tests \
   apps.core.tests \
+  apps.programs.tests \
+  apps.progress.tests \
+  apps.notifications.tests \
   --settings=config.settings_test \
   "$@"

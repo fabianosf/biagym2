@@ -1,28 +1,18 @@
-import { adminApi } from './api'
-import {
-  ADMIN_ACCESS_KEY,
-  ADMIN_REFRESH_KEY,
-  clearAdminTokens,
-} from '../lib/tokenStorage'
+import { adminApi, ensureCsrfCookie } from './api'
+import { clearAdminTokens } from '../lib/tokenStorage'
 import type { LoginCredentials, AuthUser } from '../types'
 
 export const adminAuthService = {
   async login(credentials: LoginCredentials) {
+    await ensureCsrfCookie()
     const { data } = await adminApi.post('/auth/login/', credentials)
-    const { access, refresh, user } = data
-
-    localStorage.setItem(ADMIN_ACCESS_KEY, access)
-    localStorage.setItem(ADMIN_REFRESH_KEY, refresh)
-
-    return { tokens: { access, refresh }, user: user as AuthUser }
+    clearAdminTokens()
+    return { user: data.user as AuthUser }
   },
 
   async logout() {
-    const refresh = localStorage.getItem(ADMIN_REFRESH_KEY)
     try {
-      if (refresh) {
-        await adminApi.post('/auth/logout/', { refresh })
-      }
+      await adminApi.post('/auth/logout/', {})
     } finally {
       clearAdminTokens()
     }
@@ -34,9 +24,6 @@ export const adminAuthService = {
   },
 
   async validateSession(): Promise<AuthUser | null> {
-    const token = localStorage.getItem(ADMIN_ACCESS_KEY)
-    if (!token) return null
-
     try {
       const user = await this.getProfile()
       if (user.role !== 'admin') {

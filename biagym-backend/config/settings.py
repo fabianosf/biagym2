@@ -157,6 +157,15 @@ if config('BEHIND_PROXY', default=False, cast=bool):
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
     USE_X_FORWARDED_HOST = True
 
+if not DEBUG:
+    SECURE_SSL_REDIRECT = config('SECURE_SSL_REDIRECT', default=False, cast=bool)
+    SECURE_HSTS_SECONDS = config('SECURE_HSTS_SECONDS', default=31536000, cast=int)
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
+    X_FRAME_OPTIONS = 'DENY'
+
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 AUTH_USER_MODEL = 'users.User'
 SITE_ID = 1
@@ -165,7 +174,7 @@ SITE_ID = 1
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
-        'rest_framework_simplejwt.authentication.JWTAuthentication',
+        'dj_rest_auth.jwt_auth.JWTCookieAuthentication',
     ),
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.IsAuthenticated',
@@ -181,6 +190,11 @@ REST_FRAMEWORK = {
     'DEFAULT_THROTTLE_RATES': {
         'auth': '20/min',
     },
+}
+
+SPECTACULAR_SETTINGS = {
+    'SERVE_PERMISSIONS': ['apps.users.permissions.SchemaAccessPermission'],
+    'SERVE_AUTHENTICATION': [],
 }
 
 # ─── Simple JWT ───────────────────────────────────────────────────────────────
@@ -202,14 +216,31 @@ SIMPLE_JWT = {
 
 # ─── dj-rest-auth (admin panel login) ────────────────────────────────────────
 
+_jwt_cookie_domain = config('JWT_COOKIE_DOMAIN', default='').strip() or None
+
 REST_AUTH = {
     'USE_JWT': True,
-    'JWT_AUTH_HTTPONLY': False,          # send refresh token in response body (not cookie)
+    'JWT_AUTH_COOKIE': 'biagym-access',
+    'JWT_AUTH_REFRESH_COOKIE': 'biagym-refresh',
+    'JWT_AUTH_REFRESH_COOKIE_PATH': '/',
+    'JWT_AUTH_HTTPONLY': True,
+    'JWT_AUTH_SECURE': not DEBUG,
+    'JWT_AUTH_SAMESITE': 'Lax',
+    'JWT_AUTH_COOKIE_DOMAIN': _jwt_cookie_domain,
     'JWT_AUTH_RETURN_EXPIRATION': True,
-    'TOKEN_MODEL': None,                 # disable DRF token model — we use JWT only
+    'JWT_AUTH_COOKIE_USE_CSRF': True,
+    'TOKEN_MODEL': None,
     'USER_DETAILS_SERIALIZER': 'apps.users.serializers.UserSerializer',
     'LOGIN_SERIALIZER': 'apps.users.auth_serializers.StatusAwareLoginSerializer',
 }
+
+# CSRF cookie readable by the SPA so axios can send X-CSRFToken
+CSRF_COOKIE_HTTPONLY = False
+CSRF_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_DOMAIN = _jwt_cookie_domain
+SESSION_COOKIE_SECURE = not DEBUG
+SESSION_COOKIE_SAMESITE = 'Lax'
 
 # ─── django-allauth ───────────────────────────────────────────────────────────
 
@@ -223,25 +254,31 @@ ACCOUNT_EMAIL_SUBJECT_PREFIX = '[BiaGym] '
 
 # ─── CORS ─────────────────────────────────────────────────────────────────────
 
-CORS_ALLOW_ALL_ORIGINS = DEBUG and config('CORS_ALLOW_ALL', default=True, cast=bool)
-if not CORS_ALLOW_ALL_ORIGINS:
-    _raw_origins = config('CORS_ORIGINS', default='http://localhost:3000,http://127.0.0.1:3000')
-    CORS_ALLOWED_ORIGINS = [o.strip() for o in _raw_origins.split(',') if o.strip()]
+# Cookie auth needs explicit origins + credentials (never CORS_ALLOW_ALL with credentials).
+CORS_ALLOW_CREDENTIALS = True
+CORS_ALLOW_ALL_ORIGINS = False
+_raw_origins = config(
+    'CORS_ORIGINS',
+    default='http://localhost:3000,http://127.0.0.1:3000',
+)
+CORS_ALLOWED_ORIGINS = [o.strip() for o in _raw_origins.split(',') if o.strip()]
+if DEBUG:
     for _ip in _lan_frontend_hosts:
         origin = f'http://{_ip}:3000'
         if origin not in CORS_ALLOWED_ORIGINS:
             CORS_ALLOWED_ORIGINS.append(origin)
 
-# ─── CSRF (login admin via browser; JWT API não usa cookie) ───────────────────
+# ─── CSRF ─────────────────────────────────────────────────────────────────────
 
 CSRF_TRUSTED_ORIGINS = [
     'http://localhost:3000',
     'http://127.0.0.1:3000',
 ]
-for _ip in _lan_frontend_hosts:
-    _origin = f'http://{_ip}:3000'
-    if _origin not in CSRF_TRUSTED_ORIGINS:
-        CSRF_TRUSTED_ORIGINS.append(_origin)
+if DEBUG:
+    for _ip in _lan_frontend_hosts:
+        _origin = f'http://{_ip}:3000'
+        if _origin not in CSRF_TRUSTED_ORIGINS:
+            CSRF_TRUSTED_ORIGINS.append(_origin)
 
 _extra_csrf = config('CSRF_TRUSTED_ORIGINS', default='')
 if _extra_csrf:

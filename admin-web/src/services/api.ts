@@ -1,12 +1,5 @@
 import axios, { type AxiosInstance } from 'axios'
-import {
-  ADMIN_ACCESS_KEY,
-  ADMIN_REFRESH_KEY,
-  STUDENT_ACCESS_KEY,
-  STUDENT_REFRESH_KEY,
-  clearAdminTokens,
-  clearStudentTokens,
-} from '../lib/tokenStorage'
+import { clearAdminTokens, clearStudentTokens } from '../lib/tokenStorage'
 
 function normalizeApiBaseUrl(url: string): string {
   const trimmed = url.replace(/\/$/, '')
@@ -39,7 +32,8 @@ export function getApiBaseUrl(): string {
     const { hostname, protocol } = window.location
     const isLocal = hostname === 'localhost' || hostname === '127.0.0.1'
     if (!isLocal && protocol.startsWith('http')) {
-      return `${protocol}//${hostname}:8000/api`
+      // Produção same-site: API sob /api no mesmo host (Nginx)
+      return `${protocol}//${hostname}/api`
     }
   }
 
@@ -120,21 +114,37 @@ function attachReadableError(error: unknown): Promise<never> {
   return Promise.reject(axiosError)
 }
 
-function createApiClient(
-  accessKey: string,
-  refreshKey: string,
-  loginPath: string,
-  clearTokens: () => void
-): AxiosInstance {
+let csrfReady: Promise<void> | null = null
+
+/** Garante cookie csrftoken antes de POSTs autenticados por cookie JWT. */
+export function ensureCsrfCookie(): Promise<void> {
+  if (!csrfReady) {
+    csrfReady = axios
+      .get(`${getApiBaseUrl()}/auth/csrf/`, { withCredentials: true })
+      .then(() => undefined)
+      .catch(() => {
+        csrfReady = null
+      })
+  }
+  return csrfReady ?? Promise.resolve()
+}
+
+function createApiClient(loginPath: string, clearTokens: () => void): AxiosInstance {
   const client = axios.create({
     baseURL: API_BASE_URL,
     headers: { 'Content-Type': 'application/json' },
+    withCredentials: true,
+    xsrfCookieName: 'csrftoken',
+    xsrfHeaderName: 'X-CSRFToken',
   })
 
-  client.interceptors.request.use((config) => {
+  client.interceptors.request.use(async (config) => {
     config.baseURL = getApiBaseUrl()
-    const token = localStorage.getItem(accessKey)
-    if (token) config.headers.Authorization = `Bearer ${token}`
+    config.withCredentials = true
+    const method = (config.method || 'get').toLowerCase()
+    if (method !== 'get' && method !== 'head' && method !== 'options') {
+      await ensureCsrfCookie()
+    }
     return config
   })
 
@@ -145,19 +155,14 @@ function createApiClient(
 
       if (error.response?.status === 401 && original && !original._retry) {
         original._retry = true
-        const refresh = localStorage.getItem(refreshKey)
-
-        if (refresh) {
-          try {
-            const { data } = await axios.post(`${getApiBaseUrl()}/auth/token/refresh/`, { refresh })
-            localStorage.setItem(accessKey, data.access)
-            original.headers.Authorization = `Bearer ${data.access}`
-            return client(original)
-          } catch {
-            clearTokens()
-            window.location.href = loginPath
-          }
-        } else {
+        try {
+          await axios.post(
+            `${getApiBaseUrl()}/auth/token/refresh/`,
+            {},
+            { withCredentials: true, xsrfCookieName: 'csrftoken', xsrfHeaderName: 'X-CSRFToken' },
+          )
+          return client(original)
+        } catch {
           clearTokens()
           window.location.href = loginPath
         }
@@ -170,14 +175,9 @@ function createApiClient(
   return client
 }
 
-export const adminApi = createApiClient(ADMIN_ACCESS_KEY, ADMIN_REFRESH_KEY, '/login', clearAdminTokens)
+export const adminApi = createApiClient('/login', clearAdminTokens)
 
-export const studentApi = createApiClient(
-  STUDENT_ACCESS_KEY,
-  STUDENT_REFRESH_KEY,
-  '/aluno',
-  clearStudentTokens
-)
+export const studentApi = createApiClient('/aluno', clearStudentTokens)
 
 /** Cliente padrão do painel admin (serviços administrativos). */
 export const api = adminApi

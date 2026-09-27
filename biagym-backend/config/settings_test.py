@@ -2,6 +2,16 @@
 
 from config.settings import *  # noqa: F401,F403
 
+DEBUG = True
+
+# Recompute cookie flags after forcing DEBUG for the suite.
+REST_AUTH = {
+    **REST_AUTH,  # noqa: F405
+    'JWT_AUTH_SECURE': False,
+}
+CSRF_COOKIE_SECURE = False
+SESSION_COOKIE_SECURE = False
+
 ALLOWED_HOSTS = ['testserver', 'localhost', '127.0.0.1', '0.0.0.0', '192.168.0.17']
 
 DATABASES = {
