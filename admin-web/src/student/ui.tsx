@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
-import { Home, Dumbbell, BarChart3, User, ChevronLeft, Moon, Sun, Bell } from 'lucide-react'
+import { Home, Dumbbell, BarChart3, User, ChevronLeft, Moon, Sun, Bell, Play } from 'lucide-react'
 import { BrandLogo } from '../components/BrandLogo'
 import { usePreferencesStore, type Theme } from '../store/preferencesStore'
 import { studentContent } from './api'
@@ -102,17 +102,17 @@ export function useShellTheme(): Theme {
   return storeTheme
 }
 
-/** Tokens da aluna (marca). Admin operacional usa teal em index.css depois do login. */
+/** Tokens da aluna (marca berry/plum). */
 function shellStyle(theme: Theme): CSSProperties {
   const dark = theme === 'dark'
   return {
     ['--aluno-page' as string]: dark ? '#281121' : '#FFFFFF',
     ['--aluno-bg' as string]: dark ? '#281121' : '#FFFFFF',
-    ['--aluno-card' as string]: dark ? '#2A2C36' : '#FFFFFF',
+    ['--aluno-card' as string]: dark ? '#32182A' : '#FFFFFF',
     ['--aluno-text' as string]: dark ? '#F7F7FA' : '#12131A',
     ['--aluno-muted' as string]: dark ? '#B7B9C4' : '#5C6070',
-    ['--aluno-line' as string]: dark ? '#3A3D4A' : '#D9DAE1',
-    ['--aluno-track' as string]: dark ? '#3A3D4A' : '#D9DAE1',
+    ['--aluno-line' as string]: dark ? '#4A2A3A' : '#D9DAE1',
+    ['--aluno-track' as string]: dark ? '#4A2A3A' : '#D9DAE1',
     ['--aluno-accent' as string]: dark ? '#C52F68' : '#681C35',
     ['--aluno-berry' as string]: '#A82F62',
     ['--aluno-raspberry' as string]: '#C52F68',
@@ -192,20 +192,55 @@ export function TabsFrame({ children }: { children: React.ReactNode }) {
 }
 
 export function AthleteMark({ className = '' }: { className?: string }) {
-  return <BrandLogo className={className || 'h-14 w-auto'} />
+  return <BrandLogo className={`object-contain max-h-36 ${className || 'h-14 w-auto'}`} />
 }
 
-export function Back({ to }: { to?: string }) {
+export function Back({ to, variant = 'overlay' }: { to?: string; variant?: 'overlay' | 'plain' }) {
   const navigate = useNavigate()
+  const overlay = variant === 'overlay'
   return (
     <button
       type="button"
       aria-label="Voltar"
       onClick={() => (to ? navigate(to) : navigate(-1))}
-      className="w-9 h-9 min-w-9 min-h-9 rounded-full bg-black/40 flex items-center justify-center text-[var(--aluno-accent)]"
+      className={
+        overlay
+          ? 'w-9 h-9 min-w-9 min-h-9 rounded-full bg-black/40 flex items-center justify-center text-[var(--aluno-accent)]'
+          : 'w-9 h-9 min-w-9 min-h-9 rounded-full flex items-center justify-center text-[var(--aluno-accent)] border border-[var(--aluno-line)] bg-[var(--aluno-card)]'
+      }
     >
       <ChevronLeft size={22} />
     </button>
+  )
+}
+
+export function EmptyState({
+  icon,
+  title,
+  actionLabel,
+  onAction,
+}: {
+  icon?: React.ReactNode
+  title: string
+  actionLabel?: string
+  onAction?: () => void
+}) {
+  return (
+    <div className="flex flex-col items-center justify-center text-center gap-3 py-10 px-4">
+      <div className="w-14 h-14 rounded-2xl bg-[var(--aluno-plum)]/20 text-[var(--aluno-accent)] flex items-center justify-center">
+        {icon ?? <Dumbbell size={24} />}
+      </div>
+      <p className="text-sm text-[var(--aluno-muted)] max-w-[16rem]">{title}</p>
+      {actionLabel && onAction && (
+        <button
+          type="button"
+          onClick={onAction}
+          className="mt-1 px-4 h-10 rounded-full text-sm font-bold bg-[var(--aluno-accent)] text-[#F7F7FA]"
+        >
+          {actionLabel}
+        </button>
+      )}
+    </div>
   )
 }
 
@@ -297,5 +332,12 @@ export function Cover({ src, video, className }: { src?: string; video?: string;
       />
     )
   }
-  return <div className={`bg-[var(--aluno-card)] ${className || ''}`} />
+  return (
+    <div
+      className={`flex items-center justify-center bg-[var(--aluno-plum)]/25 text-[var(--aluno-accent)] border border-[var(--aluno-line)] ${className || ''}`}
+      aria-hidden
+    >
+      <Play size={22} fill="currentColor" className="opacity-80" />
+    </div>
+  )
 }

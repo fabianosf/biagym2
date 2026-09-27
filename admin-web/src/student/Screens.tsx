@@ -3,13 +3,13 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { format, formatDistanceToNow, startOfMonth, endOfMonth, eachDayOfInterval, getDay, isSameDay } from 'date-fns'
 import { enUS, ptBR } from 'date-fns/locale'
 import {
-  Bell, ChevronRight, Clock, Flame, Heart, Home, KeyRound, Lock, Play, Search, Settings, Shield, Share2, Star, Trophy,
+  Bell, ChevronRight, Clock, Dumbbell, Flame, Heart, Home, KeyRound, Lock, Play, Search, Settings, Shield, Share2, Star, Trophy,
 } from 'lucide-react'
 import { usePreferencesStore } from '../store/preferencesStore'
 import { useStudentAuthStore } from '../store/studentAuthStore'
 import { LEVEL, TYPE, studentContent, type HistoryItem, type StudentProgram, type StudentWorkout, type UserStats, type AppNotification } from './api'
 import { useStudentCopy } from './copy'
-import { AthleteMark, Back, Cover, PrimaryButton, Ring, StudentBell, TabsFrame, useShellTheme } from './ui'
+import { AthleteMark, Back, Cover, EmptyState, PrimaryButton, Ring, StudentBell, TabsFrame, useShellTheme } from './ui'
 
 function useLoad<T>(loader: () => Promise<T>, fallback: T) {
   const [data, setData] = useState<T>(fallback)
@@ -32,7 +32,7 @@ function useLoad<T>(loader: () => Promise<T>, fallback: T) {
 function LoadError({ message, onRetry, retryLabel }: { message: string; onRetry: () => void; retryLabel: string }) {
   return (
     <div className="mt-6 rounded-2xl border border-[var(--aluno-line)] bg-[var(--aluno-card)] p-4">
-      <p className="text-red-400 text-sm">{message}</p>
+      <p className="text-[var(--aluno-accent)] text-sm">{message}</p>
       <button type="button" onClick={onRetry} className="mt-3 text-sm font-bold text-[var(--aluno-accent)]">{retryLabel}</button>
     </div>
   )
@@ -162,8 +162,12 @@ export function WorkoutsScreen() {
               </div>
             </Link>
           ))}
-          {!loading && !error && data.length === 0 && <p className="text-[var(--aluno-muted)] text-sm">{t.workouts.emptyAll}</p>}
-          {!loading && !error && data.length > 0 && rows.length === 0 && <p className="text-[var(--aluno-muted)] text-sm">{t.workouts.empty}</p>}
+          {!loading && !error && data.length === 0 && (
+            <EmptyState icon={<Dumbbell size={24} />} title={t.workouts.emptyAll} />
+          )}
+          {!loading && !error && data.length > 0 && rows.length === 0 && (
+            <EmptyState icon={<Search size={24} />} title={t.workouts.empty} />
+          )}
         </div>
       </div>
     </TabsFrame>
@@ -180,18 +184,21 @@ function workoutCount(n: number, one: string, many: string) {
 
 export function ProgramsScreen() {
   const { t } = useStudentCopy()
+  const navigate = useNavigate()
   const { data, loading, error, reload } = useLoad(() => studentContent.programs(), [] as StudentProgram[])
   return (
     <div className="px-4 pt-4 pb-8">
-      <Back to="/aluno" />
+      <Back to="/aluno" variant="plain" />
       <h1 className="text-2xl font-extrabold mt-3">{t.programs.title}</h1>
       {loading && <p className="text-[var(--aluno-muted)] mt-4">{t.programs.loading}</p>}
       {error && <LoadError message={t.programs.error} onRetry={reload} retryLabel={t.common.retry} />}
       {!loading && !error && data.length === 0 && (
-        <div className="mt-6">
-          <p className="text-[var(--aluno-muted)] text-sm">{t.programs.empty}</p>
-          <Link to="/aluno/treinos" className="inline-block mt-3 text-[var(--aluno-accent)] text-sm font-bold">{t.programs.seeWorkouts}</Link>
-        </div>
+        <EmptyState
+          icon={<Dumbbell size={24} />}
+          title={t.programs.empty}
+          actionLabel={t.programs.seeWorkouts}
+          onAction={() => navigate('/aluno/treinos')}
+        />
       )}
       <div className="space-y-3 mt-4">
         {data.map((p) => {
@@ -281,7 +288,7 @@ export function WorkoutDetailScreen() {
   const navigate = useNavigate()
   const { data, error } = useLoad(() => studentContent.workout(id), null as StudentWorkout | null)
   if (error || data === null && !error) {
-    if (!data && error) return <div className="p-6"><Back /><p className="text-red-400 mt-4">{error}</p></div>
+    if (!data && error) return <div className="p-6"><Back variant="plain" /><p className="text-[var(--aluno-accent)] mt-4">{error}</p></div>
   }
   if (!data) return <div className="p-6 text-[var(--aluno-muted)]">{t.workout.loading}</div>
   const gear = data.equipment || []
@@ -306,7 +313,7 @@ export function WorkoutDetailScreen() {
         <div className="mx-4 mt-4 bg-[var(--aluno-card)] border border-[var(--aluno-line)] rounded-2xl p-4">
           <p className="font-extrabold mb-3">{t.workout.gear}</p>
           <div className="grid grid-cols-4 gap-2 text-center text-xs text-[var(--aluno-muted)]">
-            {gear.slice(0, 4).map((item) => <div key={item}><div className="mx-auto mb-1 w-10 h-10 rounded-full border border-[var(--aluno-accent)] text-[var(--aluno-accent)] flex items-center justify-center"><DumbbellIcon /></div>{item}</div>)}
+            {gear.slice(0, 4).map((item) => <div key={item}><div className="mx-auto mb-1 w-10 h-10 rounded-full border border-[var(--aluno-accent)] text-[var(--aluno-accent)] flex items-center justify-center"><Dumbbell size={16} /></div>{item}</div>)}
           </div>
         </div>
       )}
@@ -321,9 +328,6 @@ export function WorkoutDetailScreen() {
   )
 }
 
-function DumbbellIcon() {
-  return <span className="text-sm">🏋️</span>
-}
 
 export function PlayerScreen() {
   const { t } = useStudentCopy()
@@ -371,7 +375,7 @@ export function PlayerScreen() {
           <video src={data.video_url} controls playsInline className="max-w-full max-h-full rounded-2xl object-contain bg-black" onError={() => setError(t.player.error)} />
         ) : <p className="p-6 text-[var(--aluno-muted)]">{t.player.unavailable}</p>}
       </div>
-      {error && <p className="px-4 text-red-400 text-sm">{error}</p>}
+      {error && <p className="px-4 text-[var(--aluno-accent)] text-sm">{error}</p>}
       <div className="px-4 pb-6">
         <h2 className="text-2xl font-extrabold">{data.title}</h2>
         <p className="text-[var(--aluno-accent)] text-sm">{data.duration_minutes} {t.player.min}</p>
@@ -443,7 +447,7 @@ export function CompleteScreen() {
 }
 
 function Stat({ label, value, hint }: { label: string; value: string; hint: string }) {
-  return <div><p className="text-xs text-[var(--aluno-muted)]">{label}</p><p className="font-extrabold text-lg">{value}</p><p className="text-xs text-slate-500">{hint}</p></div>
+  return <div><p className="text-xs text-[var(--aluno-muted)]">{label}</p><p className="font-extrabold text-lg">{value}</p><p className="text-xs text-[var(--aluno-muted)]">{hint}</p></div>
 }
 function Row({ icon, label }: { icon: React.ReactNode; label: string }) {
   return <div className="flex items-center gap-3 bg-[var(--aluno-card)] border border-[var(--aluno-line)] rounded-2xl px-4 h-12 text-left"><span className="text-[var(--aluno-accent)]">{icon}</span><span className="flex-1 font-semibold">{label}</span><ChevronRight size={16} className="text-[var(--aluno-muted)]" /></div>
@@ -514,7 +518,7 @@ export function ProgressScreen() {
         </div>
         <h2 className="font-extrabold mt-5 mb-2">{t.progress.recent}</h2>
         {recent.length === 0 ? (
-          <p className="text-sm text-[var(--aluno-muted)]">{t.progress.empty}</p>
+          <EmptyState icon={<Dumbbell size={24} />} title={t.progress.empty} />
         ) : (
           <div className="space-y-2">
             {recent.map((item) => (
@@ -545,10 +549,11 @@ function Mini({ label, value }: { label: string; value: string }) {
 
 export function FavoritesScreen() {
   const { t } = useStudentCopy()
+  const navigate = useNavigate()
   const { data, setData, loading, error, reload } = useLoad(() => studentContent.favorites(), [] as StudentWorkout[])
   return (
     <div className="px-4 pt-4 pb-8">
-      <Back to="/aluno/perfil" />
+      <Back to="/aluno/perfil" variant="plain" />
       <h1 className="text-3xl font-extrabold mt-3">{t.favorites.title} <Heart className="inline text-[var(--aluno-accent)]" aria-hidden /></h1>
       <p className="text-[var(--aluno-muted)] text-sm">{t.favorites.sub}</p>
       {loading && <p className="mt-4 text-[var(--aluno-muted)]">{t.favorites.loading}</p>}
@@ -567,7 +572,7 @@ export function FavoritesScreen() {
           </div>
         ))}
       </div>
-      {!loading && !error && data.length === 0 && <p className="text-[var(--aluno-muted)] text-sm mt-4">{t.favorites.empty}</p>}
+      {!loading && !error && data.length === 0 && <EmptyState icon={<Heart size={24} />} title={t.favorites.empty} actionLabel={t.tabs.workouts} onAction={() => navigate('/aluno/treinos')} />}
       {!loading && data.length > 0 && <p className="text-[var(--aluno-muted)] text-sm mt-3">{data.length} {t.favorites.count}</p>}
     </div>
   )
@@ -586,7 +591,7 @@ export function HistoryScreen() {
   const dates = Object.keys(history).sort((a, b) => (a < b ? 1 : -1))
   return (
     <div className="px-4 pt-4 pb-8">
-      <Back to="/aluno/perfil" />
+      <Back to="/aluno/perfil" variant="plain" />
       <h1 className="text-2xl font-extrabold mt-3">{t.history.title}</h1>
       <div className="grid grid-cols-2 mt-4 text-center font-bold">
         <button type="button" className={tab === 'week' ? 'text-[var(--aluno-accent)] border-b-2 border-[var(--aluno-accent)] pb-2' : 'text-[var(--aluno-muted)] pb-2'} onClick={() => setTab('week')}>{t.history.week}</button>
@@ -601,7 +606,7 @@ export function HistoryScreen() {
             <p className="text-xs text-[var(--aluno-muted)]">{Math.max(1, Math.round(item.duration_seconds / 60))} {t.history.min}</p>
           </Link>
         )))}
-        {!loading && dates.length === 0 && <p className="text-[var(--aluno-muted)]">{t.history.empty}</p>}
+        {!loading && dates.length === 0 && <EmptyState icon={<Clock size={24} />} title={t.history.empty} />}
       </div>
     </div>
   )
@@ -672,13 +677,13 @@ export function SettingsScreen() {
   const setNotes = usePreferencesStore((s) => s.setNotifyNewWorkouts)
   return (
     <div className="px-4 pt-4 pb-8">
-      <div className="flex items-center justify-between"><Back /><h1 className="font-extrabold">{t.settings.title}</h1><span className="w-9" /></div>
+      <div className="flex items-center justify-between"><Back variant="plain" /><h1 className="font-extrabold">{t.settings.title}</h1><span className="w-9" /></div>
       <p className="text-[var(--aluno-accent)] text-sm font-bold mt-4">{t.settings.account}</p>
       <Menu to="/aluno/perfil" title={t.settings.accountTitle} sub={t.settings.accountSub} />
       <p className="text-[var(--aluno-accent)] text-sm font-bold mt-4">{t.settings.notifications}</p>
       <div className="flex items-center gap-3 bg-[var(--aluno-card)] border border-[var(--aluno-line)] rounded-2xl p-3">
         <div className="flex-1"><p className="font-bold">{t.settings.notificationsTitle}</p><p className="text-xs text-[var(--aluno-muted)]">{t.settings.notificationsSub}</p></div>
-        <button type="button" aria-pressed={notes} onClick={() => setNotes(!notes)} className={`w-12 h-7 rounded-full shrink-0 ${notes ? 'bg-[var(--aluno-accent)]' : 'bg-slate-600'}`}><span className={`block w-5 h-5 bg-white rounded-full mt-1 ${notes ? 'ml-6' : 'ml-1'}`} /></button>
+        <button type="button" aria-pressed={notes} onClick={() => setNotes(!notes)} className={`w-12 h-7 rounded-full shrink-0 ${notes ? 'bg-[var(--aluno-accent)]' : 'bg-[var(--aluno-track)]'}`}><span className={`block w-5 h-5 bg-white rounded-full mt-1 ${notes ? 'ml-6' : 'ml-1'}`} /></button>
       </div>
       <p className="text-[var(--aluno-accent)] text-sm font-bold mt-4">{t.settings.appearance}</p>
       <div className="space-y-2">
@@ -715,7 +720,7 @@ export function PlansScreen() {
   return (
     <div className="px-4 pt-4 pb-8">
       <div className="flex items-center justify-between">
-        <Back />
+        <Back variant="plain" />
         <h1 className="font-extrabold">{t.access.title}</h1>
         <KeyRound className="text-[var(--aluno-accent)]" aria-hidden />
       </div>
@@ -755,7 +760,7 @@ export function NotificationsScreen() {
   }
   return (
     <div className="px-4 pt-4 pb-8">
-      <div className="flex items-center justify-between"><Back /><h1 className="font-extrabold text-xl">{t.notifications.title}</h1><Bell className="text-[var(--aluno-accent)]" /></div>
+      <div className="flex items-center justify-between"><Back variant="plain" /><h1 className="font-extrabold text-xl">{t.notifications.title}</h1><Bell className="text-[var(--aluno-accent)]" /></div>
       {!notify && <p className="text-sm text-[var(--aluno-muted)] mt-4">{t.notifications.off}</p>}
       {loading && <p className="text-[var(--aluno-muted)] mt-4">{t.notifications.loading}</p>}
       <div className="space-y-3 mt-4">
@@ -765,11 +770,11 @@ export function NotificationsScreen() {
             <div>
               <p className="font-extrabold">{n.title}</p>
               <p className="text-sm text-[var(--aluno-muted)]">{n.message}</p>
-              <p className="text-xs text-slate-500 mt-1">{formatDistanceToNow(new Date(n.created_at), { addSuffix: true, locale: dateLocale })}{notify && !n.is_read ? ` · ${t.notifications.fresh}` : ''}</p>
+              <p className="text-xs text-[var(--aluno-muted)] mt-1">{formatDistanceToNow(new Date(n.created_at), { addSuffix: true, locale: dateLocale })}{notify && !n.is_read ? ` · ${t.notifications.fresh}` : ''}</p>
             </div>
           </button>
         ))}
-        {!loading && data.length === 0 && <p className="text-[var(--aluno-muted)]">{t.notifications.empty}</p>}
+        {!loading && data.length === 0 && <EmptyState icon={<Bell size={24} />} title={t.notifications.empty} />}
       </div>
     </div>
   )

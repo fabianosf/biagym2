@@ -89,66 +89,6 @@ html:not(.dark) .text-gray-700 {
   letter-spacing: 0.03em;
 }
 
-html:not(.dark) .text-primary-500,
-html:not(.dark) .text-primary-600,
-html:not(.dark) .text-primary-700,
-html:not(.dark) .text-primary-800,
-html:not(.dark) .hover\:text-primary-600:hover {
-  color: #0F766E;
-}
-
-html:not(.dark) .bg-primary-50,
-html:not(.dark) .hover\:bg-primary-50:hover,
-html:not(.dark) .hover\:bg-primary-50\/40:hover {
-  background-color: #E7F5F3;
-}
-
-html:not(.dark) .bg-primary-100,
-html:not(.dark) .hover\:bg-primary-100:hover {
-  background-color: #CCFBF1;
-}
-
-html:not(.dark) .bg-primary-200 {
-  background-color: #99F6E4;
-}
-
-html:not(.dark) .border-primary-600,
-html:not(.dark) .hover\:border-primary-600:hover,
-html:not(.dark) .focus\:border-primary-600:focus {
-  border-color: #0F766E;
-}
-
-html:not(.dark) .bg-primary-600 {
-  background-color: #22D3EE;
-}
-
-html:not(.dark) .hover\:bg-primary-700:hover {
-  background-color: #06B6D4;
-}
-
-html:not(.dark) .bg-primary-600.text-white,
-html:not(.dark) .bg-primary-600 .text-white {
-  color: #042F3A;
-}
-
-html:not(.dark) .accent-primary-600 {
-  accent-color: #0F766E;
-}
-
-html:not(.dark) .focus\:ring-primary-200:focus,
-html:not(.dark) .focus\:ring-primary-600\/30:focus {
-  --tw-ring-color: rgb(15 118 110 / 0.35);
-}
-
-html:not(.dark) .btn-primary {
-  background-color: #22D3EE;
-  color: #042F3A;
-}
-
-html:not(.dark) .btn-primary:hover {
-  background-color: #06B6D4;
-}
-
 html:not(.dark) .btn-secondary {
   background-color: #ffffff;
   color: #1C1917;
@@ -156,7 +96,7 @@ html:not(.dark) .btn-secondary {
 }
 
 html:not(.dark) .btn-secondary:hover {
-  background-color: #F6F3EE;
+  background-color: #FDF2F6;
 }
 
 html:not(.dark) .input-base {
@@ -166,18 +106,13 @@ html:not(.dark) .input-base {
 }
 
 html:not(.dark) .input-base:focus {
-  border-color: #0F766E;
-  --tw-ring-color: rgb(15 118 110 / 0.35);
+  border-color: #C52F68;
+  --tw-ring-color: rgb(197 47 104 / 0.35);
 }
 
 html:not(.dark) .card {
   background-color: #ffffff;
   border-color: #E7E0D6;
-}
-
-html:not(.dark) .brand-avatar {
-  background-color: #22D3EE;
-  color: #042F3A;
 }
 
 html.dark input {
@@ -203,6 +138,6 @@ html.dark input:-webkit-autofill:active,
 html.dark input:autofill {
   -webkit-text-fill-color: #F7F7FA !important;
   caret-color: #F7F7FA;
-  box-shadow: 0 0 0 1000px #2A2C36 inset !important;
-  -webkit-box-shadow: 0 0 0 1000px #2A2C36 inset !important;
+  box-shadow: 0 0 0 1000px #32182A inset !important;
+  -webkit-box-shadow: 0 0 0 1000px #32182A inset !important;
 }

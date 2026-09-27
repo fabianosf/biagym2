@@ -1,12 +1,15 @@
-/** Paleta do painel administrativo */
+/** Paleta Mãe Atleta (berry / plum) — admin e aluno */
 export const brand = {
-  primary: '#dc2626',
-  primaryHover: '#b91c1c',
-  primaryLight: '#fef2f2',
-  accent: '#0ea5e9',
-  accentLight: '#f0f9ff',
-  surface: '#f9fafb',
+  primary: '#C52F68',
+  primaryHover: '#A82F62',
+  primaryDark: '#681C35',
+  primaryLight: '#FDF2F6',
+  accent: '#A82F62',
+  accentLight: '#FCE7EF',
+  surface: '#FFFFFF',
+  pageDark: '#281121',
   card: '#ffffff',
+  cardDark: '#32182A',
   border: '#e5e7eb',
   text: '#111827',
   textMuted: '#6b7280',
@@ -18,5 +21,5 @@ export const chartColors = {
   success: '#22c55e',
   warning: '#f97316',
   danger: '#ef4444',
-  purple: '#8b5cf6',
+  purple: '#4A234B',
 } as const

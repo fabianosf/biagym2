@@ -3,29 +3,28 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Activity, BarChart3, Dumbbell, Eye, EyeOff, KeyRound, Lock, Mail } from 'lucide-react'
 import { useStudentAuthStore } from '../store/studentAuthStore'
 import { useStudentCopy } from './copy'
-import { AthleteMark, PrimaryButton, Field, PublicShell, useAuthTheme } from './ui'
+import { AthleteMark, PrimaryButton, Field, PublicShell } from './ui'
 
 const SEEN = 'biagym_onboarding_seen'
 
 export function OnboardingScreen() {
   const navigate = useNavigate()
-  const { dark } = useAuthTheme()
   const { t } = useStudentCopy()
-  const muted = dark ? 'text-slate-400' : 'text-slate-500'
+  const muted = 'text-[var(--aluno-muted)]'
   return (
     <PublicShell>
       <div className="min-h-full flex flex-col items-center justify-between px-7 py-16 text-center">
         <div>
-          <AthleteMark className="mx-auto mb-5 h-52 w-auto" />
+          <AthleteMark className="mx-auto mb-5 h-36 w-auto max-h-36" />
           <h2 className="mt-8 text-2xl font-bold">{t.public.onboardingTitle}</h2>
           <p className={`mt-3 leading-6 ${muted}`}>
             {t.public.onboardingBody}
           </p>
         </div>
         <div className="grid grid-cols-3 gap-3 w-full text-sm font-semibold">
-          <div className="flex flex-col items-center gap-2 text-[var(--aluno-accent)]"><Dumbbell /><span className={`text-xs leading-tight break-words ${dark ? 'text-white' : 'text-slate-900'}`}>Treinos exclusivos</span></div>
-          <div className="flex flex-col items-center gap-2 text-[var(--aluno-accent)]"><Activity /><span className={`text-xs leading-tight break-words ${dark ? 'text-white' : 'text-slate-900'}`}>Foco em mulheres</span></div>
-          <div className="flex flex-col items-center gap-2 text-[var(--aluno-accent)]"><BarChart3 /><span className={`text-xs leading-tight break-words ${dark ? 'text-white' : 'text-slate-900'}`}>Resultados reais</span></div>
+          <div className="flex flex-col items-center gap-2 text-[var(--aluno-accent)]"><Dumbbell /><span className={`text-xs leading-tight break-words text-[var(--aluno-text)]`}>Treinos exclusivos</span></div>
+          <div className="flex flex-col items-center gap-2 text-[var(--aluno-accent)]"><Activity /><span className={`text-xs leading-tight break-words text-[var(--aluno-text)]`}>Foco em mulheres</span></div>
+          <div className="flex flex-col items-center gap-2 text-[var(--aluno-accent)]"><BarChart3 /><span className={`text-xs leading-tight break-words text-[var(--aluno-text)]`}>Resultados reais</span></div>
         </div>
         <PrimaryButton onClick={() => { localStorage.setItem(SEEN, '1'); navigate('/aluno') }}>{t.public.start}</PrimaryButton>
       </div>
@@ -55,8 +54,7 @@ export function LoginScreen() {
   const [password, setPasswordValue] = useState('')
   const [confirm, setConfirm] = useState('')
   const [show, setShow] = useState(false)
-  const { dark } = useAuthTheme()
-  const muted = dark ? 'text-slate-400' : 'text-slate-500'
+  const muted = 'text-[var(--aluno-muted)]'
   const rules = passwordRules(password)
   const passwordReady = rules.every((rule) => rule.ok) && password === confirm && password.length > 0
 
@@ -99,7 +97,7 @@ export function LoginScreen() {
   }
 
   const eye = (
-    <button type="button" onClick={() => setShow((v) => !v)} className="text-slate-400" aria-label={show ? 'Ocultar senha' : 'Mostrar senha'}>
+    <button type="button" onClick={() => setShow((v) => !v)} className="text-[var(--aluno-muted)]" aria-label={show ? 'Ocultar senha' : 'Mostrar senha'}>
       {show ? <EyeOff size={18} /> : <Eye size={18} />}
     </button>
   )
@@ -107,8 +105,8 @@ export function LoginScreen() {
   return (
     <PublicShell>
       <form onSubmit={submit} className="min-h-full flex flex-col items-center justify-center px-7 gap-4">
-        <AthleteMark className="mb-2 h-44 w-auto" />
-        {error && <p className="text-red-400 text-sm text-center">{error}</p>}
+        <AthleteMark className="mb-2 h-36 w-auto max-h-36" />
+        {error && <p className="text-[var(--aluno-accent)] text-sm text-center">{error}</p>}
         {mode === 'choose' ? (
           <>
             <p className={`text-sm text-center ${muted}`}>Crie a senha de {email.trim().toLowerCase()}</p>
@@ -159,14 +157,13 @@ export function LoginScreen() {
 
 export function RegisterScreen() {
   const navigate = useNavigate()
-  const { dark } = useAuthTheme()
   const { t } = useStudentCopy()
-  const muted = dark ? 'text-slate-400' : 'text-slate-500'
+  const muted = 'text-[var(--aluno-muted)]'
 
   return (
     <PublicShell>
       <div className="px-6 py-14 space-y-4 text-center">
-        <AthleteMark className="mx-auto h-36 w-auto" />
+        <AthleteMark className="mx-auto h-32 w-auto max-h-36" />
         <h1 className="text-3xl font-extrabold">{t.public.howTitle}</h1>
         <ol className={`text-sm text-left space-y-3 ${muted}`}>
           <li><span className="text-[var(--aluno-accent)] font-extrabold">1.</span> {t.public.how1}</li>
@@ -181,13 +178,12 @@ export function RegisterScreen() {
 
 export function ForgotScreen() {
   const navigate = useNavigate()
-  const { dark } = useAuthTheme()
   const { t } = useStudentCopy()
-  const muted = dark ? 'text-slate-400' : 'text-slate-500'
+  const muted = 'text-[var(--aluno-muted)]'
   return (
     <PublicShell>
       <div className="min-h-full flex flex-col items-center justify-center px-7 text-center gap-4">
-        <AthleteMark className="h-40 w-auto" />
+        <AthleteMark className="h-32 w-auto max-h-36" />
         <h2 className="text-2xl font-bold mt-4">{t.public.forgotTitle}</h2>
         <p className={muted}>{t.public.forgotBody}</p>
         <PrimaryButton onClick={() => navigate('/aluno')}>{t.public.forgotCta}</PrimaryButton>
@@ -198,9 +194,8 @@ export function ForgotScreen() {
 
 export function NoCodeScreen() {
   const navigate = useNavigate()
-  const { dark } = useAuthTheme()
   const { t } = useStudentCopy()
-  const muted = dark ? 'text-slate-400' : 'text-slate-500'
+  const muted = 'text-[var(--aluno-muted)]'
   return (
     <PublicShell>
       <div className="min-h-full px-7 py-10 flex flex-col gap-4">
