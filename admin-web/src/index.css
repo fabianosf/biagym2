@@ -13,18 +13,6 @@
 }
 
 @layer components {
-  .brand-lockup {
-    display: inline-block;
-    aspect-ratio: 589 / 492;
-    background-color: var(--aluno-accent, #681C35);
-    -webkit-mask: url(/mae-atleta-logo.png) center / contain no-repeat;
-    mask: url(/mae-atleta-logo.png) center / contain no-repeat;
-  }
-
-  html.dark .brand-lockup {
-    background-color: var(--aluno-accent, #C52F68);
-  }
-
   .btn-primary {
     @apply bg-primary-600 hover:bg-primary-700 text-white font-semibold px-4 py-2 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
   }

@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { Home, Dumbbell, BarChart3, User, ChevronLeft, Moon, Sun, Bell } from 'lucide-react'
+import { BrandLogo } from '../components/BrandLogo'
 import { usePreferencesStore, type Theme } from '../store/preferencesStore'
 import { studentContent } from './api'
 import { useStudentCopy } from './copy'
@@ -191,7 +192,7 @@ export function TabsFrame({ children }: { children: React.ReactNode }) {
 }
 
 export function AthleteMark({ className = '' }: { className?: string }) {
-  return <span role="img" aria-label="Mãe Atleta" className={`brand-lockup ${className}`} />
+  return <BrandLogo className={className || 'h-14 w-auto'} />
 }
 
 export function Back({ to }: { to?: string }) {
