@@ -79,7 +79,7 @@ function useLockPageScroll(page: string) {
 
 export function PublicShell({ children }: { children: React.ReactNode }) {
   const { theme, dark } = useAuthTheme()
-  const page = dark ? '#20212A' : '#F7F7FA'
+  const page = dark ? '#281121' : '#FFFFFF'
   useLockPageScroll(page)
   return (
     <div className="fixed inset-0 flex justify-center overflow-hidden overscroll-none" style={{ ...shellStyle(theme), backgroundColor: page }}>
@@ -106,8 +106,8 @@ export function useShellTheme(): Theme {
 function shellStyle(theme: Theme): CSSProperties {
   const dark = theme === 'dark'
   return {
-    ['--aluno-page' as string]: dark ? '#20212A' : '#F7F7FA',
-    ['--aluno-bg' as string]: dark ? '#20212A' : '#F7F7FA',
+    ['--aluno-page' as string]: dark ? '#281121' : '#FFFFFF',
+    ['--aluno-bg' as string]: dark ? '#281121' : '#FFFFFF',
     ['--aluno-card' as string]: dark ? '#2A2C36' : '#FFFFFF',
     ['--aluno-text' as string]: dark ? '#F7F7FA' : '#12131A',
     ['--aluno-muted' as string]: dark ? '#B7B9C4' : '#5C6070',
@@ -122,7 +122,7 @@ function shellStyle(theme: Theme): CSSProperties {
 
 export function Phone({ children, pinned = false }: { children: React.ReactNode; pinned?: boolean }) {
   const theme = useShellTheme()
-  const page = theme === 'dark' ? '#20212A' : '#F7F7FA'
+  const page = theme === 'dark' ? '#281121' : '#FFFFFF'
   useLockPageScroll(page)
   return (
     <div className="fixed inset-0 flex justify-center overflow-hidden overscroll-none bg-[var(--aluno-page)]" style={shellStyle(theme)}>
