@@ -41,7 +41,6 @@ export const useAdminAuthStore = create<AdminAuthState>()(
           }
           set({ user, isAuthenticated: true, isHydrating: false })
         } catch {
-          await adminAuthService.logout().catch(() => {})
           set({ user: null, isAuthenticated: false, isHydrating: false })
         }
       },

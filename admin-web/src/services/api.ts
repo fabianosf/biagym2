@@ -129,6 +129,38 @@ export function ensureCsrfCookie(): Promise<void> {
   return csrfReady ?? Promise.resolve()
 }
 
+function requestUrl(config: { url?: string; baseURL?: string } | undefined): string {
+  if (!config?.url) return ''
+  try {
+    return new URL(config.url, config.baseURL || getApiBaseUrl()).pathname
+  } catch {
+    return config.url
+  }
+}
+
+/** Rotas onde um 401 de sessão é esperado (visitante) — sem hard-reload. */
+function isPublicAuthPath(pathname: string): boolean {
+  if (pathname === '/login') return true
+  if (pathname === '/aluno') return true
+  return (
+    pathname === '/aluno/onboarding' ||
+    pathname === '/aluno/cadastro' ||
+    pathname === '/aluno/recuperar' ||
+    pathname === '/aluno/sem-codigo' ||
+    pathname === '/aluno/login'
+  )
+}
+
+function shouldHardRedirectToLogin(loginPath: string): boolean {
+  if (typeof window === 'undefined') return false
+  const path = window.location.pathname
+  if (isPublicAuthPath(path)) return false
+  // Cada cliente só redireciona dentro da sua área (evita /aluno ↔ /login)
+  if (loginPath === '/login') return !path.startsWith('/aluno')
+  if (loginPath === '/aluno') return path.startsWith('/aluno')
+  return false
+}
+
 function createApiClient(loginPath: string, clearTokens: () => void): AxiosInstance {
   const client = axios.create({
     baseURL: API_BASE_URL,
@@ -154,6 +186,12 @@ function createApiClient(loginPath: string, clearTokens: () => void): AxiosInsta
       const original = error.config
 
       if (error.response?.status === 401 && original && !original._retry) {
+        const path = requestUrl(original)
+        // Probe de sessão: 401 = visitante; guards/stores tratam sem reload.
+        if (path.includes('/auth/user/') || path.includes('/auth/logout/')) {
+          return attachReadableError(error)
+        }
+
         original._retry = true
         try {
           await axios.post(
@@ -164,7 +202,9 @@ function createApiClient(loginPath: string, clearTokens: () => void): AxiosInsta
           return client(original)
         } catch {
           clearTokens()
-          window.location.href = loginPath
+          if (shouldHardRedirectToLogin(loginPath)) {
+            window.location.assign(loginPath)
+          }
         }
       }
 

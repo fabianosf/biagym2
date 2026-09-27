@@ -42,7 +42,6 @@ export const useStudentAuthStore = create<StudentAuthState>()(
           }
           set({ user, isAuthenticated: true, isHydrating: false })
         } catch {
-          await studentAuthService.logout().catch(() => {})
           set({ user: null, isAuthenticated: false, isHydrating: false })
         }
       },
