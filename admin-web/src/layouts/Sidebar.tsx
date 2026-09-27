@@ -53,7 +53,7 @@ export function Sidebar({ onNavigate, onClose }: SidebarProps) {
   return (
     <aside
       className={clsx(
-        'bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 flex flex-col transition-all duration-300',
+        'bg-[var(--app-page)] border-r border-gray-200 dark:border-gray-800 flex flex-col transition-all duration-300',
         isMobileDrawer ? 'h-full w-full' : 'h-screen',
         !isMobileDrawer && (collapsed ? 'w-16' : 'w-60')
       )}

@@ -15,7 +15,7 @@ export function AuthLoading({ variant = 'admin' }: { variant?: 'admin' | 'studen
     )
   }
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-950">
+    <div className="min-h-screen flex items-center justify-center bg-[var(--app-page)]">
       <div className="animate-spin w-10 h-10 border-4 border-primary-600 border-t-transparent rounded-full" aria-label="Carregando" />
     </div>
   )

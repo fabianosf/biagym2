@@ -2,13 +2,22 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --app-page: #FFFFFF;
+}
+
+html.dark {
+  --app-page: #281121;
+}
+
 @layer base {
   * {
     box-sizing: border-box;
   }
 
   body {
-    @apply bg-gray-50 text-gray-900 font-sans antialiased dark:bg-gray-950 dark:text-gray-100;
+    @apply text-gray-900 font-sans antialiased dark:text-gray-100;
+    background-color: var(--app-page);
   }
 }
 
@@ -34,15 +43,20 @@
   }
 }
 
-/* Claro do painel: mesma paleta da área da aluna. O escuro permanece. */
+/* Fundo da página = cores das figuras de logo (branco / escuro). */
 html:not(.dark) body {
-  background-color: #F6F3EE;
+  background-color: var(--app-page);
   color: #1C1917;
 }
 
 html:not(.dark) .bg-gray-50,
 html:not(.dark) .hover\:bg-gray-50:hover {
-  background-color: #F6F3EE;
+  background-color: var(--app-page);
+}
+
+html.dark .bg-gray-950,
+html.dark .dark\:bg-gray-950 {
+  background-color: var(--app-page);
 }
 
 html:not(.dark) .bg-gray-100,

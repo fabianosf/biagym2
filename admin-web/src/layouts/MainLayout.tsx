@@ -31,7 +31,7 @@ export function MainLayout({ title, subtitle, children }: MainLayoutProps) {
   }, [mobileNavOpen])
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50 dark:bg-gray-950" style={{ height: '100dvh' }}>
+    <div className="flex h-screen overflow-hidden bg-[var(--app-page)]" style={{ height: '100dvh' }}>
       {/* Desktop sidebar */}
       <div className="hidden lg:block flex-shrink-0">
         <Sidebar />
@@ -79,7 +79,7 @@ const shortcuts = [
 function AdminShortcuts() {
   const { t } = useTranslation()
   return (
-    <nav className="lg:hidden shrink-0 grid grid-cols-6 border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 px-1 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+    <nav className="lg:hidden shrink-0 grid grid-cols-6 border-t border-gray-200 dark:border-gray-800 bg-[var(--app-page)] px-1 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
       {shortcuts.map(({ to, labelKey, icon: Icon, exact }) => (
         <NavLink
           key={to}

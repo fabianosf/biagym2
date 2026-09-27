@@ -69,7 +69,7 @@ export function Header({ title, subtitle, onMenuClick, menuOpen, onCloseMenu }: 
   return (
     <header
       className={clsx(
-        'h-14 sm:h-16 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between px-4 sm:px-6 sticky top-0 gap-3',
+        'h-14 sm:h-16 bg-[var(--app-page)] border-b border-gray-200 dark:border-gray-800 flex items-center justify-between px-4 sm:px-6 sticky top-0 gap-3',
         menuOpen ? 'z-40 lg:z-10' : 'z-10'
       )}
     >
