@@ -398,7 +398,9 @@ class LoginWithPasswordSerializer(serializers.Serializer):
             raise serializers.ValidationError(invalid)
 
         if user.role != User.Role.STUDENT:
-            raise serializers.ValidationError(invalid)
+            raise serializers.ValidationError(
+                'Esta área é só para alunas. Treinadora: entre em /login.'
+            )
 
         assert_account_active(user)
 

@@ -77,16 +77,17 @@ function formatResponseBody(data: unknown): string {
 export function getAxiosErrorMessage(err: unknown, fallback = 'Erro inesperado. Tente novamente.'): string {
   if (err && typeof err === 'object' && 'readableMessage' in err) {
     const message = String((err as { readableMessage: string }).readableMessage).trim()
-    if (message) return message
+    if (message) return message.replace(/^\[\d+\]\s*/, '')
   }
 
   if (err && typeof err === 'object' && 'response' in err) {
     const response = (err as { response?: { status?: number; data?: unknown } }).response
     if (response) {
       const body = formatResponseBody(response.data)
-      const status = response.status ?? '?'
-      if (body) return `[${status}] ${body}`
-      return `[${status}] ${fallback}`
+      // Auth/validation messages are clearer without the HTTP status prefix
+      if (body) return body
+      if (response.status != null) return `[${response.status}] ${fallback}`
+      return fallback
     }
   }
 
@@ -105,10 +106,10 @@ function attachReadableError(error: unknown): Promise<never> {
   }
   const status = axiosError.response?.status
   const body = formatResponseBody(axiosError.response?.data)
-  const message =
-    status != null
-      ? `[${status}] ${body || axiosError.message || 'Erro inesperado. Tente novamente.'}`
-      : body || axiosError.message || 'Erro inesperado. Tente novamente.'
+  const message = body
+    || (status != null ? `[${status}] ${axiosError.message || 'Erro inesperado. Tente novamente.'}` : '')
+    || axiosError.message
+    || 'Erro inesperado. Tente novamente.'
 
   axiosError.readableMessage = message
   return Promise.reject(axiosError)

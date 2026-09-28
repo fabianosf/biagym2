@@ -83,7 +83,8 @@ export function LoginScreen() {
     const normalizedEmail = email.trim().toLowerCase()
     try {
       if (mode === 'password') {
-        await loginWithPassword(normalizedEmail, secret)
+        // iOS autofill sometimes adds a trailing space
+        await loginWithPassword(normalizedEmail, secret.trim())
         navigate('/aluno')
         return
       }
@@ -135,13 +136,27 @@ export function LoginScreen() {
             <p className={`text-sm text-center ${muted}`}>
               {mode === 'code' ? t.public.codeHint : t.public.passwordHint}
             </p>
-            <Field icon={<Mail size={18} />} placeholder={t.public.email} value={email} onChange={setEmail} type="email" />
+            <Field
+              icon={<Mail size={18} />}
+              placeholder={t.public.email}
+              value={email}
+              onChange={setEmail}
+              type="email"
+              name="email"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+            />
             <Field
               icon={<Lock size={18} />}
               placeholder={mode === 'code' ? t.public.accessCode : t.public.password}
               value={secret}
               onChange={(v) => setSecret(mode === 'code' ? v.toUpperCase() : v)}
               type={show ? 'text' : 'password'}
+              name={mode === 'code' ? 'access-code' : 'password'}
+              autoComplete={mode === 'code' ? 'one-time-code' : 'current-password'}
+              autoCapitalize="none"
+              spellCheck={false}
               right={eye}
             />
           </>
@@ -161,6 +176,7 @@ export function LoginScreen() {
         {mode === 'choose' && (
           <button type="button" onClick={() => switchMode('code')} className="text-[var(--aluno-accent)] text-sm font-semibold">{t.public.back}</button>
         )}
+        <Link to="/login" className="text-[var(--aluno-accent)] text-sm font-semibold">{t.public.trainerLogin}</Link>
         <Link to="/aluno/cadastro" className="text-[var(--aluno-accent)] text-sm font-semibold">{t.public.howToEnter}</Link>
         <Link to="/aluno/recuperar" className="text-[var(--aluno-accent)] text-sm font-semibold">{t.public.lostCode}</Link>
         <Link to="/aluno/sem-codigo" className={`text-sm ${muted}`}>{t.public.noCodeLink}</Link>

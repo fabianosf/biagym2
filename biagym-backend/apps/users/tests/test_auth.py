@@ -350,6 +350,17 @@ class AuthBypassAndInvalidateTests(TestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertNotIn('access', response.json())
 
+    def test_admin_cannot_use_student_password_login(self):
+        response = self.client.post(
+            '/api/users/login_with_password/',
+            {'email': 'admin@test.com', 'password': 'adminpass123'},
+            format='json',
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        body = response.json()
+        self.assertIn('alunas', str(body).lower())
+        self.assertNotIn('access', body)
+
     def test_update_status_blocked_sets_is_active_false(self):
         student = create_student(email='status@test.com', password='Senha@12345')
         login = self.client.post(

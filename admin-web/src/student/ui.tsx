@@ -278,6 +278,10 @@ export function Field({
   type = 'text',
   right,
   label,
+  autoComplete,
+  name,
+  autoCapitalize,
+  spellCheck,
 }: {
   icon: React.ReactNode
   placeholder: string
@@ -286,6 +290,10 @@ export function Field({
   type?: string
   right?: React.ReactNode
   label?: string
+  autoComplete?: string
+  name?: string
+  autoCapitalize?: 'none' | 'off' | 'sentences' | 'words' | 'characters'
+  spellCheck?: boolean
 }) {
   return (
     <label className="w-full flex items-center gap-3 h-[54px] px-4 rounded-2xl border border-[var(--aluno-line)] bg-[var(--aluno-card)]">
@@ -295,6 +303,10 @@ export function Field({
         placeholder={placeholder}
         value={value}
         type={type}
+        name={name}
+        autoComplete={autoComplete}
+        autoCapitalize={autoCapitalize}
+        spellCheck={spellCheck}
         aria-label={label || placeholder}
         onChange={(e) => onChange(e.target.value)}
       />
