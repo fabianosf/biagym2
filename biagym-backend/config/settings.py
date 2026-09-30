@@ -7,7 +7,8 @@ import dj_database_url
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = config('SECRET_KEY', default='django-insecure-change-me-in-production')
-DEBUG = config('DEBUG', default=True, cast=bool)
+# Fail-closed: missing DEBUG → False (dev compose must set DEBUG=True explicitly).
+DEBUG = config('DEBUG', default=False, cast=bool)
 ALLOWED_HOSTS = [h.strip() for h in config('ALLOWED_HOSTS', default='localhost,127.0.0.1,0.0.0.0').split(',') if h.strip()]
 
 _INSECURE_SECRET = 'django-insecure-change-me-in-production'
@@ -15,6 +16,9 @@ if not DEBUG and SECRET_KEY == _INSECURE_SECRET:
     raise ValueError(
         'SECRET_KEY insegura: defina SECRET_KEY no ambiente quando DEBUG=False.'
     )
+if DEBUG and SECRET_KEY == _INSECURE_SECRET:
+    # Still warn via log later; allow local notebook only when DEBUG=True is explicit
+    pass
 
 
 def _detect_lan_ip() -> str | None:
@@ -39,9 +43,11 @@ if _lan_ip:
 if _lan_host and _lan_host not in _effective_lan_ips:
     _effective_lan_ips.append(_lan_host)
 
-for _ip in _effective_lan_ips:
-    if _ip not in ALLOWED_HOSTS:
-        ALLOWED_HOSTS.append(_ip)
+# LAN hosts only widen ALLOWED_HOSTS in DEBUG (never silently in production).
+if DEBUG:
+    for _ip in _effective_lan_ips:
+        if _ip not in ALLOWED_HOSTS:
+            ALLOWED_HOSTS.append(_ip)
 
 # Hosts LAN para CSRF/CORS (detectados + IPs já listados em ALLOWED_HOSTS)
 _lan_frontend_hosts: list[str] = list(_effective_lan_ips)
@@ -70,10 +76,8 @@ INSTALLED_APPS = [
     'rest_framework_simplejwt.token_blacklist',   # ← required for BLACKLIST_AFTER_ROTATION
     'corsheaders',
     'dj_rest_auth',
-    'dj_rest_auth.registration',
     'allauth',
     'allauth.account',
-    'allauth.socialaccount',
     'django_filters',
     'drf_spectacular',
 
@@ -158,7 +162,12 @@ if config('BEHIND_PROXY', default=False, cast=bool):
     USE_X_FORWARDED_HOST = True
 
 if not DEBUG:
-    SECURE_SSL_REDIRECT = config('SECURE_SSL_REDIRECT', default=False, cast=bool)
+    # Homolog HTTP: leave SECURE_SSL_REDIRECT unset/False. Prod behind TLS proxy: BEHIND_PROXY=True.
+    SECURE_SSL_REDIRECT = config(
+        'SECURE_SSL_REDIRECT',
+        default=config('BEHIND_PROXY', default=False, cast=bool),
+        cast=bool,
+    )
     SECURE_HSTS_SECONDS = config('SECURE_HSTS_SECONDS', default=31536000, cast=int)
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SECURE_HSTS_PRELOAD = True
@@ -174,7 +183,7 @@ SITE_ID = 1
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
-        'dj_rest_auth.jwt_auth.JWTCookieAuthentication',
+        'apps.users.jwt_cookies.DualJWTCookieAuthentication',
     ),
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.IsAuthenticated',
@@ -190,6 +199,7 @@ REST_FRAMEWORK = {
     'DEFAULT_THROTTLE_RATES': {
         'auth': '20/min',
     },
+    'EXCEPTION_HANDLER': 'apps.core.exceptions.custom_exception_handler',
 }
 
 SPECTACULAR_SETTINGS = {
@@ -259,7 +269,7 @@ CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOW_ALL_ORIGINS = False
 _raw_origins = config(
     'CORS_ORIGINS',
-    default='http://localhost:3000,http://127.0.0.1:3000',
+    default='http://localhost:3000,http://127.0.0.1:3000' if DEBUG else '',
 )
 CORS_ALLOWED_ORIGINS = [o.strip() for o in _raw_origins.split(',') if o.strip()]
 if DEBUG:
@@ -270,11 +280,12 @@ if DEBUG:
 
 # ─── CSRF ─────────────────────────────────────────────────────────────────────
 
-CSRF_TRUSTED_ORIGINS = [
-    'http://localhost:3000',
-    'http://127.0.0.1:3000',
-]
+CSRF_TRUSTED_ORIGINS: list[str] = []
 if DEBUG:
+    CSRF_TRUSTED_ORIGINS.extend([
+        'http://localhost:3000',
+        'http://127.0.0.1:3000',
+    ])
     for _ip in _lan_frontend_hosts:
         _origin = f'http://{_ip}:3000'
         if _origin not in CSRF_TRUSTED_ORIGINS:
@@ -302,15 +313,6 @@ SUPABASE_URL = config('SUPABASE_URL', default='')
 SUPABASE_ANON_KEY = config('SUPABASE_ANON_KEY', default='')
 SUPABASE_SERVICE_KEY = config('SUPABASE_SERVICE_KEY', default='')
 SUPABASE_BUCKET = config('SUPABASE_BUCKET', default='biagym-videos')
-
-# ─── Celery ───────────────────────────────────────────────────────────────────
-
-CELERY_BROKER_URL = config('CELERY_BROKER_URL', default='redis://localhost:6379/0')
-CELERY_RESULT_BACKEND = config('CELERY_RESULT_BACKEND', default='redis://localhost:6379/0')
-CELERY_ACCEPT_CONTENT = ['json']
-CELERY_TASK_SERIALIZER = 'json'
-CELERY_RESULT_SERIALIZER = 'json'
-CELERY_TIMEZONE = TIME_ZONE
 
 # ─── Misc ─────────────────────────────────────────────────────────────────────
 

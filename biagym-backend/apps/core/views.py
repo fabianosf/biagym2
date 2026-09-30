@@ -1,14 +1,15 @@
 import os
-import re
 import uuid
+from pathlib import Path
 
 from django.conf import settings
+from django.http import FileResponse, Http404
+from django.views.static import serve as django_serve
 from rest_framework import status
 from rest_framework.decorators import api_view, parser_classes, permission_classes
 from rest_framework.parsers import FormParser, MultiPartParser
-from rest_framework.response import Response
-
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
 
 from apps.users.permissions import IsAdminUser
 
@@ -17,11 +18,38 @@ ALLOWED_VIDEO_TYPES = {'video/mp4', 'video/webm', 'video/ogg', 'video/quicktime'
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
 MAX_VIDEO_BYTES = 50 * 1024 * 1024
 
+# Only these relative folders may receive uploads (no absolute / traversal).
+ALLOWED_UPLOAD_FOLDERS = frozenset({'uploads', 'workouts', 'covers', 'avatars'})
+
+# Extension allowlist keyed by declared content-type family
+ALLOWED_IMAGE_EXTS = {'.jpg', '.jpeg', '.png', '.webp', '.gif'}
+ALLOWED_VIDEO_EXTS = {'.mp4', '.webm', '.ogg', '.ogv', '.mov'}
+
 
 def _sanitize_folder(folder: str) -> str:
-    folder = (folder or 'uploads').strip().lower()
-    folder = re.sub(r'[^a-z0-9/_-]', '', folder.replace('\\', '/'))
-    return folder or 'uploads'
+    """Return a single allowed relative folder name, never an absolute path."""
+    raw = (folder or 'uploads').strip().lower().replace('\\', '/')
+    # Drop anything that looks absolute or parent-traversing
+    raw = raw.lstrip('/')
+    parts = [p for p in raw.split('/') if p and p != '.' and p != '..']
+    if not parts:
+        return 'uploads'
+    candidate = parts[0]
+    if candidate not in ALLOWED_UPLOAD_FOLDERS:
+        return 'uploads'
+    return candidate
+
+
+def _safe_media_path(relative: str) -> Path:
+    """Resolve path under MEDIA_ROOT or raise ValueError."""
+    media_root = Path(settings.MEDIA_ROOT).resolve()
+    relative = (relative or '').replace('\\', '/').lstrip('/')
+    if not relative or '..' in relative.split('/'):
+        raise ValueError('invalid path')
+    full = (media_root / relative).resolve()
+    if not str(full).startswith(str(media_root) + os.sep) and full != media_root:
+        raise ValueError('path escapes media root')
+    return full
 
 
 @api_view(['POST'])
@@ -51,14 +79,17 @@ def upload_media(request):
 
     folder = _sanitize_folder(request.data.get('folder', 'uploads'))
     ext = os.path.splitext(file.name)[1].lower()
-    if not ext or len(ext) > 10:
-        ext = '.bin'
+    allowed_exts = ALLOWED_IMAGE_EXTS if is_image else ALLOWED_VIDEO_EXTS
+    if ext not in allowed_exts:
+        ext = '.jpg' if is_image else '.mp4'
 
     relative_path = f'{folder}/{uuid.uuid4().hex}{ext}'
-    media_root = settings.MEDIA_ROOT
-    os.makedirs(media_root / folder, exist_ok=True)
+    try:
+        full_path = _safe_media_path(relative_path)
+    except ValueError:
+        return Response({'detail': 'Pasta de upload inválida.'}, status=status.HTTP_400_BAD_REQUEST)
 
-    full_path = media_root / relative_path
+    full_path.parent.mkdir(parents=True, exist_ok=True)
     with open(full_path, 'wb+') as destination:
         for chunk in file.chunks():
             destination.write(chunk)
@@ -68,3 +99,21 @@ def upload_media(request):
     media_path = settings.MEDIA_URL + relative_path.replace('\\', '/')
     url = build_media_absolute_uri(request, media_path)
     return Response({'url': url, 'path': relative_path})
+
+
+@api_view(['GET', 'HEAD'])
+@permission_classes([IsAuthenticated])
+def serve_protected_media(request, path: str):
+    """Serve media only to authenticated users (cookies on same-site requests)."""
+    try:
+        full = _safe_media_path(path)
+    except ValueError as exc:
+        raise Http404('Not found') from exc
+    if not full.is_file():
+        raise Http404('Not found')
+    return FileResponse(open(full, 'rb'), as_attachment=False)
+
+
+def serve_media_debug(request, path: str):
+    """DEBUG-only static serve (no auth) for local notebook workflows."""
+    return django_serve(request, path, document_root=settings.MEDIA_ROOT)

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { format, formatDistanceToNow, startOfMonth, endOfMonth, eachDayOfInterval, getDay, isSameDay } from 'date-fns'
 import { enUS, ptBR } from 'date-fns/locale'
@@ -10,7 +10,7 @@ import { usePreferencesStore } from '../store/preferencesStore'
 import { useStudentAuthStore } from '../store/studentAuthStore'
 import { LEVEL, TYPE, studentContent, type HistoryItem, type StudentProgram, type StudentWorkout, type UserStats, type AppNotification } from './api'
 import { useStudentCopy } from './copy'
-import { AthleteMark, Back, Cover, EmptyState, PrimaryButton, Ring, StudentBell, TabsFrame, useShellTheme } from './ui'
+import { AthleteMark, Back, Cover, EmptyState, PrimaryButton, Ring, StudentBell, TabsFrame, useShellTheme, setStudentTheme } from './ui'
 
 function useLoad<T>(loader: () => Promise<T>, fallback: T) {
   const [data, setData] = useState<T>(fallback)
@@ -340,10 +340,20 @@ export function PlayerScreen() {
   const [fav, setFav] = useState(false)
   const [videoBroken, setVideoBroken] = useState(false)
   const [videoKey, setVideoKey] = useState(0)
+  const startedAt = useRef(Date.now())
+  const [elapsedSec, setElapsedSec] = useState(0)
   useEffect(() => {
     setVideoBroken(false)
     setError('')
+    startedAt.current = Date.now()
+    setElapsedSec(0)
   }, [id, data?.video_url])
+  useEffect(() => {
+    const tick = window.setInterval(() => {
+      setElapsedSec(Math.max(1, Math.floor((Date.now() - startedAt.current) / 1000)))
+    }, 1000)
+    return () => window.clearInterval(tick)
+  }, [id])
   useEffect(() => {
     if (!id) return
     studentContent.favorites().then((rows) => setFav(rows.some((w) => w.id === id))).catch(() => null)
@@ -358,16 +368,26 @@ export function PlayerScreen() {
   }
   if (!data) return <div className="p-6 text-[var(--aluno-muted)]">{t.player.loading}</div>
   const hasVideo = Boolean(data.video_url) && !videoBroken
+  const catalogSeconds = Math.max(60, (data.duration_minutes || 1) * 60)
   const finish = async () => {
+    if (!hasVideo) {
+      const ok = window.confirm(t.player.finishWithoutVideo)
+      if (!ok) return
+    }
     setBusy(true)
     setError('')
+    const durationSeconds = Math.max(1, elapsedSec || Math.floor((Date.now() - startedAt.current) / 1000))
+    const calories = Math.max(
+      1,
+      Math.round((data.calories_estimate || 0) * Math.min(1.5, durationSeconds / catalogSeconds)),
+    )
     try {
-      const result = await studentContent.complete(data.id, (data.duration_minutes || 1) * 60, data.calories_estimate)
+      const result = await studentContent.complete(data.id, durationSeconds, calories)
       navigate(`/aluno/conclusao/${data.id}`, {
         state: {
           title: data.title,
-          seconds: (data.duration_minutes || 1) * 60,
-          calories: data.calories_estimate || 0,
+          seconds: durationSeconds,
+          calories,
           streak: result.current_streak,
         },
       })
@@ -377,6 +397,11 @@ export function PlayerScreen() {
       setBusy(false)
     }
   }
+  const clock = useMemo(() => {
+    const m = Math.floor(elapsedSec / 60)
+    const s = elapsedSec % 60
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+  }, [elapsedSec])
   return (
     <div className="h-full min-h-0 flex flex-col">
       <div className="flex items-center justify-between px-4 pt-4">
@@ -431,7 +456,10 @@ export function PlayerScreen() {
       {error && <p className="px-4 text-[var(--aluno-accent)] text-sm">{error}</p>}
       <div className="px-4 pb-6">
         <h2 className="text-2xl font-extrabold">{data.title}</h2>
-        <p className="text-[var(--aluno-accent)] text-sm">{data.duration_minutes} {t.player.min}</p>
+        <p className="text-[var(--aluno-accent)] text-sm">
+          {t.player.elapsed}: {clock}
+          <span className="text-[var(--aluno-muted)]"> · {data.duration_minutes} {t.player.min}</span>
+        </p>
         <p className="text-[var(--aluno-muted)] text-sm mt-2">{data.description}</p>
         {data.is_completed && (
           <p className="text-sm text-[var(--aluno-muted)] mt-3">{t.player.alreadyDone}</p>
@@ -759,7 +787,6 @@ export function SettingsScreen() {
   const navigate = useNavigate()
   const logout = useStudentAuthStore((s) => s.logout)
   const theme = useShellTheme()
-  const setTheme = usePreferencesStore((s) => s.setTheme)
   const locale = usePreferencesStore((s) => s.locale)
   const setLocale = usePreferencesStore((s) => s.setLocale)
   const notes = usePreferencesStore((s) => s.notifyNewWorkouts) !== false
@@ -780,8 +807,8 @@ export function SettingsScreen() {
         <div className="bg-[var(--aluno-card)] border border-[var(--aluno-line)] rounded-2xl p-3">
           <p className="font-bold">{t.settings.theme}</p>
           <div className="flex gap-2 mt-2">
-            <button type="button" onClick={() => setTheme('dark')} className={`px-3 h-9 rounded-full text-sm font-bold ${theme === 'dark' ? 'bg-[var(--aluno-accent)] text-white' : 'bg-[var(--aluno-bg)] text-[var(--aluno-text)]'}`}>{t.settings.themeDark}</button>
-            <button type="button" onClick={() => setTheme('light')} className={`px-3 h-9 rounded-full text-sm font-bold ${theme === 'light' ? 'bg-[var(--aluno-accent)] text-white' : 'bg-[var(--aluno-bg)] text-[var(--aluno-text)]'}`}>{t.settings.themeLight}</button>
+            <button type="button" onClick={() => setStudentTheme('dark')} className={`px-3 h-9 rounded-full text-sm font-bold ${theme === 'dark' ? 'bg-[var(--aluno-accent)] text-white' : 'bg-[var(--aluno-bg)] text-[var(--aluno-text)]'}`}>{t.settings.themeDark}</button>
+            <button type="button" onClick={() => setStudentTheme('light')} className={`px-3 h-9 rounded-full text-sm font-bold ${theme === 'light' ? 'bg-[var(--aluno-accent)] text-white' : 'bg-[var(--aluno-bg)] text-[var(--aluno-text)]'}`}>{t.settings.themeLight}</button>
           </div>
         </div>
         <div className="bg-[var(--aluno-card)] border border-[var(--aluno-line)] rounded-2xl p-3">

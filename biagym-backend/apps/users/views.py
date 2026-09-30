@@ -2,6 +2,7 @@ from rest_framework import viewsets, status, generics, serializers
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, AllowAny
+from django_filters.rest_framework import DjangoFilterBackend
 from django.utils import timezone
 from datetime import timedelta
 from django.db.models import Count, Max
@@ -15,7 +16,7 @@ from .serializers import (
 )
 from .permissions import IsAdminUser, IsOwnerOrAdmin, IsStudentUser
 from .throttles import AuthAnonThrottle
-from .jwt_cookies import build_session_response, clear_session_cookies
+from .jwt_cookies import build_session_response
 
 
 class UserViewSet(viewsets.ModelViewSet):
@@ -110,19 +111,27 @@ class UserViewSet(viewsets.ModelViewSet):
         user = self.get_object()
 
         from apps.progress.models import WorkoutProgress
-        from apps.assignments.models import StudentAssignment
+        from apps.progress.services import ProgressService
 
-        total_assigned = StudentAssignment.objects.filter(user=user).count()
-        completed = WorkoutProgress.objects.filter(user=user).select_related('workout').order_by('-completed_at')
-        total_completed = completed.count()
+        assigned_ids = ProgressService.assigned_workout_ids(user)
+        completed_ids = ProgressService.distinct_completed_workout_ids(user, assigned_ids)
+        total_assigned = len(assigned_ids)
+        total_completed = len(completed_ids)
+
+        sessions = (
+            WorkoutProgress.objects.filter(user=user)
+            .select_related('workout')
+            .order_by('-completed_at')
+        )
         finished_workouts = [
             {
                 'id': str(item.id),
+                'workout_id': str(item.workout_id),
                 'workout_title': item.workout.title,
                 'completed_at': item.completed_at.isoformat(),
                 'duration_seconds': item.duration_seconds,
             }
-            for item in completed
+            for item in sessions
         ]
 
         return Response({
@@ -130,6 +139,7 @@ class UserViewSet(viewsets.ModelViewSet):
             'user_name': user.get_full_name(),
             'total_workouts_assigned': total_assigned,
             'total_workouts_completed': total_completed,
+            'total_sessions': sessions.count(),
             'finished_workouts': finished_workouts,
             'completion_rate': round(
                 (total_completed / total_assigned * 100) if total_assigned > 0 else 0, 2
@@ -209,6 +219,8 @@ class UserViewSet(viewsets.ModelViewSet):
 class AccessCodeViewSet(viewsets.ModelViewSet):
     serializer_class = AccessCodeSerializer
     permission_classes = [IsAuthenticated, IsAdminUser]
+    filter_backends = [DjangoFilterBackend]
+    filterset_fields = ['is_used']
 
     def get_queryset(self):
         return AccessCode.objects.all().select_related('user', 'created_by').order_by('-created_at')

@@ -124,7 +124,7 @@ class WorkoutViewSet(viewsets.ModelViewSet):
             calories=calories,
         )
 
-        ProgressService.update_streak(request.user)
+        request.user.refresh_from_db(fields=['current_streak', 'longest_streak'])
 
         return Response({
             'message': 'Treino concluído com sucesso!',

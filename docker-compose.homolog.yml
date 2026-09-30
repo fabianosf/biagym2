@@ -1,6 +1,6 @@
 # Homologação na rede local: Postgres, DEBUG desligado, migrate na subida,
 # mídia em volume e admin com senha gerada em .env.homolog (não vai para o git).
-# Portas 8010/3010 para não disputar o servidor de desenvolvimento (8000/3000).
+# Gateway same-origin na porta 3010 (/ + /api + /media) — igual ao layout de produção.
 name: biagym-homolog
 
 services:
@@ -30,10 +30,11 @@ services:
       SERVE_MEDIA: "True"
       DATABASE_URL: postgres://biagym:${POSTGRES_PASSWORD}@db:5432/biagym
       MEDIA_ROOT: /app/media
+      SECURE_SSL_REDIRECT: "False"
     volumes:
       - homolog_media_data:/app/media
-    ports:
-      - "8010:8000"
+    expose:
+      - "8000"
     depends_on:
       db:
         condition: service_healthy
@@ -43,11 +44,21 @@ services:
       context: .
       dockerfile: Dockerfile.admin-homolog
       args:
-        VITE_API_URL: ${VITE_API_URL}
-    ports:
-      - "3010:3010"
+        VITE_API_URL: /api
+    expose:
+      - "3010"
     depends_on:
       - api
+
+  gateway:
+    image: nginx:1.27-alpine
+    ports:
+      - "3010:80"
+    volumes:
+      - ./deploy/nginx-homolog.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - api
+      - admin-web
 
 volumes:
   homolog_postgres_data:

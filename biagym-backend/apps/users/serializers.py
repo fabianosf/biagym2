@@ -43,16 +43,28 @@ def reject_expired_code(code):
 
 
 def assert_account_active(user):
-    """Conta ativa para qualquer login: status ACTIVE (+ is_active)."""
+    """Conta liberada para login com senha: status ACTIVE (+ is_active)."""
     if not user.is_active or user.status != User.Status.ACTIVE:
         if user.status == User.Status.PENDING:
             raise serializers.ValidationError(
-                'Sua conta ainda não foi ativada. Peça ao seu treinador para liberar o acesso.'
+                'Crie sua senha com o código do treinador antes de entrar.'
             )
         if user.status == User.Status.BLOCKED or not user.is_active:
             raise serializers.ValidationError(
                 'Sua conta está bloqueada. Fale com seu treinador.'
             )
+        raise serializers.ValidationError(
+            'Sua conta não está ativa. Fale com seu treinador.'
+        )
+
+
+def assert_student_can_use_code(user):
+    """Primeiro acesso / reset: PENDING ou ACTIVE, nunca bloqueada."""
+    if user.status == User.Status.BLOCKED or not user.is_active:
+        raise serializers.ValidationError(
+            'Sua conta está bloqueada. Fale com seu treinador.'
+        )
+    if user.status not in (User.Status.PENDING, User.Status.ACTIVE):
         raise serializers.ValidationError(
             'Sua conta não está ativa. Fale com seu treinador.'
         )
@@ -72,7 +84,7 @@ def active_student_for_code(email, access_code):
             'E-mail ou código de acesso inválidos. Verifique os dados ou fale com seu treinador.'
         )
 
-    assert_account_active(user)
+    assert_student_can_use_code(user)
 
     stored = (user.access_code or '').strip().upper()
     if not stored or stored != access_code:
@@ -99,15 +111,16 @@ def issue_student_code(user, created_by):
             code=code,
             user=user,
             created_by=created_by,
-            is_used=True,
-            used_at=timezone.now(),
+            # issued, not redeemed yet — redeemed when password is set
+            is_used=False,
+            used_at=None,
             expires_at=expires_at,
         )
     else:
         access.code = code
         access.created_by = created_by
-        access.is_used = True
-        access.used_at = timezone.now()
+        access.is_used = False
+        access.used_at = None
         access.expires_at = expires_at
         access.save()
 
@@ -193,22 +206,31 @@ class UserCreateSerializer(serializers.ModelSerializer):
         validated_data['first_name'] = parts[0]
         validated_data['last_name'] = parts[1] if len(parts) > 1 else ''
         validated_data['role'] = User.Role.STUDENT
-        validated_data['status'] = User.Status.ACTIVE
+        validated_data['status'] = User.Status.PENDING
         validated_data['must_set_password'] = True
+        validated_data['is_active'] = True
 
         request = self.context.get('request')
         created_by = request.user if request and request.user.is_authenticated else None
+        expires_at = timezone.now() + timedelta(days=30)
         if not access_code_value:
             access_code_value = fresh_access_code()
-            AccessCode.objects.create(code=access_code_value, created_by=created_by)
+            AccessCode.objects.create(
+                code=access_code_value,
+                created_by=created_by,
+                expires_at=expires_at,
+            )
 
         email = validated_data.pop('email')
         user = User.objects.create_user(email, password, **validated_data)
 
         code_obj = AccessCode.objects.get(code=access_code_value)
         code_obj.user = user
-        code_obj.is_used = True
-        code_obj.used_at = timezone.now()
+        # Issued until the student sets a password (then redeemed / is_used=True)
+        code_obj.is_used = False
+        code_obj.used_at = None
+        if not code_obj.expires_at:
+            code_obj.expires_at = expires_at
         code_obj.save()
 
         user.access_code = access_code_value
@@ -241,7 +263,11 @@ class UserUpdateSerializer(serializers.ModelSerializer):
     def get_fields(self):
         fields = super().get_fields()
         email = fields.get('email')
+        request = self.context.get('request')
         if email is not None:
+            # Students cannot change their login email (admin can still correct typos)
+            if not request or getattr(request.user, 'role', None) != User.Role.ADMIN:
+                email.read_only = True
             email.validators = [
                 validator for validator in email.validators
                 if validator.__class__.__name__ != 'UniqueValidator'
@@ -316,12 +342,11 @@ class AccessCodeGenerateSerializer(serializers.Serializer):
         quantity = validated_data['quantity']
         created_by = self.context['request'].user
 
-        # Resolve expiry: explicit datetime takes priority, else days
+        # Resolve expiry: explicit datetime takes priority, else days (default 30)
         expires_at = validated_data.get('expires_at')
         if not expires_at:
-            days = validated_data.get('expires_days')
-            if days:
-                expires_at = timezone.now() + timedelta(days=days)
+            days = validated_data.get('expires_days') or 30
+            expires_at = timezone.now() + timedelta(days=days)
 
         codes = []
         for _ in range(quantity):
@@ -378,9 +403,17 @@ class SetPasswordWithCodeSerializer(serializers.Serializer):
 
     def save(self):
         user = self.validated_data['user']
+        code = self.validated_data['access_code']
         user.set_password(self.validated_data['password'])
         user.must_set_password = False
-        user.save(update_fields=['password', 'must_set_password'])
+        user.access_code = None
+        user.status = User.Status.ACTIVE
+        user.is_active = True
+        user.save(update_fields=['password', 'must_set_password', 'access_code', 'status', 'is_active'])
+        AccessCode.objects.filter(code=code).update(
+            is_used=True,
+            used_at=timezone.now(),
+        )
         return user
 
 

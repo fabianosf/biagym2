@@ -62,7 +62,7 @@ Na primeira subida, o e-mail e a senha do admin ficam em `.homolog-credentials` 
 |------|-----|
 | Admin | `http://SEU_IP:3010/login` |
 | Aluno | `http://SEU_IP:3010/aluno` |
-| API | `http://SEU_IP:8010/api/docs/` |
+| API | `http://SEU_IP:3010/api/` (same-origin via gateway) |
 
 O admin cria a aluna em **Nova aluna**, entrega o e-mail e o código, sobe o vídeo e atribui o treino ou o programa. A aluna usa o código **uma vez** para criar a senha; nas próximas vezes entra com e-mail e senha.
 
@@ -170,7 +170,7 @@ Guia para testar na mesma Wi-Fi: admin e aluno no Chrome do celular. Não é dep
 
 - [ ] **Mesma Wi-Fi** — PC/notebook e celular na mesma rede (evite guest network / isolamento AP).
 - [ ] **IP da máquina** — no celular use `http://192.168.x.x:...`, **nunca** `localhost` nem `127.0.0.1`.
-- [ ] **Firewall** — libere no PC as portas **8010** (API) e **3010** (admin e aluno).
+- [ ] **Firewall** — libere no PC a porta **3010** (SPA + API same-origin).
 - [ ] **Android + HTTP** — a homologação na rede local usa HTTP sem TLS. Se a API ou o vídeo falharem só no celular, confira o firewall.
 - [ ] **Credenciais** — na primeira subida, leia o admin em `.homolog-credentials`. A aluna é criada no painel, em Nova aluna.
 

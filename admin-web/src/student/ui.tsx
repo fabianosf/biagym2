@@ -6,34 +6,50 @@ import { usePreferencesStore, type Theme } from '../store/preferencesStore'
 import { studentContent } from './api'
 import { useStudentCopy } from './copy'
 
+const STUDENT_THEME_KEY = 'biagym-student-theme'
+
 function readSavedTheme(): Theme | null {
   try {
+    const direct = localStorage.getItem(STUDENT_THEME_KEY)
+    if (direct === 'light' || direct === 'dark') return direct
+    // one-time migrate from shared admin key if present
     const raw = localStorage.getItem('biagym-admin-preferences')
     if (!raw) return null
     const theme = JSON.parse(raw)?.state?.theme
-    return theme === 'light' || theme === 'dark' ? theme : null
+    if (theme === 'light' || theme === 'dark') {
+      localStorage.setItem(STUDENT_THEME_KEY, theme)
+      return theme
+    }
+    return null
   } catch {
     return null
   }
 }
 
+function writeStudentTheme(theme: Theme) {
+  try {
+    localStorage.setItem(STUDENT_THEME_KEY, theme)
+    window.dispatchEvent(new Event('biagym-student-theme'))
+  } catch { /* ignore */ }
+}
+
+export function setStudentTheme(theme: Theme) {
+  writeStudentTheme(theme)
+}
+
 /** Claro por padrão nas telas de entrada. Se já houver escolha salva, usa ela. */
 export function useAuthTheme() {
-  const storeTheme = usePreferencesStore((s) => s.theme)
-  const setTheme = usePreferencesStore((s) => s.setTheme)
-  const [picked, setPicked] = useState<Theme | null>(null)
+  const [theme, setTheme] = useState<Theme>(() => readSavedTheme() ?? 'light')
 
   useEffect(() => {
     const saved = readSavedTheme()
-    if (saved) setPicked(saved)
-  }, [storeTheme])
-
-  const theme: Theme = picked ?? readSavedTheme() ?? 'light'
+    if (saved) setTheme(saved)
+  }, [])
 
   const toggle = () => {
     const next: Theme = theme === 'dark' ? 'light' : 'dark'
-    setPicked(next)
     setTheme(next)
+    writeStudentTheme(next)
   }
 
   return { theme, dark: theme === 'dark', toggle }
@@ -91,15 +107,19 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
   )
 }
 
-/** Tema gravado nas preferências. Sem escolha salva, a área logada fica clara. */
+/** Tema gravado nas preferências da aluna (chave própria). */
 export function useShellTheme(): Theme {
-  const storeTheme = usePreferencesStore((s) => s.theme)
-  const [hydrated, setHydrated] = useState(() => usePreferencesStore.persist.hasHydrated())
-  useEffect(() => usePreferencesStore.persist.onFinishHydration(() => setHydrated(true)), [])
-  const saved = readSavedTheme()
-  if (!hydrated) return saved ?? 'light'
-  if (!saved) return 'light'
-  return storeTheme
+  const [theme, setTheme] = useState<Theme>(() => readSavedTheme() ?? 'light')
+  useEffect(() => {
+    const sync = () => setTheme(readSavedTheme() ?? 'light')
+    window.addEventListener('storage', sync)
+    window.addEventListener('biagym-student-theme', sync)
+    return () => {
+      window.removeEventListener('storage', sync)
+      window.removeEventListener('biagym-student-theme', sync)
+    }
+  }, [])
+  return theme
 }
 
 /** Tokens da aluna (marca berry/plum). */
@@ -126,7 +146,8 @@ export function Phone({ children, pinned = false }: { children: React.ReactNode;
   useLockPageScroll(page)
   return (
     <div className="fixed inset-0 flex justify-center overflow-hidden overscroll-none bg-[var(--aluno-page)]" style={shellStyle(theme)}>
-      <div className="w-full max-w-[430px] h-full min-h-0 flex flex-col overflow-hidden overscroll-none relative shadow-2xl bg-[var(--aluno-bg)] text-[var(--aluno-text)] pt-[env(safe-area-inset-top)]">
+      {/* Full-bleed on real phones; framed column only from md up */}
+      <div className="w-full md:max-w-[430px] h-full min-h-0 flex flex-col overflow-hidden overscroll-none relative md:shadow-2xl bg-[var(--aluno-bg)] text-[var(--aluno-text)] pt-[env(safe-area-inset-top)]">
         {pinned ? children : (
           <div className="flex-1 min-h-0 overflow-y-auto overscroll-none pb-[env(safe-area-inset-bottom)]">
             {children}

@@ -5,9 +5,10 @@ from apps.core.tests.factories import create_admin, create_student
 
 def access_token(response):
     """Access JWT from cookie or DEBUG body (tests)."""
-    cookie = response.cookies.get('biagym-access')
-    if cookie and cookie.value:
-        return cookie.value
+    for name in ('biagym-access', 'biagym-student-access'):
+        cookie = response.cookies.get(name)
+        if cookie and cookie.value:
+            return cookie.value
     data = response.json()
     if isinstance(data, dict) and data.get('access'):
         return data['access']

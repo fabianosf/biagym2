@@ -2,14 +2,16 @@ from django.contrib import admin
 from django.urls import path, include, re_path
 from django.conf import settings
 from django.conf.urls.static import static
-from django.views.static import serve
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import ensure_csrf_cookie
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
-from dj_rest_auth.views import LoginView
+from dj_rest_auth.views import LoginView, LogoutView
 
 from apps.users.throttles import AuthAnonThrottle
 from apps.users.csrf_views import CsrfCookieView
+from apps.core.views import serve_protected_media
+from apps.users.jwt_cookies import clear_student_cookies, clear_session_cookies
+from apps.users.jwt_refresh import DualCookieTokenRefreshView
 
 
 @method_decorator(ensure_csrf_cookie, name='dispatch')
@@ -21,6 +23,14 @@ class ThrottledLoginView(LoginView):
         if response.status_code == 200 and isinstance(response.data, dict):
             response.data.pop('access', None)
             response.data.pop('refresh', None)
+            clear_student_cookies(response)
+        return response
+
+
+class DualLogoutView(LogoutView):
+    def post(self, request, *args, **kwargs):
+        response = super().post(request, *args, **kwargs)
+        clear_session_cookies(response)
         return response
 
 
@@ -33,6 +43,8 @@ urlpatterns = [
 
     path('api/auth/csrf/', CsrfCookieView.as_view(), name='csrf-cookie'),
     path('api/auth/login/', ThrottledLoginView.as_view(), name='rest_login'),
+    path('api/auth/logout/', DualLogoutView.as_view(), name='rest_logout'),
+    path('api/auth/token/refresh/', DualCookieTokenRefreshView.as_view(), name='token_refresh'),
     path('api/auth/', include('dj_rest_auth.urls')),
     path('api/users/', include('apps.users.urls')),
     path('api/programs/', include('apps.programs.urls')),
@@ -46,6 +58,7 @@ urlpatterns = [
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 elif settings.SERVE_MEDIA:
+    # Authenticated media (browser sends session cookies on same-site <video>/<img>).
     urlpatterns += [
-        re_path(r'^media/(?P<path>.*)$', serve, {'document_root': settings.MEDIA_ROOT}),
+        re_path(r'^media/(?P<path>.*)$', serve_protected_media),
     ]

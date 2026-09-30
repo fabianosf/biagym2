@@ -89,7 +89,7 @@ class StudentCodeLoginTests(TestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertNotIn('access', response.json())
 
-    def test_student_login_inactive_pending_returns_400(self):
+    def test_student_login_code_while_pending_prompts_password(self):
         create_student(
             email='aluno@pendente.com',
             access_code='PEND0001',
@@ -103,9 +103,24 @@ class StudentCodeLoginTests(TestCase):
             format='json',
         )
 
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertTrue(response.json()['must_set_password'])
+        self.assertNotIn('access', response.json())
+
+    def test_pending_student_cannot_login_with_password(self):
+        create_student(
+            email='pendente2@test.com',
+            password='Senha@12345',
+            status=User.Status.PENDING,
+            must_set_password=False,
+        )
+        response = self.client.post(
+            '/api/users/login_with_password/',
+            {'email': 'pendente2@test.com', 'password': 'Senha@12345'},
+            format='json',
+        )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertNotIn('access', response.json())
-        self.assertIn('não foi ativada', response.json()['non_field_errors'][0].lower())
 
     def test_student_login_blocked_returns_400(self):
         create_student(
@@ -244,6 +259,10 @@ class StudentPasswordFromCodeTests(TestCase):
         )
         self.assertEqual(logged.status_code, status.HTTP_200_OK)
         self.assertEqual(logged.json()['user']['email'], 'nova@test.com')
+        self.assertTrue(logged.cookies.get('biagym-student-access').value)
+        # Admin pair cleared (empty) so sessions do not collide
+        admin_access = logged.cookies.get('biagym-access')
+        self.assertTrue(admin_access is None or admin_access.value == '')
 
     def test_new_code_replaces_the_previous_one(self):
         self.client.post(
