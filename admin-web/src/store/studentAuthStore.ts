@@ -123,8 +123,11 @@ export const useStudentAuthStore = create<StudentAuthState>()(
       },
 
       logout: async () => {
-        await studentAuthService.logout()
-        set({ user: null, isAuthenticated: false })
+        try {
+          await studentAuthService.logout()
+        } finally {
+          set({ user: null, isAuthenticated: false })
+        }
       },
 
       clearError: () => set({ error: null }),

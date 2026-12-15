@@ -1,3 +1,4 @@
+import { allPages } from '../services/pagination'
 import { useEffect, useState, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Plus, X } from 'lucide-react'
@@ -45,9 +46,9 @@ export default function WorkoutForm() {
   })
 
   useEffect(() => {
-    programService.list().then((data) => {
-      setPrograms(Array.isArray(data) ? data : data.results ?? [])
-    })
+    allPages(programService.list).then((data) => {
+      setPrograms(data)
+    }).catch(() => toast.error('Não foi possível carregar os programas.'))
 
     if (!id) return
     workoutService.get(id).then((w) => {
@@ -68,7 +69,7 @@ export default function WorkoutForm() {
       setEquipment(w.equipment ?? [])
       setVideoUrl(w.video_url ?? '')
       setThumbnailUrl(w.thumbnail_url ?? '')
-    })
+    }).catch(() => { toast.error('Não foi possível carregar o treino.'); navigate('/treinos') })
   }, [id, reset])
 
   const addEquipment = () => {
@@ -93,10 +94,10 @@ export default function WorkoutForm() {
 
     const payload = {
       ...values,
-      program: values.program || undefined,
+      program: values.program || null,
       equipment,
       video_url: videoUrl,
-      thumbnail_url: thumbnailUrl || undefined,
+      thumbnail_url: thumbnailUrl || null,
     }
 
     try {

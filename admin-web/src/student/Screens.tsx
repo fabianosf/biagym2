@@ -12,7 +12,10 @@ import { LEVEL, TYPE, studentContent, type HistoryItem, type StudentProgram, typ
 import { useStudentCopy } from './copy'
 import { AthleteMark, Back, Cover, EmptyState, PrimaryButton, Ring, StudentBell, TabsFrame, useShellTheme, setStudentTheme } from './ui'
 
-function useLoad<T>(loader: () => Promise<T>, fallback: T) {
+function useLoad<T>(loader: () => Promise<T>, fallback: T, resource = '') {
+  const current = useRef({ loader, fallback })
+  current.current = { loader, fallback }
+  const [loadedKey, setLoadedKey] = useState(resource)
   const [data, setData] = useState<T>(fallback)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -21,13 +24,13 @@ function useLoad<T>(loader: () => Promise<T>, fallback: T) {
     let alive = true
     setLoading(true)
     setError('')
-    loader()
-      .then((value) => { if (alive) setData(value) })
+    current.current.loader()
+      .then((value) => { if (alive) { setData(value); setLoadedKey(resource) } })
       .catch(() => { if (alive) setError('Não foi possível carregar.') })
       .finally(() => { if (alive) setLoading(false) })
     return () => { alive = false }
-  }, [tick])
-  return { data, loading, error, setData, reload: () => setTick((n) => n + 1) }
+  }, [tick, resource])
+  return { data: resource === loadedKey ? data : current.current.fallback, loading, error, setData, reload: () => setTick((n) => n + 1) }
 }
 
 function LoadError({ message, onRetry, retryLabel }: { message: string; onRetry: () => void; retryLabel: string }) {
@@ -233,10 +236,19 @@ export function ProgramDetailScreen() {
   const [workouts, setWorkouts] = useState<StudentWorkout[]>([])
   const [workoutsReady, setWorkoutsReady] = useState(false)
   useEffect(() => {
+    let mounted = true
     setWorkoutsReady(false)
-    studentContent.program(id).then(setProgram).catch(() => setProgram(null))
-    studentContent.programWorkouts(id).then(setWorkouts).catch(() => setWorkouts([])).finally(() => setWorkoutsReady(true))
+    setProgram(null)
+    setWorkouts([])
+    Promise.all([studentContent.program(id), studentContent.programWorkouts(id)])
+      .then(([plan, rows]) => {
+        if (mounted) { setProgram(plan); setWorkouts(rows) }
+      })
+      .catch(() => { if (mounted) setProgram(null) })
+      .finally(() => { if (mounted) setWorkoutsReady(true) })
+    return () => { mounted = false }
   }, [id])
+  if (workoutsReady && !program) return <div className="p-6"><Back /><p role="alert">{t.home.error}</p></div>
   const done = workouts.filter((w) => w.is_completed).length
   const pct = workouts.length ? Math.round((done / workouts.length) * 100) : 0
   const next = workouts.find((w) => !w.is_completed)
@@ -287,7 +299,7 @@ export function WorkoutDetailScreen() {
   const { t } = useStudentCopy()
   const { id = '' } = useParams()
   const navigate = useNavigate()
-  const { data, error } = useLoad(() => studentContent.workout(id), null as StudentWorkout | null)
+  const { data, error } = useLoad(() => studentContent.workout(id), null as StudentWorkout | null, id)
   if (error || data === null && !error) {
     if (!data && error) return <div className="p-6"><Back variant="plain" /><p className="text-[var(--aluno-accent)] mt-4">{error}</p></div>
   }
@@ -334,26 +346,34 @@ export function PlayerScreen() {
   const { t } = useStudentCopy()
   const { id = '' } = useParams()
   const navigate = useNavigate()
-  const { data, error: loadError, reload } = useLoad(() => studentContent.workout(id), null as StudentWorkout | null)
+  const { data, error: loadError, reload } = useLoad(() => studentContent.workout(id), null as StudentWorkout | null, id)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [fav, setFav] = useState(false)
   const [videoBroken, setVideoBroken] = useState(false)
   const [videoKey, setVideoKey] = useState(0)
-  const startedAt = useRef(Date.now())
   const [elapsedSec, setElapsedSec] = useState(0)
+  const startedAt = useRef<number | null>(null)
+  const played = useRef(0)
+  const seconds = () => Math.floor((played.current + (
+    startedAt.current == null ? 0 : performance.now() - startedAt.current
+  )) / 1000)
+  const pause = () => {
+    if (startedAt.current !== null) played.current += performance.now() - startedAt.current
+    startedAt.current = null
+    setElapsedSec(seconds())
+  }
   useEffect(() => {
     setVideoBroken(false)
     setError('')
-    startedAt.current = Date.now()
+    startedAt.current = null
+    played.current = 0
     setElapsedSec(0)
-  }, [id, data?.video_url])
-  useEffect(() => {
     const tick = window.setInterval(() => {
-      setElapsedSec(Math.max(1, Math.floor((Date.now() - startedAt.current) / 1000)))
-    }, 1000)
+      if (startedAt.current !== null) setElapsedSec(seconds())
+    }, 250)
     return () => window.clearInterval(tick)
-  }, [id])
+  }, [id, data?.video_url])
   useEffect(() => {
     if (!id) return
     studentContent.favorites().then((rows) => setFav(rows.some((w) => w.id === id))).catch(() => null)
@@ -376,9 +396,9 @@ export function PlayerScreen() {
     }
     setBusy(true)
     setError('')
-    const durationSeconds = Math.max(1, elapsedSec || Math.floor((Date.now() - startedAt.current) / 1000))
+    const durationSeconds = Math.max(1, seconds())
     const calories = Math.max(
-      1,
+      0,
       Math.round((data.calories_estimate || 0) * Math.min(1.5, durationSeconds / catalogSeconds)),
     )
     try {
@@ -397,11 +417,8 @@ export function PlayerScreen() {
       setBusy(false)
     }
   }
-  const clock = useMemo(() => {
-    const m = Math.floor(elapsedSec / 60)
-    const s = elapsedSec % 60
-    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
-  }, [elapsedSec])
+  const clock = [Math.floor(elapsedSec / 60), elapsedSec % 60]
+    .map(n => String(n).padStart(2, '0')).join(':')
   return (
     <div className="h-full min-h-0 flex flex-col">
       <div className="flex items-center justify-between px-4 pt-4">
@@ -426,12 +443,20 @@ export function PlayerScreen() {
       <div className="flex-1 min-h-0 flex items-center justify-center px-4 py-3">
         {hasVideo ? (
           <video
-            key={videoKey}
+            key={id + ':' + videoKey}
+            poster={data.thumbnail_url || undefined}
+            preload="metadata"
+            onPlaying={() => { startedAt.current ??= performance.now() }}
+            onPause={pause}
+            onWaiting={pause}
+            onSeeking={pause}
+            onEnded={pause}
             src={data.video_url!}
             controls
             playsInline
             className="max-w-full max-h-full rounded-2xl object-contain bg-black"
             onError={() => {
+              pause()
               setVideoBroken(true)
               setError(t.player.error)
             }}
@@ -465,7 +490,7 @@ export function PlayerScreen() {
           <p className="text-sm text-[var(--aluno-muted)] mt-3">{t.player.alreadyDone}</p>
         )}
         <div className="mt-4">
-          <PrimaryButton onClick={finish} disabled={busy}>
+          <PrimaryButton onClick={finish} disabled={busy || (hasVideo && elapsedSec < 1)}>
             {busy ? t.player.saving : data.is_completed ? t.player.finishAgain : t.player.finish}
           </PrimaryButton>
         </div>
@@ -699,11 +724,19 @@ export function HistoryScreen() {
   const { t, locale } = useStudentCopy()
   const dateLocale = locale === 'en' ? enUS : ptBR
   const [tab, setTab] = useState<'week' | 'month'>('week')
+  const [error, setError] = useState(false)
   const [history, setHistory] = useState<Record<string, HistoryItem[]>>({})
   const [loading, setLoading] = useState(true)
   useEffect(() => {
     setLoading(true)
-    studentContent.history(tab === 'week' ? 7 : 31).then(setHistory).finally(() => setLoading(false))
+    let active = true
+    setHistory({})
+    setError(false)
+    studentContent.history(tab === 'week' ? 7 : 31)
+      .then(rows => { if (active) setHistory(rows) })
+      .catch(() => { if (active) setError(true) })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
   }, [tab])
   const dates = Object.keys(history).sort((a, b) => (a < b ? 1 : -1))
   return (
@@ -714,6 +747,7 @@ export function HistoryScreen() {
         <button type="button" className={tab === 'week' ? 'text-[var(--aluno-accent)] border-b-2 border-[var(--aluno-accent)] pb-2' : 'text-[var(--aluno-muted)] pb-2'} onClick={() => setTab('week')}>{t.history.week}</button>
         <button type="button" className={tab === 'month' ? 'text-[var(--aluno-accent)] border-b-2 border-[var(--aluno-accent)] pb-2' : 'text-[var(--aluno-muted)] pb-2'} onClick={() => setTab('month')}>{t.history.month}</button>
       </div>
+      {error && <p role="alert">{t.progress.error}</p>}
       {loading && <p className="text-[var(--aluno-muted)] mt-4">{t.history.loading}</p>}
       <div className="space-y-3 mt-4">
         {dates.flatMap((date) => (history[date] || []).map((item) => (
@@ -723,7 +757,7 @@ export function HistoryScreen() {
             <p className="text-xs text-[var(--aluno-muted)]">{Math.max(1, Math.round(item.duration_seconds / 60))} {t.history.min}</p>
           </Link>
         )))}
-        {!loading && dates.length === 0 && <EmptyState icon={<Clock size={24} />} title={t.history.empty} />}
+        {!loading && !error && dates.length === 0 && <EmptyState icon={<Clock size={24} />} title={t.history.empty} />}
       </div>
     </div>
   )

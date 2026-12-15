@@ -33,9 +33,13 @@ export default defineConfig(({ mode }) => {
           }
         : {}),
       proxy: {
+        '/media': {
+          target: env.VITE_API_PROXY_TARGET || env.VITE_API_ORIGIN || 'http://127.0.0.1:8000',
+          changeOrigin: false,
+        },
         '/api': {
-          target: env.VITE_API_PROXY_TARGET || env.VITE_API_ORIGIN || 'http://localhost:8000',
-          changeOrigin: true,
+          target: env.VITE_API_PROXY_TARGET || env.VITE_API_ORIGIN || 'http://127.0.0.1:8000',
+          changeOrigin: false,
         },
       },
     },

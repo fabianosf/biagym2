@@ -1,3 +1,4 @@
+import { allPages } from '../services/pagination'
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { ArrowLeft, CheckCircle } from 'lucide-react'
@@ -44,13 +45,14 @@ export default function StudentAssign() {
     if (!id) return
     Promise.all([
       studentService.get(id),
-      programService.list(),
-      workoutService.list(),
+      allPages(programService.list),
+      allPages(workoutService.list),
     ]).then(([s, p, w]) => {
       setStudent(s)
-      setPrograms(Array.isArray(p) ? p : p.results ?? [])
-      setWorkouts(Array.isArray(w) ? w : w.results ?? [])
-    }).finally(() => setLoading(false))
+      setPrograms(p)
+      setWorkouts(w)
+    }).catch(() => toast.error('Não foi possível carregar os dados.'))
+      .finally(() => setLoading(false))
   }, [id])
 
   const onSubmit = async (values: FormValues) => {

@@ -29,9 +29,9 @@ def send_assignment_notification(assignment):
 
 class StudentAssignmentSerializer(serializers.ModelSerializer):
     user_email = serializers.ReadOnlyField(source='user.email')
-    user_name = serializers.ReadOnlyField(source='user.get_full_name')
+    user_name = serializers.CharField(source='user.get_full_name', read_only=True)
     user_avatar = serializers.ReadOnlyField(source='user.avatar_url')
-    assigned_by_name = serializers.ReadOnlyField(source='assigned_by.get_full_name')
+    assigned_by_name = serializers.CharField(source='assigned_by.get_full_name', read_only=True)
     
     program_data = ProgramSerializer(source='program', read_only=True)
     workout_data = WorkoutListSerializer(source='workout', read_only=True)
@@ -76,6 +76,18 @@ class BulkAssignmentSerializer(serializers.Serializer):
     notes = serializers.CharField(required=False, allow_blank=True)
     
     def validate(self, attrs):
+        from apps.users.models import User
+        from apps.programs.models import Program
+        from apps.workouts.models import Workout
+
+        for name, qs in (
+            ('user_ids', User.objects.filter(role=User.Role.STUDENT)),
+            ('program_ids', Program.objects.all()),
+            ('workout_ids', Workout.objects.all()),
+        ):
+            ids = set(attrs.get(name, []))
+            if (name == 'user_ids' and not ids) or qs.filter(pk__in=ids).count() != len(ids):
+                raise serializers.ValidationError({name: 'Confira os itens selecionados.'})
         if not attrs.get('program_ids') and not attrs.get('workout_ids'):
             raise serializers.ValidationError(
                 "Deve fornecer pelo menos programas ou treinos para atribuir."

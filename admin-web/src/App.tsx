@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom'
 import { clearLegacyTokenStorage } from './lib/tokenStorage'
 import { ensureCsrfCookie } from './services/api'
@@ -6,6 +6,7 @@ import { useAdminAuthStore } from './store/adminAuthStore'
 import { useStudentAuthStore } from './store/studentAuthStore'
 import {
   AdminRoute,
+  AuthLoading,
   StudentRoute,
   StudentDoor,
   PublicAdminRoute,
@@ -14,38 +15,39 @@ import {
 import Login from './pages/Login'
 import { ForgotScreen, NoCodeScreen, OnboardingScreen, RegisterScreen } from './student/PublicScreens'
 import { Phone } from './student/ui'
-import {
-  CompleteScreen,
-  FavoritesScreen,
-  HistoryScreen,
-  HomeScreen,
-  NotificationsScreen,
-  PlansScreen,
-  PlayerScreen,
-  ProfileScreen,
-  ProgramDetailScreen,
-  ProgramsScreen,
-  ProgressScreen,
-  SettingsScreen,
-  WorkoutDetailScreen,
-  WorkoutsScreen,
-} from './student/Screens'
-import Dashboard from './pages/Dashboard'
-import Students from './pages/Students'
-import StudentCreate from './pages/StudentCreate'
-import StudentDetail from './pages/StudentDetail'
-import StudentAssign from './pages/StudentAssign'
-import Programs from './pages/Programs'
-import ProgramForm from './pages/ProgramForm'
-import Workouts from './pages/Workouts'
-import WorkoutForm from './pages/WorkoutForm'
-import WorkoutAssign from './pages/WorkoutAssign'
-import ProgramAssign from './pages/ProgramAssign'
-import AccessCodes from './pages/AccessCodes'
-import AccessCodeGenerate from './pages/AccessCodeGenerate'
-import Analytics from './pages/Analytics'
-import BulkAssign from './pages/BulkAssign'
-import Settings from './pages/Settings'
+
+const screens = () => import('./student/Screens')
+const CompleteScreen = lazy(() => screens().then(m => ({ default: m.CompleteScreen })))
+const FavoritesScreen = lazy(() => screens().then(m => ({ default: m.FavoritesScreen })))
+const HistoryScreen = lazy(() => screens().then(m => ({ default: m.HistoryScreen })))
+const HomeScreen = lazy(() => screens().then(m => ({ default: m.HomeScreen })))
+const NotificationsScreen = lazy(() => screens().then(m => ({ default: m.NotificationsScreen })))
+const PlansScreen = lazy(() => screens().then(m => ({ default: m.PlansScreen })))
+const PlayerScreen = lazy(() => screens().then(m => ({ default: m.PlayerScreen })))
+const ProfileScreen = lazy(() => screens().then(m => ({ default: m.ProfileScreen })))
+const ProgramDetailScreen = lazy(() => screens().then(m => ({ default: m.ProgramDetailScreen })))
+const ProgramsScreen = lazy(() => screens().then(m => ({ default: m.ProgramsScreen })))
+const ProgressScreen = lazy(() => screens().then(m => ({ default: m.ProgressScreen })))
+const SettingsScreen = lazy(() => screens().then(m => ({ default: m.SettingsScreen })))
+const WorkoutDetailScreen = lazy(() => screens().then(m => ({ default: m.WorkoutDetailScreen })))
+const WorkoutsScreen = lazy(() => screens().then(m => ({ default: m.WorkoutsScreen })))
+
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const Students = lazy(() => import('./pages/Students'))
+const StudentCreate = lazy(() => import('./pages/StudentCreate'))
+const StudentDetail = lazy(() => import('./pages/StudentDetail'))
+const StudentAssign = lazy(() => import('./pages/StudentAssign'))
+const Programs = lazy(() => import('./pages/Programs'))
+const ProgramForm = lazy(() => import('./pages/ProgramForm'))
+const Workouts = lazy(() => import('./pages/Workouts'))
+const WorkoutForm = lazy(() => import('./pages/WorkoutForm'))
+const WorkoutAssign = lazy(() => import('./pages/WorkoutAssign'))
+const ProgramAssign = lazy(() => import('./pages/ProgramAssign'))
+const AccessCodes = lazy(() => import('./pages/AccessCodes'))
+const AccessCodeGenerate = lazy(() => import('./pages/AccessCodeGenerate'))
+const Analytics = lazy(() => import('./pages/Analytics'))
+const BulkAssign = lazy(() => import('./pages/BulkAssign'))
+const Settings = lazy(() => import('./pages/Settings'))
 
 function LegacyRedirect({ to }: { to: string }) {
   const params = useParams()
@@ -62,14 +64,15 @@ export default function App() {
 
   useEffect(() => {
     clearLegacyTokenStorage()
-    void ensureCsrfCookie().finally(() => {
+    void ensureCsrfCookie().catch(() => undefined).finally(() => {
       void hydrateAdmin()
       void hydrateStudent()
     })
   }, [hydrateAdmin, hydrateStudent])
 
   return (
-    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <BrowserRouter>
+      <Suspense fallback={<AuthLoading />}>
       <Routes>
         {/* ——— Admin (público) ——— */}
         <Route
@@ -143,6 +146,7 @@ export default function App() {
 
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
+      </Suspense>
     </BrowserRouter>
   )
 }

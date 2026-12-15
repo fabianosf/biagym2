@@ -28,3 +28,12 @@ biagym-backend/.env.local
 
 # Docs / mockups (not needed in API image)
 telas
+
+**/.env*
+**/.demo-credentials
+.homolog-credentials
+**/test-results
+**/playwright-report
+.env*
+.demo-credentials
+.homolog-roteiro

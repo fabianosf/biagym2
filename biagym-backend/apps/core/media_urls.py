@@ -1,29 +1,9 @@
-import socket
 from urllib.parse import urlparse
 
 
-def _detect_lan_ip() -> str | None:
-    try:
-        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        sock.connect(('8.8.8.8', 80))
-        ip = sock.getsockname()[0]
-        sock.close()
-        return ip
-    except OSError:
-        return None
-
-
 def get_client_reachable_origin(request) -> str:
-    """Origin reachable from phones on the LAN (never localhost when LAN IP exists)."""
-    base = request.build_absolute_uri('/').rstrip('/')
-    parsed = urlparse(base)
-    hostname = parsed.hostname or ''
-    port = parsed.port or (443 if parsed.scheme == 'https' else 80)
-    if hostname in ('localhost', '127.0.0.1'):
-        lan = _detect_lan_ip()
-        if lan:
-            return f'{parsed.scheme}://{lan}:{port}'
-    return base
+    """Preserve the origin used by the client, including any nonstandard port."""
+    return request.build_absolute_uri('/').rstrip('/')
 
 
 def build_media_absolute_uri(request, relative_path: str) -> str:

@@ -1,3 +1,4 @@
+import { allPages } from '../services/pagination'
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, CheckCircle, Users, Search, ListChecks, Dumbbell } from 'lucide-react'
@@ -41,14 +42,15 @@ export default function BulkAssign() {
 
   useEffect(() => {
     Promise.all([
-      studentService.list({ page_size: 200 } as any),
-      programService.list(),
-      workoutService.list(),
+      allPages(studentService.list),
+      allPages(programService.list),
+      allPages(workoutService.list),
     ]).then(([s, p, w]) => {
-      setStudents(Array.isArray(s) ? s : s.results ?? [])
-      setPrograms(Array.isArray(p) ? p : p.results ?? [])
-      setWorkouts(Array.isArray(w) ? w : w.results ?? [])
-    }).finally(() => setLoading(false))
+      setStudents(s)
+      setPrograms(p)
+      setWorkouts(w)
+    }).catch(() => toast.error('Não foi possível carregar as atribuições. Atualize a página.'))
+      .finally(() => setLoading(false))
   }, [])
 
   // Reset content selection when mode changes

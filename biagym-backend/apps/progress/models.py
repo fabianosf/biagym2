@@ -45,11 +45,11 @@ class WorkoutProgress(models.Model):
         ]
         constraints = [
             CheckConstraint(
-                check=Q(duration_seconds__gte=1),
+                condition=Q(duration_seconds__gte=1),
                 name='progress_duration_positive',
             ),
             CheckConstraint(
-                check=Q(rating__isnull=True) | (Q(rating__gte=1) & Q(rating__lte=5)),
+                condition=Q(rating__isnull=True) | (Q(rating__gte=1) & Q(rating__lte=5)),
                 name='progress_rating_range',
             ),
         ]

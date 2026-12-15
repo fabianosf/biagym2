@@ -349,7 +349,7 @@ export function Ring({ percent }: { percent: number }) {
 }
 
 export function Cover({ src, video, className }: { src?: string; video?: string; className?: string }) {
-  if (src) return <img src={src} alt="" className={`object-cover ${className || ''}`} />
+  if (src) return <img loading="lazy" decoding="async" src={src} alt="" className={`object-cover ${className || ''}`} />
   if (video) {
     const frame = video.includes('#') ? video : `${video}#t=0.5`
     return (

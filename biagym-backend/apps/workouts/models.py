@@ -71,11 +71,11 @@ class Workout(models.Model):
         ]
         constraints = [
             CheckConstraint(
-                check=Q(duration_minutes__gte=1),
+                condition=Q(duration_minutes__gte=1),
                 name='workouts_duration_positive',
             ),
             CheckConstraint(
-                check=Q(calories_estimate__isnull=True) | Q(calories_estimate__gte=0),
+                condition=Q(calories_estimate__isnull=True) | Q(calories_estimate__gte=0),
                 name='workouts_calories_non_negative',
             ),
         ]
@@ -84,7 +84,7 @@ class Workout(models.Model):
         return self.title
 
     @property
-    def assigned_students_count(self):
+    def assigned_students_count(self) -> int:
         from apps.assignments.models import StudentAssignment
         return StudentAssignment.objects.filter(workout=self).count()
 

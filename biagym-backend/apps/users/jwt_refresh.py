@@ -1,6 +1,10 @@
 """Token refresh that supports admin and student cookie pairs."""
 
+from django.utils.decorators import method_decorator
+from django.views.decorators.csrf import csrf_protect
 from rest_framework import status
+from rest_framework.exceptions import APIException
+from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
@@ -17,6 +21,7 @@ from .jwt_cookies import (
 from .throttles import AuthAnonThrottle
 
 
+@method_decorator(csrf_protect, name='dispatch')
 class DualCookieTokenRefreshView(TokenViewBase):
     permission_classes = [AllowAny]
     throttle_classes = [AuthAnonThrottle]
@@ -38,13 +43,13 @@ class DualCookieTokenRefreshView(TokenViewBase):
         serializer = self.get_serializer(data=data)
         try:
             serializer.is_valid(raise_exception=True)
-        except Exception:
+        except (TokenError, APIException):
             return Response({'detail': 'Token inválido ou expirado.'}, status=status.HTTP_401_UNAUTHORIZED)
 
         access = serializer.validated_data['access']
         refresh = serializer.validated_data.get('refresh')
-        body = {'access': access}
-        if refresh:
+        body = {'detail': 'ok'} if cookie_kind else {'access': access}
+        if refresh and not cookie_kind:
             body['refresh'] = refresh
         response = Response(body, status=status.HTTP_200_OK)
 

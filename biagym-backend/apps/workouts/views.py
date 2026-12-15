@@ -10,7 +10,7 @@ from .models import Workout
 from .ordering import order_for_title
 from .serializers import (
     WorkoutSerializer, WorkoutCreateSerializer,
-    WorkoutDetailSerializer, WorkoutListSerializer,
+    WorkoutDetailSerializer, WorkoutListSerializer, CompletionSerializer,
 )
 from apps.users.permissions import IsAdminUser, IsStudentUser
 from apps.users.models import User
@@ -25,6 +25,8 @@ class WorkoutViewSet(viewsets.ModelViewSet):
     ordering = ['order', '-created_at']
 
     def get_queryset(self):
+        if getattr(self, 'swagger_fake_view', False):
+            return Workout.objects.none()
         user = self.request.user
 
         if user.role == User.Role.ADMIN:
@@ -35,7 +37,7 @@ class WorkoutViewSet(viewsets.ModelViewSet):
 
         assigned = StudentAssignment.objects.filter(user=user, status='active')
         direct_ids = assigned.filter(workout__isnull=False).values_list('workout_id', flat=True)
-        program_ids = assigned.filter(program__isnull=False).values_list('program_id', flat=True)
+        program_ids = assigned.filter(program__is_active=True).values_list('program_id', flat=True)
 
         return Workout.objects.filter(
             Q(id__in=direct_ids) | Q(program_id__in=program_ids),
@@ -59,6 +61,9 @@ class WorkoutViewSet(viewsets.ModelViewSet):
         return [IsAuthenticated()]
 
     def perform_create(self, serializer):
+        if 'order' in serializer.validated_data:
+            serializer.save(created_by=self.request.user)
+            return
         title = serializer.validated_data.get('title', '')
         serializer.save(
             created_by=self.request.user,
@@ -66,12 +71,7 @@ class WorkoutViewSet(viewsets.ModelViewSet):
         )
 
     def perform_update(self, serializer):
-        if 'title' in serializer.validated_data:
-            serializer.save(order=order_for_title(
-                serializer.validated_data['title'],
-                exclude_pk=serializer.instance.pk,
-            ))
-            return
+        # An edit must preserve the trainer's order even when the title changes.
         serializer.save()
 
     @action(detail=False, methods=['get'])
@@ -99,9 +99,11 @@ class WorkoutViewSet(viewsets.ModelViewSet):
         )
         workouts_data = serializer.data
 
+        favorite_ids = {str(fid) for fid in favorite_ids}
+        completed_ids = {str(wid) for wid in completed_ids}
         for workout in workouts_data:
-            workout['is_favorite'] = workout['id'] in [str(fid) for fid in favorite_ids]
-            workout['is_completed'] = workout['id'] in {str(wid) for wid in completed_ids}
+            workout['is_favorite'] = workout['id'] in favorite_ids
+            workout['is_completed'] = workout['id'] in completed_ids
 
         return Response({
             'workouts': workouts_data,
@@ -114,8 +116,10 @@ class WorkoutViewSet(viewsets.ModelViewSet):
 
         from apps.progress.services import ProgressService
 
-        duration_seconds = request.data.get('duration_seconds', workout.duration_minutes * 60)
-        calories = request.data.get('calories', workout.calories_estimate or 0)
+        payload = CompletionSerializer(data=request.data)
+        payload.is_valid(raise_exception=True)
+        duration_seconds = payload.validated_data.get('duration_seconds', workout.duration_minutes * 60)
+        calories = payload.validated_data.get('calories', workout.calories_estimate or 0)
 
         progress = ProgressService.create_workout_progress(
             user=request.user,

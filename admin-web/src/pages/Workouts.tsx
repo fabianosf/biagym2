@@ -1,3 +1,4 @@
+import { allPages } from '../services/pagination'
 import { useEffect, useState, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { Search, Plus, Pencil, Trash2, Clock, Flame, UserPlus } from 'lucide-react'
@@ -79,14 +80,14 @@ export default function Workouts() {
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const data = await workoutService.list({
+      const data = await allPages(params => workoutService.list({
         search,
         level: levelFilter || undefined,
         type: typeFilter || undefined,
-        page_size: 100,
-      })
-      setWorkouts(Array.isArray(data) ? data : data.results ?? [])
-      setTotal(Array.isArray(data) ? data.length : data.count ?? 0)
+        ...params,
+      }))
+      setWorkouts(data)
+      setTotal(data.length)
     } catch (err: unknown) {
       toast.error(getAxiosErrorMessage(err, 'Não foi possível carregar os treinos.'))
     } finally {

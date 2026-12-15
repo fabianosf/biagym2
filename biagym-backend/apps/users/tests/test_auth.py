@@ -169,7 +169,9 @@ class JWTRefreshTests(TestCase):
     def test_refresh_from_cookie_without_body(self):
         response = self.client.post(self.url, {}, format='json')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertIn('access', response.json())
+        self.assertNotIn('access', response.json())
+        self.assertNotIn('refresh', response.json())
+        self.assertTrue(response.cookies['biagym-access'].value)
 
     def test_refresh_invalid_token_returns_401(self):
         response = self.client.post(
@@ -231,7 +233,7 @@ class StudentPasswordFromCodeTests(TestCase):
         )
         self.assertEqual(chosen.status_code, status.HTTP_200_OK)
         self.assertIn('user', chosen.json())
-        self.assertIn('biagym-access', chosen.cookies)
+        self.assertTrue(chosen.cookies['biagym-student-access'].value)
 
         again = self.client.post(
             '/api/users/set_password_with_code/',
@@ -461,7 +463,7 @@ class AuthBypassAndInvalidateTests(TestCase):
         )
         self.assertEqual(set_pw.status_code, status.HTTP_200_OK)
         self.assertIn('user', set_pw.json())
-        self.assertIn('biagym-access', set_pw.cookies)
+        self.assertTrue(set_pw.cookies['biagym-student-access'].value)
 
         reuse = self.client.post(
             '/api/users/login_with_code/',

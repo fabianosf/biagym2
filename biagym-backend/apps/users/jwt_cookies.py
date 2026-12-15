@@ -1,6 +1,8 @@
 """JWT session cookies (httpOnly) with separate names for admin vs student."""
 
 from django.conf import settings
+from rest_framework.authentication import SessionAuthentication
+from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.authentication import JWTAuthentication
@@ -37,15 +39,12 @@ def _clear_pair(response, access_name, refresh_name):
     response.delete_cookie(refresh_name, path=kw['path'], domain=kw['domain'], samesite=kw['samesite'])
 
 
-def build_session_response(user, *, include_tokens_in_body=False):
+def build_session_response(user):
     from .serializers import UserSerializer
 
     refresh = RefreshToken.for_user(user)
     access = refresh.access_token
     payload = {'user': UserSerializer(user).data}
-    if include_tokens_in_body:
-        payload['access'] = str(access)
-        payload['refresh'] = str(refresh)
     response = Response(payload)
 
     role = getattr(user, 'role', None)
@@ -72,6 +71,12 @@ def clear_student_cookies(response):
 class DualJWTCookieAuthentication(JWTAuthentication):
     """Accept admin or student access cookie (and Authorization header)."""
 
+    def get_user(self, validated_token):
+        user = super().get_user(validated_token)
+        if user.status != user.Status.ACTIVE or user.must_set_password:
+            raise AuthenticationFailed('Conta pendente ou inativa.')
+        return user
+
     def authenticate(self, request):
         header = self.get_header(request)
         if header is not None:
@@ -83,7 +88,9 @@ class DualJWTCookieAuthentication(JWTAuthentication):
                 continue
             try:
                 validated = self.get_validated_token(raw)
-                return self.get_user(validated), validated
+                user = self.get_user(validated)
+                SessionAuthentication().enforce_csrf(request)
+                return user, validated
             except (InvalidToken, TokenError):
                 continue
         return None

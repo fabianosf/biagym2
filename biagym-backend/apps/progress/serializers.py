@@ -4,7 +4,7 @@ from .models import WorkoutProgress, Favorite
 
 class WorkoutProgressSerializer(serializers.ModelSerializer):
     user_email = serializers.ReadOnlyField(source='user.email')
-    user_name = serializers.ReadOnlyField(source='user.get_full_name')
+    user_name = serializers.CharField(source='user.get_full_name', read_only=True)
     workout_title = serializers.ReadOnlyField(source='workout.title')
     workout_thumbnail = serializers.ReadOnlyField(source='workout.thumbnail_url')
     
@@ -27,6 +27,6 @@ class FavoriteSerializer(serializers.ModelSerializer):
         fields = ['id', 'user', 'workout', 'workout_data', 'created_at']
         read_only_fields = ['id', 'user', 'created_at']
     
-    def get_workout_data(self, obj):
+    def get_workout_data(self, obj) -> dict:
         from apps.workouts.serializers import WorkoutListSerializer
         return WorkoutListSerializer(obj.workout).data

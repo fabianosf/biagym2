@@ -15,7 +15,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && groupadd --system --gid 1000 biagym \
     && useradd --system --uid 1000 --gid biagym --home /app --shell /usr/sbin/nologin biagym
 
-COPY biagym-backend/requirements.txt /tmp/requirements.txt
+COPY biagym-backend/requirements.lock /tmp/requirements.txt
 RUN pip install --no-cache-dir -r /tmp/requirements.txt
 
 COPY biagym-backend/ /app/

@@ -1,3 +1,6 @@
+from drf_spectacular.utils import extend_schema, OpenApiParameter
+from drf_spectacular.types import OpenApiTypes
+from django.db import transaction
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -18,6 +21,8 @@ class StudentAssignmentViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
+        if getattr(self, 'swagger_fake_view', False):
+            return StudentAssignment.objects.none()
         user = self.request.user
 
         if user.role == User.Role.ADMIN:
@@ -45,6 +50,7 @@ class StudentAssignmentViewSet(viewsets.ModelViewSet):
         serializer.save(assigned_by=self.request.user)
 
     @action(detail=False, methods=['post'], permission_classes=[IsAuthenticated, IsAdminUser])
+    @transaction.atomic
     def bulk_assign(self, request):
         serializer = BulkAssignmentSerializer(data=request.data)
         if serializer.is_valid():
@@ -99,6 +105,7 @@ class StudentAssignmentViewSet(viewsets.ModelViewSet):
 
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
+    @extend_schema(parameters=[OpenApiParameter('student_id', OpenApiTypes.UUID, OpenApiParameter.PATH)])
     @action(detail=False, methods=['get'], url_path='for-student/(?P<student_id>[^/.]+)')
     def for_student(self, request, student_id=None):
         assignments = StudentAssignment.objects.filter(

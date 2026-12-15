@@ -78,7 +78,7 @@ class StudentAssignment(models.Model):
                 condition=Q(program__isnull=False),
             ),
             CheckConstraint(
-                check=Q(program__isnull=False) | Q(workout__isnull=False),
+                condition=Q(program__isnull=False) | Q(workout__isnull=False),
                 name='assign_program_or_workout',
             ),
         ]

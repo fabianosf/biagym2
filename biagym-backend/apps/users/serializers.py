@@ -142,9 +142,9 @@ class UserSerializer(serializers.ModelSerializer):
             'current_streak', 'longest_streak',
             'has_seen_onboarding', 'created_at', 'updated_at',
         ]
-        read_only_fields = ['id', 'role', 'current_streak', 'longest_streak', 'created_at', 'updated_at']
+        read_only_fields = ['id', 'email', 'status', 'role', 'current_streak', 'longest_streak', 'created_at', 'updated_at']
 
-    def get_name(self, obj):
+    def get_name(self, obj) -> str:
         return obj.get_full_name()
 
 
@@ -163,7 +163,7 @@ class UserCreateSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'issued_code']
 
-    def get_issued_code(self, obj):
+    def get_issued_code(self, obj) -> str | None:
         return getattr(obj, '_issued_access_code', None)
 
     def validate_email(self, value):
@@ -196,6 +196,7 @@ class UserCreateSerializer(serializers.ModelSerializer):
             validate_password(password)
         return attrs
 
+    @transaction.atomic
     def create(self, validated_data):
         validated_data.pop('password_confirm', None)
         access_code_value = (validated_data.pop('access_code', '') or '').strip().upper()
@@ -224,7 +225,9 @@ class UserCreateSerializer(serializers.ModelSerializer):
         email = validated_data.pop('email')
         user = User.objects.create_user(email, password, **validated_data)
 
-        code_obj = AccessCode.objects.get(code=access_code_value)
+        code_obj = AccessCode.objects.select_for_update().get(code=access_code_value)
+        if code_obj.user_id or code_obj.is_used:
+            raise serializers.ValidationError({'access_code': 'Código indisponível.'})
         code_obj.user = user
         # Issued until the student sets a password (then redeemed / is_used=True)
         code_obj.is_used = False
@@ -325,10 +328,10 @@ class AccessCodeSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'code', 'created_at', 'used_at']
 
-    def get_created_by_name(self, obj):
+    def get_created_by_name(self, obj) -> str | None:
         return obj.created_by.get_full_name() if obj.created_by else None
 
-    def get_user_email(self, obj):
+    def get_user_email(self, obj) -> str | None:
         return obj.user.email if obj.user else None
 
 
@@ -401,9 +404,14 @@ class SetPasswordWithCodeSerializer(serializers.Serializer):
         attrs['password'] = password
         return attrs
 
+    @transaction.atomic
     def save(self):
-        user = self.validated_data['user']
+        user = User.objects.select_for_update().get(pk=self.validated_data['user'].pk)
         code = self.validated_data['access_code']
+        assert_student_can_use_code(user)
+        if not user.must_set_password or user.access_code != code:
+            raise serializers.ValidationError('Solicite um novo código.')
+        reject_expired_code(code)
         user.set_password(self.validated_data['password'])
         user.must_set_password = False
         user.access_code = None

@@ -83,8 +83,7 @@ export function LoginScreen() {
     const normalizedEmail = email.trim().toLowerCase()
     try {
       if (mode === 'password') {
-        // iOS autofill sometimes adds a trailing space
-        await loginWithPassword(normalizedEmail, secret.trim())
+        await loginWithPassword(normalizedEmail, secret)
         navigate('/aluno')
         return
       }

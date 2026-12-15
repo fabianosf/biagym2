@@ -21,16 +21,16 @@ class WorkoutSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'created_at', 'updated_at']
 
-    def get_created_by_name(self, obj):
+    def get_created_by_name(self, obj) -> str | None:
         return obj.created_by.get_full_name() if obj.created_by else None
 
-    def get_video_url(self, obj):
+    def get_video_url(self, obj) -> str | None:
         request = self.context.get('request')
         if not request:
             return obj.video_url
         return resolve_media_url(request, obj.video_url)
 
-    def get_thumbnail_url(self, obj):
+    def get_thumbnail_url(self, obj) -> str | None:
         request = self.context.get('request')
         thumb = obj.thumbnail_url or (obj.program.cover_image if obj.program else None)
         if not request:
@@ -73,7 +73,18 @@ class WorkoutCreateSerializer(serializers.ModelSerializer):
         return normalized or None
 
 
+class CompletionSerializer(serializers.Serializer):
+    duration_seconds = serializers.IntegerField(min_value=1, max_value=86400, required=False)
+    calories = serializers.IntegerField(min_value=0, max_value=100000, required=False)
+
+
 class WorkoutDetailSerializer(serializers.ModelSerializer):
+    is_completed = serializers.SerializerMethodField()
+
+    def get_is_completed(self, obj) -> bool:
+        request = self.context.get('request')
+        return bool(request and obj.progress_records.filter(user=request.user).exists())
+
     program_title = serializers.ReadOnlyField(source='program.title')
     program_cover = serializers.SerializerMethodField()
     created_by_name = serializers.SerializerMethodField()
@@ -90,34 +101,34 @@ class WorkoutDetailSerializer(serializers.ModelSerializer):
             'video_url', 'thumbnail_url', 'duration_minutes', 'level',
             'calories_estimate', 'type', 'equipment',
             'created_by', 'created_by_name', 'is_active', 'order',
-            'is_assigned', 'assignment_status',
+            'is_assigned', 'assignment_status', 'is_completed',
             'created_at', 'updated_at',
         ]
 
-    def get_created_by_name(self, obj):
+    def get_created_by_name(self, obj) -> str | None:
         return obj.created_by.get_full_name() if obj.created_by else None
 
-    def get_program_cover(self, obj):
+    def get_program_cover(self, obj) -> str | None:
         request = self.context.get('request')
         cover = obj.program.cover_image if obj.program else None
         if not request:
             return cover
         return resolve_media_url(request, cover)
 
-    def get_video_url(self, obj):
+    def get_video_url(self, obj) -> str | None:
         request = self.context.get('request')
         if not request:
             return obj.video_url
         return resolve_media_url(request, obj.video_url)
 
-    def get_thumbnail_url(self, obj):
+    def get_thumbnail_url(self, obj) -> str | None:
         request = self.context.get('request')
         thumb = obj.thumbnail_url or (obj.program.cover_image if obj.program else None)
         if not request:
             return thumb
         return resolve_media_url(request, thumb)
 
-    def get_is_assigned(self, obj):
+    def get_is_assigned(self, obj) -> bool:
         request = self.context.get('request')
         if request and request.user and request.user.role == 'student':
             from apps.assignments.models import StudentAssignment
@@ -134,7 +145,7 @@ class WorkoutDetailSerializer(serializers.ModelSerializer):
             return direct or via_program
         return True
 
-    def get_assignment_status(self, obj):
+    def get_assignment_status(self, obj) -> str | None:
         request = self.context.get('request')
         if request and request.user and request.user.role == 'student':
             from apps.assignments.models import StudentAssignment
@@ -176,20 +187,20 @@ class WorkoutListSerializer(serializers.ModelSerializer):
             'calories_estimate', 'description', 'is_active', 'order',
         ]
 
-    def get_thumbnail_url(self, obj):
+    def get_thumbnail_url(self, obj) -> str | None:
         request = self.context.get('request')
         thumb = obj.thumbnail_url or (obj.program.cover_image if obj.program else None)
         if not request:
             return thumb
         return resolve_media_url(request, thumb)
 
-    def get_video_url(self, obj):
+    def get_video_url(self, obj) -> str | None:
         request = self.context.get('request')
         if not request:
             return obj.video_url
         return resolve_media_url(request, obj.video_url)
 
-    def get_program_cover(self, obj):
+    def get_program_cover(self, obj) -> str | None:
         request = self.context.get('request')
         cover = obj.program.cover_image if obj.program else None
         if not request:
