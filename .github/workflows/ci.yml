@@ -86,6 +86,9 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: admin-web/package-lock.json
+      - name: Install browser test dependencies before mounting the workspace
+        working-directory: admin-web
+        run: npm ci
       - name: Compose and demo data
         run: |
           sh scripts/demo.sh
@@ -96,7 +99,6 @@ jobs:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:3000
           BIAGYM_DEMO_FILE: ../.demo-credentials
         run: |
-          npm ci
           PLAYWRIGHT_CHROMIUM_PATH="$(command -v google-chrome)" npm run test:e2e -- --workers=1
       - name: Stop disposable containers
         if: always()

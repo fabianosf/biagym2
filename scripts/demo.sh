@@ -4,6 +4,8 @@ set -eu
 cd "$(dirname "$0")/.."
 umask 077
 dev() { docker compose -f docker-compose.yml "$@"; }
+# Keep the host mount point owned by the caller, not the Docker daemon.
+mkdir -p admin-web/node_modules
 dev up --build -d --wait
 if [ -f .demo-credentials ]; then
   dev exec -T --user biagym api sh -c 'umask 077; cat > /app/.demo-credentials' < .demo-credentials
