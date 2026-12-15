@@ -1,6 +1,6 @@
-import { useEffect, useState, type CSSProperties } from 'react'
-import { Link, NavLink, useNavigate } from 'react-router-dom'
-import { Home, Dumbbell, BarChart3, User, ChevronLeft, Moon, Sun, Bell, Play } from 'lucide-react'
+import { useEffect, useId, useState } from 'react'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { Home, Dumbbell, BarChart3, User, ChevronLeft, Moon, Sun, Bell, Play, ArrowRight } from 'lucide-react'
 import { BrandLogo } from '../components/BrandLogo'
 import { usePreferencesStore, type Theme } from '../store/preferencesStore'
 import { studentContent } from './api'
@@ -37,73 +37,34 @@ export function setStudentTheme(theme: Theme) {
   writeStudentTheme(theme)
 }
 
-/** Claro por padrão nas telas de entrada. Se já houver escolha salva, usa ela. */
-export function useAuthTheme() {
-  const [theme, setTheme] = useState<Theme>(() => readSavedTheme() ?? 'light')
-
-  useEffect(() => {
-    const saved = readSavedTheme()
-    if (saved) setTheme(saved)
-  }, [])
-
-  const toggle = () => {
-    const next: Theme = theme === 'dark' ? 'light' : 'dark'
-    setTheme(next)
-    writeStudentTheme(next)
-  }
-
-  return { theme, dark: theme === 'dark', toggle }
-}
-
-export function ThemeToggle() {
-  const { dark, toggle } = useAuthTheme()
+export function PublicShell({ children, welcome = false }: { children: React.ReactNode; welcome?: boolean }) {
+  const { pathname } = useLocation()
+  const admin = pathname === '/login'
+  const saved = useShellTheme()
+  const adminTheme = usePreferencesStore(s => s.theme)
+  const setTheme = usePreferencesStore(s => s.setTheme)
+  const theme = admin ? adminTheme : saved
+  const dark = theme === 'dark'
+  const toggle = () => (admin ? setTheme : setStudentTheme)(dark ? 'light' : 'dark')
+  const { locale } = useStudentCopy()
   return (
-    <button
-      type="button"
-      onClick={toggle}
-      aria-label={dark ? 'Usar tema claro' : 'Usar tema escuro'}
-      className="absolute top-[max(1rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] z-10 w-10 h-10 rounded-full border border-[var(--aluno-accent)] text-[var(--aluno-accent)] flex items-center justify-center bg-transparent"
-    >
-      {dark ? <Sun size={18} /> : <Moon size={18} />}
-    </button>
-  )
-}
-
-function useLockPageScroll(page: string) {
-  useEffect(() => {
-    const html = document.documentElement
-    const body = document.body
-    const prevHtmlBg = html.style.backgroundColor
-    const prevBodyBg = body.style.backgroundColor
-    const prevHtmlOverflow = html.style.overflow
-    const prevBodyOverflow = body.style.overflow
-    const prevOverscroll = body.style.overscrollBehavior
-    html.style.backgroundColor = page
-    body.style.backgroundColor = page
-    html.style.overflow = 'hidden'
-    body.style.overflow = 'hidden'
-    body.style.overscrollBehavior = 'none'
-    return () => {
-      html.style.backgroundColor = prevHtmlBg
-      body.style.backgroundColor = prevBodyBg
-      html.style.overflow = prevHtmlOverflow
-      body.style.overflow = prevBodyOverflow
-      body.style.overscrollBehavior = prevOverscroll
-    }
-  }, [page])
-}
-
-export function PublicShell({ children }: { children: React.ReactNode }) {
-  const { theme, dark } = useAuthTheme()
-  const page = dark ? '#281121' : '#FFFFFF'
-  useLockPageScroll(page)
-  return (
-    <div className="fixed inset-0 flex justify-center overflow-hidden overscroll-none" style={{ ...shellStyle(theme), backgroundColor: page }}>
-      <div className="w-full max-w-[430px] h-full overflow-y-auto overscroll-none relative shadow-2xl bg-[var(--aluno-bg)] text-[var(--aluno-text)] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
-        <ThemeToggle />
-        {children}
+    <main className={`ma-public ${welcome ? 'ma-welcome' : ''}`} data-palette={theme}>
+      <div className="entry-photo inverse-brand">
+        <img src="/images/studio.webp" alt="" />
+        <BrandLogo />
+        <div className="entry-message" aria-hidden="true">
+          {locale === 'en' ? 'Your pace.' : 'Seu ritmo.'}<br />
+          <em>{locale === 'en' ? 'Your strength.' : 'Sua força.'}</em>
+        </div>
       </div>
-    </div>
+      <div className="entry-body">
+        <button type="button" onClick={toggle} className="theme-switch"
+          aria-label={dark ? 'Usar tema claro' : 'Usar tema escuro'}>
+          {dark ? <Sun size={19} /> : <Moon size={19} />}
+        </button>
+        <div className="entry-content">{children}</div>
+      </div>
+    </main>
   )
 }
 
@@ -122,56 +83,37 @@ export function useShellTheme(): Theme {
   return theme
 }
 
-/** Tokens da aluna (marca berry/plum). */
-function shellStyle(theme: Theme): CSSProperties {
-  const dark = theme === 'dark'
-  return {
-    ['--aluno-page' as string]: dark ? '#281121' : '#FFFFFF',
-    ['--aluno-bg' as string]: dark ? '#281121' : '#FFFFFF',
-    ['--aluno-card' as string]: dark ? '#32182A' : '#FFFFFF',
-    ['--aluno-text' as string]: dark ? '#F7F7FA' : '#12131A',
-    ['--aluno-muted' as string]: dark ? '#B7B9C4' : '#5C6070',
-    ['--aluno-line' as string]: dark ? '#4A2A3A' : '#D9DAE1',
-    ['--aluno-track' as string]: dark ? '#4A2A3A' : '#D9DAE1',
-    ['--aluno-accent' as string]: dark ? '#C52F68' : '#681C35',
-    ['--aluno-berry' as string]: '#A82F62',
-    ['--aluno-raspberry' as string]: '#C52F68',
-    ['--aluno-plum' as string]: '#4A234B',
-  }
-}
-
 export function Phone({ children, pinned = false }: { children: React.ReactNode; pinned?: boolean }) {
   const theme = useShellTheme()
-  const page = theme === 'dark' ? '#281121' : '#FFFFFF'
-  useLockPageScroll(page)
+  const { pathname } = useLocation()
+  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  const page = pathname.split('/')[2] || 'inicio'
   return (
-    <div className="fixed inset-0 flex justify-center overflow-hidden overscroll-none bg-[var(--aluno-page)]" style={shellStyle(theme)}>
-      {/* Full-bleed on real phones; framed column only from md up */}
-      <div className="w-full md:max-w-[430px] h-full min-h-0 flex flex-col overflow-hidden overscroll-none relative md:shadow-2xl bg-[var(--aluno-bg)] text-[var(--aluno-text)] pt-[env(safe-area-inset-top)]">
-        {pinned ? children : (
-          <div className="flex-1 min-h-0 overflow-y-auto overscroll-none pb-[env(safe-area-inset-bottom)]">
-            {children}
-          </div>
-        )}
-      </div>
+    <div data-palette={theme} className="ma-portal" data-page={page}>
+      <header className="portal-header">
+        <Link to="/aluno"><BrandLogo /></Link>
+        <TabBar />
+      </header>
+      <main className={pinned ? 'portal-main' : 'portal-inner'}>{children}</main>
     </div>
   )
 }
 
-export function StudentBell() {
+export function StudentBell({ unread }: { unread?: number } = {}) {
   const { t } = useStudentCopy()
   const notify = usePreferencesStore((s) => s.notifyNewWorkouts)
   const [count, setCount] = useState(0)
   useEffect(() => {
+    if (unread !== undefined) { setCount(unread); return }
     if (notify === false) {
       setCount(0)
       return
     }
     studentContent.dashboard().then((d) => setCount(d.unread_notifications || 0)).catch(() => setCount(0))
-  }, [notify])
+  }, [notify, unread])
   return (
-    <Link to="/aluno/notificacoes" className="relative text-[var(--aluno-accent)]" aria-label={t.notifications.title}>
-      <Bell />
+    <Link to="/aluno/notificacoes" className="student-bell" aria-label={t.notifications.title}>
+      <Bell size={20} />
       {notify !== false && count > 0 && (
         <span className="absolute -top-1.5 -right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--aluno-berry)] text-[#F7F7FA] text-[10px] font-extrabold flex items-center justify-center">
           {count > 9 ? '9+' : count}
@@ -183,33 +125,21 @@ export function StudentBell() {
 
 export function TabBar() {
   const { t } = useStudentCopy()
-  const item = 'flex flex-col items-center gap-1 text-[11px] font-semibold text-[var(--aluno-muted)]'
-  const on = 'text-[var(--aluno-accent)]'
-  return (
-    <nav className="z-20 shrink-0 grid grid-cols-4 border-t border-[var(--aluno-line)] bg-[var(--aluno-bg)] px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-      <NavLink to="/aluno" end className={({ isActive }) => `${item} ${isActive ? on : ''}`}>
-        <Home size={20} /> {t.tabs.home}
-      </NavLink>
-      <NavLink to="/aluno/treinos" className={({ isActive }) => `${item} ${isActive ? on : ''}`}>
-        <Dumbbell size={20} /> {t.tabs.workouts}
-      </NavLink>
-      <NavLink to="/aluno/progresso" className={({ isActive }) => `${item} ${isActive ? on : ''}`}>
-        <BarChart3 size={20} /> {t.tabs.progress}
-      </NavLink>
-      <NavLink to="/aluno/perfil" className={({ isActive }) => `${item} ${isActive ? on : ''}`}>
-        <User size={20} /> {t.tabs.profile}
-      </NavLink>
-    </nav>
-  )
+  const links = [
+    { to: '/aluno', text: t.tabs.home, Icon: Home },
+    { to: '/aluno/treinos', text: t.tabs.workouts, Icon: Dumbbell },
+    { to: '/aluno/progresso', text: t.tabs.progress, Icon: BarChart3 },
+    { to: '/aluno/perfil', text: t.tabs.profile, Icon: User },
+  ]
+  return <nav className="portal-nav" aria-label="Menu">
+    {links.map(({ to, text, Icon }) => <NavLink key={to} to={to} end={to === '/aluno'}>
+      <Icon size={21} /> {text}
+    </NavLink>)}
+  </nav>
 }
 
 export function TabsFrame({ children }: { children: React.ReactNode }) {
-  return (
-    <Phone pinned>
-      <div className="flex-1 min-h-0 overflow-y-auto">{children}</div>
-      <TabBar />
-    </Phone>
-  )
+  return <Phone pinned>{children}</Phone>
 }
 
 export function AthleteMark({ className = '' }: { className?: string }) {
@@ -226,7 +156,7 @@ export function Back({ to, variant = 'overlay' }: { to?: string; variant?: 'over
       onClick={() => (to ? navigate(to) : navigate(-1))}
       className={
         overlay
-          ? 'w-9 h-9 min-w-9 min-h-9 rounded-full bg-black/40 flex items-center justify-center text-[var(--aluno-accent)]'
+          ? 'w-9 h-9 min-w-9 min-h-9 rounded-full bg-black/50 flex items-center justify-center text-white'
           : 'w-9 h-9 min-w-9 min-h-9 rounded-full flex items-center justify-center text-[var(--aluno-accent)] border border-[var(--aluno-line)] bg-[var(--aluno-card)]'
       }
     >
@@ -281,9 +211,10 @@ export function PrimaryButton({
       type={type}
       onClick={onClick}
       disabled={disabled}
-      className="w-full h-[52px] rounded-2xl bg-[var(--aluno-accent)] text-[#F7F7FA] font-extrabold text-base disabled:opacity-50 disabled:cursor-not-allowed"
+      className="ma-action"
     >
       {children}
+      <ArrowRight size={19} aria-hidden="true" />
     </button>
   )
 }
@@ -316,12 +247,17 @@ export function Field({
   autoCapitalize?: 'none' | 'off' | 'sentences' | 'words' | 'characters'
   spellCheck?: boolean
 }) {
+  const id = useId()
   return (
-    <label className="w-full flex items-center gap-3 h-[54px] px-4 rounded-2xl border border-[var(--aluno-line)] bg-[var(--aluno-card)]">
+    <div className="entry-field">
+      <label htmlFor={id}>{label || placeholder}</label>
+      <div className="entry-control">
       <span className="text-[var(--aluno-muted)]" aria-hidden>{icon}</span>
       <input
         className="flex-1 bg-transparent outline-none text-[var(--aluno-text)] placeholder:text-[var(--aluno-muted)]"
-        placeholder={placeholder}
+        id={id}
+        required
+        placeholder={type === 'email' ? 'nome@exemplo.com' : name === 'access-code' ? 'ABC12345' : '••••••••'}
         value={value}
         type={type}
         name={name}
@@ -332,7 +268,8 @@ export function Field({
         onChange={(e) => onChange(e.target.value)}
       />
       {right}
-    </label>
+      </div>
+    </div>
   )
 }
 

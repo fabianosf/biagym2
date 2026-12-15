@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Bell, Menu, X } from 'lucide-react'
+import { usePreferencesStore } from '../store/preferencesStore'
+import { Bell, Menu, Moon, Sun, X } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import clsx from 'clsx'
 import { useAdminAuthStore } from '../store/adminAuthStore'
@@ -33,6 +34,8 @@ function noticeList(data: unknown): AdminNotice[] {
 
 export function Header({ title, subtitle, onMenuClick, menuOpen, onCloseMenu }: HeaderProps) {
   const user = useAdminAuthStore((s: { user: AuthUser | null }) => s.user)
+  const theme = usePreferencesStore(s => s.theme)
+  const setTheme = usePreferencesStore(s => s.setTheme)
   const navigate = useNavigate()
   const panelRef = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
@@ -69,7 +72,7 @@ export function Header({ title, subtitle, onMenuClick, menuOpen, onCloseMenu }: 
   return (
     <header
       className={clsx(
-        'h-14 sm:h-16 bg-[var(--app-page)] border-b border-gray-200 dark:border-gray-800 flex items-center justify-between px-4 sm:px-6 sticky top-0 gap-3',
+        'studio-header border-b border-gray-200 dark:border-gray-800 flex items-center justify-between px-4 sm:px-6 sticky top-0 gap-3',
         menuOpen ? 'z-40 lg:z-10' : 'z-10'
       )}
     >
@@ -91,10 +94,14 @@ export function Header({ title, subtitle, onMenuClick, menuOpen, onCloseMenu }: 
       </div>
 
       <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+        <button className="studio-tool" aria-label={theme === 'light' ? 'Usar tema escuro' : 'Usar tema claro'}
+          onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>
+          {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
+        </button>
         <div className="relative" ref={panelRef}>
           <button
             type="button"
-            className="relative p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-600 dark:text-gray-300"
+            className="studio-tool relative"
             aria-label="Avisos"
             aria-expanded={open}
             onClick={() => {
@@ -111,7 +118,7 @@ export function Header({ title, subtitle, onMenuClick, menuOpen, onCloseMenu }: 
             )}
           </button>
           {open && (
-            <div className="absolute right-0 top-full mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-lg z-20">
+            <div className="absolute -right-14 sm:right-0 top-full mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-lg z-20">
               <p className="px-3 py-2 text-xs font-semibold text-gray-500 dark:text-gray-400 border-b border-gray-100 dark:border-gray-800">
                 Avisos
               </p>
@@ -140,12 +147,12 @@ export function Header({ title, subtitle, onMenuClick, menuOpen, onCloseMenu }: 
         </div>
         <Link
           to="/configuracoes"
+          aria-label="Minha conta"
           className="flex items-center gap-2 pl-2 border-l border-gray-200 dark:border-gray-700 hover:opacity-80 transition-opacity"
         >
           <div className="w-8 h-8 rounded-full bg-primary-600 flex items-center justify-center">
-            <span className="text-white text-xs font-bold">
-              {user?.first_name?.[0]?.toUpperCase() ?? 'A'}
-            </span>
+            {user?.avatar_url ? <img src={user.avatar_url} className="w-full h-full object-cover rounded-full" alt="" /> :
+              <span className="text-white text-xs font-bold">{user?.first_name?.[0]?.toUpperCase() ?? 'A'}{user?.last_name?.[0]?.toUpperCase()}</span>}
           </div>
           <div className="hidden sm:block max-w-[120px]">
             <p className="text-sm font-medium text-gray-900 dark:text-gray-100 leading-tight truncate">

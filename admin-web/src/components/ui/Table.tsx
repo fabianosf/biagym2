@@ -3,7 +3,7 @@ import clsx from 'clsx'
 
 export function Table({ className, children, ...props }: HTMLAttributes<HTMLTableElement>) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700">
+    <div className="table-box overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700">
       <table className={clsx('w-full text-sm', className)} {...props}>
         {children}
       </table>

@@ -3,7 +3,7 @@ import clsx from 'clsx'
 
 export function Label({ className, children, ...props }: LabelHTMLAttributes<HTMLLabelElement>) {
   return (
-    <label className={clsx('block text-sm font-medium text-gray-700 mb-1', className)} {...props}>
+    <label className={clsx('block text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2', className)} {...props}>
       {children}
     </label>
   )

@@ -64,7 +64,7 @@ export default function Students() {
   const totalPages = Math.ceil(total / perPage)
 
   return (
-    <MainLayout title="Alunos" subtitle="Crie a conta e entregue o código de acesso">
+    <MainLayout title="Alunas" subtitle="Crie a conta e entregue o código de acesso">
       <div className="flex justify-end mb-4">
         <Link to="/alunos/nova">
           <Button>
@@ -96,7 +96,7 @@ export default function Students() {
             <option value="blocked">Bloqueados</option>
           </Select>
           <div className="text-sm text-gray-500 flex items-center whitespace-nowrap">
-            {total} aluno{total !== 1 ? 's' : ''}
+            {total} aluna{total !== 1 ? 's' : ''}
           </div>
         </div>
 
@@ -108,7 +108,7 @@ export default function Students() {
           <>
           <div className="sm:hidden divide-y divide-gray-100">
             {students.length === 0 && (
-              <p className="text-center py-12 text-gray-400">Nenhum aluno encontrado</p>
+              <p className="text-center py-12 text-gray-400">Nenhuma aluna encontrada</p>
             )}
             {students.map((student) => (
               <div key={student.id} className="p-4 space-y-2">
@@ -123,7 +123,7 @@ export default function Students() {
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <StatusBadge status={student.status} />
-                  <span className="text-xs text-orange-500">🔥 {student.current_streak} dias</span>
+                  <span className="text-xs text-gray-600 dark:text-gray-300">{student.current_streak} {student.current_streak === 1 ? 'dia' : 'dias'}</span>
                 </div>
                 <div className="flex items-center gap-3">
                   <Link to={`/alunos/${student.id}`} className="text-xs font-medium text-primary-600 hover:underline">Ver</Link>
@@ -141,9 +141,9 @@ export default function Students() {
           <Table>
             <TableHead>
               <tr>
-                <Th>Aluno</Th>
+                <Th>Aluna</Th>
                 <Th>Status</Th>
-                <Th>Streak</Th>
+                <Th>Sequência</Th>
                 <Th>Cadastro</Th>
                 <Th>Ações</Th>
               </tr>
@@ -152,7 +152,7 @@ export default function Students() {
               {students.length === 0 && (
                 <tr>
                   <td colSpan={5} className="text-center py-12 text-gray-400">
-                    Nenhum aluno encontrado
+                    Nenhuma aluna encontrada
                   </td>
                 </tr>
               )}
@@ -175,8 +175,8 @@ export default function Students() {
                   </Td>
                   <Td><StatusBadge status={student.status} /></Td>
                   <Td>
-                    <span className="text-sm font-medium text-orange-500">
-                      🔥 {student.current_streak} dias
+                    <span className="text-sm font-medium text-gray-600 dark:text-gray-300">
+                      {student.current_streak} {student.current_streak === 1 ? 'dia' : 'dias'}
                     </span>
                   </Td>
                   <Td className="text-xs text-gray-500">

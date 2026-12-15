@@ -2,12 +2,45 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --app-page: #FFFFFF;
+@font-face {
+  font-family: 'DM Sans'; font-style: normal; font-weight: 100 1000; font-display: swap;
+  src: url('@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: Manrope; font-style: normal; font-weight: 200 800; font-display: swap;
+  src: url('@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Instrument Serif'; font-style: italic; font-weight: 400; font-display: swap;
+  src: url('@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2') format('woff2');
 }
 
-html.dark {
-  --app-page: #281121;
+:root, [data-palette="light"] {
+  --app-page: #f8f7f9;
+  --panel: #fff;
+  --text: #241d29;
+  --muted: #706974;
+  --stroke: #e8e4e9;
+  --track: #f2eef2;
+  --soft: #fbedf2;
+  --accent: #af164e;
+  --button: #b51a55;
+  --shadow: 0 4px 14px rgba(51, 23, 44, 0.035);
+  --display: Manrope, 'DM Sans', sans-serif;
+  color-scheme: light;
+}
+html.dark, [data-palette="dark"] {
+  --app-page: #16131a;
+  --panel: #211d27;
+  --text: #fcf8fc;
+  --muted: #bdb5c3;
+  --stroke: #3b3441;
+  --track: #342e3a;
+  --soft: #432335;
+  --accent: #ff93b7;
+  --button: #be205c;
+  --shadow: 0 5px 18px #110d142e;
+  color-scheme: dark;
 }
 
 @layer base {
@@ -43,101 +76,35 @@ html.dark {
   }
 }
 
-/* Fundo da página = cores das figuras de logo (branco / escuro). */
-html:not(.dark) body {
-  background-color: var(--app-page);
-  color: #1C1917;
+@layer base {
+  body { color: var(--text); font-synthesis: none; }
+  h1, h2, h3, .font-brand { font-family: var(--display); letter-spacing: -.035em; }
+  h1 { line-height: 1.15; font-weight: 800; }
+  button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+  button, a { touch-action: manipulation; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  ::selection { background: #ffd6e5; color: #59132f; }
+  input, select, textarea { min-width: 0; }
+  input:-webkit-autofill {
+    -webkit-text-fill-color: var(--text);
+    caret-color: var(--text);
+    box-shadow: 0 0 0 1000px var(--panel) inset;
+  }
 }
-
-html:not(.dark) .bg-gray-50,
-html:not(.dark) .hover\:bg-gray-50:hover {
-  background-color: var(--app-page);
+.ma-brand {
+  display: inline-flex; align-items: center; gap: 11px; color: var(--text);
+  font: 800 22px/1.2 var(--display); letter-spacing: -.055em; white-space: nowrap;
 }
-
-html.dark .bg-gray-950,
-html.dark .dark\:bg-gray-950 {
-  background-color: var(--app-page);
+.ma-monogram {
+  display: inline-block; width: 1.96em; aspect-ratio: 1.31;
+  background: url('/logo-branco.jpg') center 54% / 159% auto no-repeat;
+  mix-blend-mode: multiply;
 }
-
-html:not(.dark) .bg-gray-100,
-html:not(.dark) .hover\:bg-gray-100:hover {
-  background-color: #E7E0D6;
+html.dark .studio .ma-monogram, [data-palette="dark"] .ma-monogram, .inverse-brand .ma-monogram {
+  mix-blend-mode: screen; filter: grayscale(1) invert(1) brightness(2);
 }
-
-html:not(.dark) .border-gray-100,
-html:not(.dark) .border-gray-200,
-html:not(.dark) .border-gray-300,
-html:not(.dark) .divide-gray-200 > :not([hidden]) ~ :not([hidden]) {
-  border-color: #E7E0D6;
-}
-
-html:not(.dark) .text-gray-900,
-html:not(.dark) .hover\:text-gray-900:hover {
-  color: #1C1917;
-}
-
-html:not(.dark) .text-gray-400,
-html:not(.dark) .text-gray-500,
-html:not(.dark) .text-gray-600,
-html:not(.dark) .text-gray-700 {
-  color: #57534E;
-}
-
-.font-brand {
-  font-family: "Racing Sans One", sans-serif;
-  font-weight: 400;
-  letter-spacing: 0.03em;
-}
-
-html:not(.dark) .btn-secondary {
-  background-color: #ffffff;
-  color: #1C1917;
-  border-color: #E7E0D6;
-}
-
-html:not(.dark) .btn-secondary:hover {
-  background-color: #FDF2F6;
-}
-
-html:not(.dark) .input-base {
-  background-color: #ffffff;
-  border-color: #E7E0D6;
-  color: #1C1917;
-}
-
-html:not(.dark) .input-base:focus {
-  border-color: #C52F68;
-  --tw-ring-color: rgb(197 47 104 / 0.35);
-}
-
-html:not(.dark) .card {
-  background-color: #ffffff;
-  border-color: #E7E0D6;
-}
-
-html.dark input {
-  color-scheme: dark;
-}
-
-input:-webkit-autofill,
-input:-webkit-autofill:hover,
-input:-webkit-autofill:focus,
-input:-webkit-autofill:active,
-input:autofill {
-  -webkit-text-fill-color: #12131A !important;
-  caret-color: #12131A;
-  box-shadow: 0 0 0 1000px #ffffff inset !important;
-  -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
-  transition: background-color 9999s ease-out 0s;
-}
-
-html.dark input:-webkit-autofill,
-html.dark input:-webkit-autofill:hover,
-html.dark input:-webkit-autofill:focus,
-html.dark input:-webkit-autofill:active,
-html.dark input:autofill {
-  -webkit-text-fill-color: #F7F7FA !important;
-  caret-color: #F7F7FA;
-  box-shadow: 0 0 0 1000px #32182A inset !important;
-  -webkit-box-shadow: 0 0 0 1000px #32182A inset !important;
+.inverse-brand .ma-brand { color: white; }
+@keyframes ma-appear { from { opacity: .15; transform: translateY(5px); } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
 }
