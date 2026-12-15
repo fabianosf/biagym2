@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Eye, EyeOff, Lock, Mail } from 'lucide-react'
+import { ArrowUpRight, Eye, EyeOff, Lock, Mail } from 'lucide-react'
 import { useAdminAuthStore } from '../store/adminAuthStore'
-import { AthleteMark, PrimaryButton, Field, PublicShell } from '../student/ui'
+import { PrimaryButton, Field, PublicShell } from '../student/ui'
 
 export default function Login() {
   const [email, setEmail] = useState('')
@@ -10,53 +10,36 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false)
   const { login, isLoading, error, clearError } = useAdminAuthStore()
   const navigate = useNavigate()
-  const muted = 'text-[var(--aluno-muted)]'
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (isLoading) return
     clearError()
     try {
-      await login(email, password)
+      await login(email.trim().toLowerCase(), password)
       navigate('/')
-    } catch {
-      // error handled in store
-    }
+    } catch { /* error displayed below */ }
   }
 
   return (
     <PublicShell>
-      <form onSubmit={handleSubmit} className="min-h-full flex flex-col items-center justify-center px-7 gap-4">
-        <AthleteMark className="mb-2 h-36 w-auto max-h-36" />
-        <p className={`text-sm mb-3 ${muted}`}>Painel administrativo</p>
-        {error && <p className="text-red-400 text-sm text-center">{error}</p>}
-        <Field
-          icon={<Mail size={18} />}
-          placeholder="E-mail"
-          value={email}
-          onChange={setEmail}
-          type="email"
-        />
-        <Field
-          icon={<Lock size={18} />}
-          placeholder="Senha"
-          value={password}
-          onChange={setPassword}
-          type={showPassword ? 'text' : 'password'}
-          right={
-            <button type="button" onClick={() => setShowPassword((v) => !v)} className="text-slate-400" aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}>
-              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-            </button>
-          }
-        />
-        <div className="w-full pt-2">
-          <PrimaryButton type="submit">{isLoading ? 'Entrando...' : 'Entrar'}</PrimaryButton>
+      <form onSubmit={handleSubmit} className="entry-form">
+        <div className="entry-title">
+          <p>Painel administrativo</p>
+          <h1>Boas-vindas</h1>
         </div>
-        <p className={`text-sm ${muted}`}>
-          Acesso exclusivo para administradores
-        </p>
-        <Link to="/aluno" className="text-sm font-semibold text-[var(--aluno-accent)]">
-          Entrar na área do aluno
-        </Link>
+        {error && <p role="alert" className="entry-error">{error}</p>}
+        <Field icon={<Mail size={19} />} placeholder="E-mail" type="email" value={email}
+          onChange={setEmail} name="email" autoComplete="username" autoCapitalize="none" spellCheck={false} />
+        <Field icon={<Lock size={19} />} placeholder="Senha" value={password}
+          onChange={setPassword} name="password" autoComplete="current-password"
+          type={showPassword ? 'text' : 'password'} right={
+            <button type="button" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}>
+              {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+            </button>
+          } />
+        <PrimaryButton type="submit" disabled={isLoading}>{isLoading ? 'Entrando...' : 'Entrar'}</PrimaryButton>
+        <div className="entry-foot">É aluna? <Link to="/aluno">Acessar área da aluna <ArrowUpRight size={16} /></Link></div>
       </form>
     </PublicShell>
   )

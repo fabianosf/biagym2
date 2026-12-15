@@ -6,7 +6,7 @@ Repositório: [github.com/fabianosf/biagym2](https://github.com/fabianosf/biagym
 
 ## Arquitetura
 
-Monorepo com três pastas na raiz — não há backend alternativo nem `package.json` na raiz.
+Diretórios principais (os comandos npm rodam em `admin-web`):
 
 ```
 biagym/
@@ -19,7 +19,7 @@ biagym/
 
 | Camada | Tecnologias |
 |--------|-------------|
-| **Backend** | Django 4.2, DRF, SimpleJWT, dj-rest-auth, django-allauth |
+| **Backend** | Django 5.2, DRF, SimpleJWT, dj-rest-auth, django-allauth |
 | **Admin Web** | Vite, React 18, TypeScript, Tailwind CSS, Recharts, Zustand |
 | **Banco** | SQLite (dev) ou PostgreSQL (prod) |
 | **Mídia** | Upload local via API ou Supabase Storage (opcional) |
@@ -41,199 +41,99 @@ biagym/
 
 ---
 
-## Pré-requisitos
+## Demonstração em uma máquina de desenvolvimento
 
-- **Opção A (Docker):** Docker + Docker Compose
-- **Opção B (local):** Python 3.11+, Node.js 18+, npm
+Instale Docker com Compose v2 que suporte `up --wait`. Na raiz, em um terminal POSIX (Linux, macOS ou WSL com Docker):
 
----
-
-## Usar na rede
-
-O caminho de uso é a homologação: Postgres, `DEBUG` desligado, senha do admin gerada na hora e vídeos que permanecem depois do restart.
-
-```bash
-./scripts/up-homolog.sh
+```sh
+sh scripts/demo.sh
 ```
 
-Na primeira subida, o e-mail e a senha do admin ficam em `.homolog-credentials` (não vai para o git).
+O comando inicia PostgreSQL, API e Vite, cria duas contas fictícias e atribui o programa **Movimento em casa** à aluna. Aguarde o Vite iniciar. Abra **um perfil por vez** ou use janelas de perfis diferentes.
 
-| Quem | URL |
-|------|-----|
-| Admin | `http://SEU_IP:3010/login` |
-| Aluno | `http://SEU_IP:3010/aluno` |
-| API | `http://SEU_IP:3010/api/` (same-origin via gateway) |
+| Perfil | Entrada | E-mail |
+|---|---|---|
+| Treinadora | [Painel](http://localhost:3000/login) | treinadora@example.test |
+| Aluna | [Portal](http://localhost:3000/aluno) → Começar | aluna@example.test |
 
-O admin cria a aluna em **Nova aluna**, entrega o e-mail e o código, sobe o vídeo e atribui o treino ou o programa. A aluna usa o código **uma vez** para criar a senha; nas próximas vezes entra com e-mail e senha.
+As senhas aleatórias ficam em `.demo-credentials` na raiz. Guarde esse arquivo localmente para recriar os contêineres. O comando não substitui senhas de contas existentes. Não use dados reais nessa base. Para parar sem apagar volumes: `docker compose -f docker-compose.yml down`. O comando `seed_demo` requer `BIAGYM_ENV=development` e `DEBUG=True`.
 
-O compose de desenvolvimento (`docker compose up`, portas 3000 e 8000, `seed_users`) fica para o notebook. Não é o acesso de quem vai testar.
+Teste no portal: abra a Marcha leve, inicie a reprodução, avance, conclua e confira o histórico. Repita a mesma aula: uma nova sessão é registrada sem duplicar o percentual do programa.
 
-## Setup com Docker de desenvolvimento (API + Admin Web + PostgreSQL)
+| [Marcha leve](biagym-backend/demo_assets/marcha.mp4) | [Braços laterais](biagym-backend/demo_assets/bracos.mp4) | [Passos ao lado](biagym-backend/demo_assets/passos.mp4) |
+|:---:|:---:|:---:|
+| ![Marcha](biagym-backend/demo_assets/marcha.jpg) | ![Braços](biagym-backend/demo_assets/bracos.jpg) | ![Passos](biagym-backend/demo_assets/passos.jpg) |
 
-Na raiz do monorepo:
+São animações originais de 60 segundos, sem áudio, para demonstrar o aplicativo. Não são aulas filmadas. Antes de oferecer o material como treino, valide-o com o profissional responsável.
 
-```bash
-# Subir tudo (primeira vez ou após mudanças)
-docker compose up --build
+## Desenvolvimento sem Docker
 
-# Subir em background
-docker compose up --build -d
+Use Python 3.12, Node 24 e npm. Em uma base **local descartável**, sem variáveis nem arquivo de ambiente de produção:
 
-# Parar
-docker compose down
-
-# Restart
-docker compose restart
-```
-
-| Serviço | URL |
-|---------|-----|
-| Admin | `http://localhost:3000` |
-| Login admin | `http://localhost:3000/login` |
-| Portal aluno | `http://localhost:3000/aluno` |
-| API | `http://localhost:8000` |
-| Swagger | `http://localhost:8000/api/docs/` |
-
-Criar usuários de teste (com a stack rodando):
-
-```bash
-docker compose exec api python manage.py seed_users
-```
-
-Variáveis da API vêm do `docker-compose.yml` (`DEBUG`, `ALLOWED_HOSTS`, `DATABASE_URL`, `SECRET_KEY`, `MEDIA_ROOT`, etc.).
-
-> **Teste no celular:** use a [homologação](#usar-na-rede). O compose desta seção é o de desenvolvimento no PC.
-
-Para testar admin no celular **com Docker**, descubra o IP (`./scripts/print-lan-env.sh`) e suba assim:
-
-```bash
-LAN_HOST_IP=192.168.0.17 docker compose up --build
-```
-
-Isso injeta o IP em `VITE_API_URL` e `VITE_HMR_HOST` do serviço `admin-web`. A API já aceita hosts LAN (`DJANGO_ALLOW_ALL_HOSTS=True`).
-
-Para desenvolvimento local **sem** Docker, copie `biagym-backend/.env.example` → `biagym-backend/.env` e rode os serviços manualmente (seção [Setup rápido](#setup-rápido-local-sem-docker) e [Usar no celular (LAN)](#usar-no-celular-lan)).
-
-> **Celery/Redis:** configurados no projeto, mas **não há tasks em uso** — o Compose sobe `api`, `admin-web` e `postgres` (sem worker Redis).
-
-> **Build estático** (fora do Compose): `cd admin-web && npm run build` com `VITE_API_URL` apontando para a API.
-
----
-
-## Setup rápido (local, sem Docker)
-
-### 1. Backend
-
-```bash
+```sh
 cd biagym-backend
-python -m venv venv
-source venv/bin/activate          # Windows: venv\Scripts\activate
-pip install -r requirements.txt
-
-cp .env.example .env
+python3 -m venv venv
+. venv/bin/activate
+python -m pip install -r requirements.lock
+export DEBUG=True BIAGYM_ENV=development
 python manage.py migrate
-python manage.py seed_users       # cria admin e aluno de teste
-python manage.py runserver 0.0.0.0:8000
+python manage.py seed_demo
+python manage.py runserver 127.0.0.1:8000
 ```
 
-| Serviço | URL |
-|---------|-----|
-| API | `http://localhost:8000` |
-| Swagger | `http://localhost:8000/api/docs/` |
+Em outro terminal, a partir da raiz:
 
-> Em `DEBUG=True`, o IP da rede local é adicionado automaticamente ao `ALLOWED_HOSTS` para testes no celular.
-
-### 2. Admin Web
-
-```bash
+```sh
 cd admin-web
-npm install
-cp .env.example .env.local
-npm run dev
+npm ci
+VITE_API_URL=/api npm run dev -- --host 127.0.0.1
 ```
 
-| Área | URL |
-|------|-----|
-| Admin | `http://localhost:3000` |
-| Login admin | `http://localhost:3000/login` |
-| Portal aluno | `http://localhost:3000/aluno` |
+Abra [o painel](http://127.0.0.1:3000/login) ou [o portal](http://127.0.0.1:3000/aluno). Nesse modo, as credenciais ficam em `biagym-backend/.demo-credentials`. Vite encaminha `/api` e `/media` para a API. Use o mesmo endereço para a sessão toda.
 
-O Vite está configurado com `host: true` e porta `3000` — no PC use `http://localhost:3000`; no celular use o IP da máquina (detalhes na seção [Usar no celular (LAN)](#usar-no-celular-lan)).
+## Validação
 
----
+Na raiz, com o ambiente Python ativado e as dependências do frontend instaladas:
 
-## Usar no celular (LAN)
-
-Guia para testar na mesma Wi-Fi: admin e aluno no Chrome do celular. Não é deploy na nuvem — é IP local + HTTP.
-
-### Checklist
-
-- [ ] **Mesma Wi-Fi** — PC/notebook e celular na mesma rede (evite guest network / isolamento AP).
-- [ ] **IP da máquina** — no celular use `http://192.168.x.x:...`, **nunca** `localhost` nem `127.0.0.1`.
-- [ ] **Firewall** — libere no PC a porta **3010** (SPA + API same-origin).
-- [ ] **Android + HTTP** — a homologação na rede local usa HTTP sem TLS. Se a API ou o vídeo falharem só no celular, confira o firewall.
-- [ ] **Credenciais** — na primeira subida, leia o admin em `.homolog-credentials`. A aluna é criada no painel, em Nova aluna.
-
-### Caminho de uso: homologação
-
-```bash
-chmod +x scripts/up-homolog.sh scripts/print-lan-env.sh
-./scripts/print-lan-env.sh
-./scripts/up-homolog.sh
+```sh
+(cd biagym-backend && ./run_tests.sh && python manage.py makemigrations --check --dry-run --settings=config.settings_test)
+(cd admin-web && npm run lint && npm test && npm run build)
 ```
 
-| Perfil | Onde abrir | URL |
-|--------|------------|-----|
-| **Admin** | Chrome ou Safari no celular | `http://SEU_IP:3010/login` |
-| **Aluno** | Chrome ou Safari no celular | `http://SEU_IP:3010/aluno` |
+A suíte Django usa SQLite em memória por padrão. Para repetir no PostgreSQL, passe `TEST_DATABASE_URL` com um banco descartável cujo usuário possa criar o banco de testes. Nunca aponte esse teste para produção.
 
-Fluxo do produto: admin cria a aluna e recebe o código → sobe o vídeo → atribui o treino ou o programa → a aluna cria a senha com o código → depois entra com e-mail e senha.
+Com a demonstração local sem Docker em execução e Google Chrome com H.264 instalado (ajuste o caminho do executável):
 
-#### 4. O que o backend faz em `DEBUG=True`
-
-- Detecta IP LAN em `ALLOWED_HOSTS`
-- CORS permissivo para dev (`CORS_ALLOW_ALL_ORIGINS`)
-- `CSRF_TRUSTED_ORIGINS` inclui `http://SEU_IP:3000`
-- URLs de mídia salvas com `localhost` são reescritas para o IP da requisição (vídeos no celular)
-
-### Desenvolvimento no notebook
-
-`docker compose up` sobe a API em `8000` e o Vite em `3000`, com `DEBUG` ligado. O `seed_users` cria o admin e a aluna de teste desse ambiente. Quem for usar de verdade fica na [homologação](#usar-na-rede).
-
-Opcional — `.env` na raiz do monorepo (lido pelo Compose):
-
-```env
-LAN_HOST_IP=192.168.0.17
+```sh
+cd admin-web
+PLAYWRIGHT_BASE_URL=http://127.0.0.1:3000 PLAYWRIGHT_CHROMIUM_PATH=/usr/bin/google-chrome BIAGYM_DEMO_FILE=../biagym-backend/.demo-credentials npm run test:e2e -- --workers=1
 ```
 
-Veja `.env.example` na raiz.
+Com Docker, use `BIAGYM_DEMO_FILE=../.demo-credentials`. Os testes com login são omitidos sem essa variável; eles registram uma sessão no histórico da aluna fictícia.
 
----
+## Homologação em rede local
 
-## Contas de teste
+`sh scripts/up-homolog.sh` inicia o gateway na porta 3010, com PostgreSQL e volumes próprios. O acesso administrativo fica em `.homolog-credentials`. Use somente em rede confiável: o perfil `homolog-local` é HTTP e não deve ser exposto na Internet. Não rode no mesmo host/porta da produção.
 
-Após `python manage.py seed_users` (ou `docker compose exec api python manage.py seed_users`), o terminal exibe as credenciais. Resumo:
+Opcionalmente, com o ambiente Python ativado, execute `python scripts/homolog_roteiro.py` no host da homologação. A cada execução ele cria uma aluna, faz upload, atribui um treino e registra uma conclusão. A senha fictícia mais recente fica em `.homolog-roteiro`.
 
-| Perfil | Onde entrar | Credenciais |
-|--------|-------------|-------------|
-| **Admin (homologação)** | `http://SEU_IP:3010/login` | E-mail e senha em `.homolog-credentials` |
-| **Aluno** | `http://SEU_IP:3010/aluno` | E-mail + senha (após criar senha com o código) |
+## Produção
 
----
+Consulte o [roteiro de atualização, verificação e reversão](deploy/RELEASE.md) e as [notas sobre o domínio](deploy/DOMAIN.md). O Compose de produção usa PostgreSQL externo, proxy HTTPS no host Linux, web estática e API na mesma origem. Não rode o script de demonstração no servidor.
 
 ## Fluxo de autenticação
 
-Sessão via **JWT em cookies httpOnly** (`biagym-access` / `biagym-refresh`), não em `localStorage`. O front envia cookies same-site e header CSRF nas mutações. Tokens não ficam expostos a JS de terceiros.
+Sessão via **JWT em cookies HttpOnly**. O frontend obtém o cookie CSRF em `GET /api/auth/csrf/` e envia o cabeçalho nas mutações.
 
 ### Admin
 1. Login com e-mail + senha → `POST /api/auth/login/`
 2. Sessão em cookies httpOnly + CSRF
 
 ### Aluno
-1. Admin cria a aluna (conta ativa e código gerados na hora)
+1. Admin cria a aluna (conta pendente e código gerado na hora)
 2. Aluna valida o código → `POST /api/users/login_with_code/` → recebe `must_set_password`
 3. Aluna define a senha → `POST /api/users/set_password_with_code/`
-4. Próximos acessos: e-mail + senha → `POST /api/users/login_with_password/` (mesmos cookies)
+4. Próximos acessos: e-mail + senha → `POST /api/users/login_with_password/` (cookies do portal)
 5. Código já usado não serve de novo; o treinador emite outro se precisar resetar a senha
 
 ---
@@ -242,6 +142,7 @@ Sessão via **JWT em cookies httpOnly** (`biagym-access` / `biagym-refresh`), n�
 
 | Método | Rota | Descrição |
 |--------|------|-----------|
+| GET | `/api/health/` | Prontidão da API e conexão ao banco |
 | POST | `/api/auth/login/` | Login admin (cookies) |
 | POST | `/api/auth/token/refresh/` | Renovar sessão (cookie) |
 | POST | `/api/users/login_with_code/` | Validar código (primeiro acesso) |
@@ -257,38 +158,6 @@ Sessão via **JWT em cookies httpOnly** (`biagym-access` / `biagym-refresh`), n�
 | POST | `/api/media/upload/` | Upload de mídia |
 
 Documentação completa: `http://localhost:8000/api/docs/`
-
----
-
-## Variáveis de ambiente
-
-Cada projeto inclui um `.env.example`:
-
-| Projeto | Arquivo | Variável principal |
-|---------|---------|-------------------|
-| Backend | `biagym-backend/.env.example` | `DATABASE_URL`, `SECRET_KEY`, `JWT_SECRET_KEY`, `MEDIA_ROOT` |
-| Admin | `admin-web/.env.example` | `VITE_API_URL` (build: `npm run build`) |
-| Docker | `docker-compose.yml` + `.env` opcional na raiz | `LAN_HOST_IP`, `DATABASE_URL`, `SECRET_KEY`, `DEBUG`, `MEDIA_ROOT` |
-
-**Supabase** (opcional): configure `VITE_SUPABASE_*` no admin e `SUPABASE_*` no backend para armazenamento de vídeos/imagens na nuvem. Sem credenciais válidas, os uploads vão para o backend local.
-
----
-
-## Scripts úteis
-
-```bash
-# Raiz — IP LAN + trechos .env prontos
-./scripts/print-lan-env.sh
-
-# Backend — suite de testes
-cd biagym-backend && ./run_tests.sh
-
-# Backend — recriar usuários de teste
-python manage.py seed_users
-
-# Admin — build de produção
-npm run build
-```
 
 ---
 

@@ -105,7 +105,7 @@ class ProgressService:
 
         assigned = StudentAssignment.objects.filter(user=user, status='active')
         direct_ids = assigned.filter(workout__isnull=False).values_list('workout_id', flat=True)
-        program_ids = assigned.filter(program__isnull=False).values_list('program_id', flat=True)
+        program_ids = assigned.filter(program__is_active=True).values_list('program_id', flat=True)
         return set(
             Workout.objects.filter(
                 Q(id__in=direct_ids) | Q(program_id__in=program_ids),
@@ -140,6 +140,14 @@ class ProgressService:
             favorite.delete()
             return None
         return Favorite.objects.create(user=user, workout=workout)
+
+    @staticmethod
+    def current_streak(user):
+        if not user.current_streak:
+            return 0
+        yesterday = timezone.localdate() - timedelta(days=1)
+        recent = WorkoutProgress.objects.filter(user=user, completed_at__date__gte=yesterday)
+        return user.current_streak if recent.exists() else 0
 
     @staticmethod
     def get_user_stats(user):
@@ -180,7 +188,7 @@ class ProgressService:
             'workouts_this_month': workouts_this_month,
             'total_hours': round(total_seconds / 3600, 1),
             'total_calories': total_calories,
-            'current_streak': user.current_streak,
+            'current_streak': ProgressService.current_streak(user),
             'longest_streak': user.longest_streak,
         }
 
@@ -197,7 +205,7 @@ class ProgressService:
 
         history = {}
         for p in progress:
-            date_str = p.completed_at.date().isoformat()
+            date_str = timezone.localdate(p.completed_at).isoformat()
             history.setdefault(date_str, []).append(
                 {
                     'id': str(p.id),

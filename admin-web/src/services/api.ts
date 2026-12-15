@@ -119,11 +119,14 @@ let csrfReady: Promise<void> | null = null
 
 /** Garante cookie csrftoken antes de POSTs autenticados por cookie JWT. */
 export function ensureCsrfCookie(): Promise<void> {
+  if (document.cookie.split(';').some(pair => pair.trim().startsWith('csrftoken='))) {
+    return Promise.resolve()
+  }
   if (!csrfReady) {
     csrfReady = axios
       .get(`${getApiBaseUrl()}/auth/csrf/`, { withCredentials: true })
       .then(() => undefined)
-      .catch(() => {
+      .finally(() => {
         csrfReady = null
       })
   }
@@ -162,11 +165,27 @@ function shouldHardRedirectToLogin(loginPath: string): boolean {
   return false
 }
 
+let refreshing: Promise<void> | null = null
+
+function refreshOnce() {
+  if (!refreshing) {
+    refreshing = ensureCsrfCookie()
+      .then(() => axios.post(
+        getApiBaseUrl() + '/auth/token/refresh/', {},
+        { withCredentials: true, withXSRFToken: true, xsrfCookieName: 'csrftoken', xsrfHeaderName: 'X-CSRFToken' },
+      ))
+      .then(() => undefined)
+      .finally(() => { refreshing = null })
+  }
+  return refreshing
+}
+
 function createApiClient(loginPath: string, clearTokens: () => void): AxiosInstance {
   const client = axios.create({
     baseURL: API_BASE_URL,
     headers: { 'Content-Type': 'application/json' },
     withCredentials: true,
+    withXSRFToken: true,
     xsrfCookieName: 'csrftoken',
     xsrfHeaderName: 'X-CSRFToken',
   })
@@ -189,21 +208,17 @@ function createApiClient(loginPath: string, clearTokens: () => void): AxiosInsta
       if (error.response?.status === 401 && original && !original._retry) {
         const path = requestUrl(original)
         // Probe de sessão: 401 = visitante; guards/stores tratam sem reload.
-        if (path.includes('/auth/user/') || path.includes('/auth/logout/')) {
+        if (path.includes('/auth/logout/') || path.includes('/auth/login/')) {
           return attachReadableError(error)
         }
 
         original._retry = true
         try {
-          await axios.post(
-            `${getApiBaseUrl()}/auth/token/refresh/`,
-            {},
-            { withCredentials: true, xsrfCookieName: 'csrftoken', xsrfHeaderName: 'X-CSRFToken' },
-          )
+          await refreshOnce()
           return client(original)
         } catch {
           clearTokens()
-          if (shouldHardRedirectToLogin(loginPath)) {
+          if (!path.includes('/auth/user/') && shouldHardRedirectToLogin(loginPath)) {
             window.location.assign(loginPath)
           }
         }

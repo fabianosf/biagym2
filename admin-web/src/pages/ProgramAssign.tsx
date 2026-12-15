@@ -1,3 +1,4 @@
+import { allPages } from '../services/pagination'
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { ArrowLeft, CheckCircle, ListChecks } from 'lucide-react'
@@ -42,11 +43,11 @@ export default function ProgramAssign() {
     }
     Promise.all([
       programService.get(id),
-      studentService.list({ page_size: 200 } as Parameters<typeof studentService.list>[0]),
+      allPages(studentService.list),
     ])
       .then(([p, s]) => {
         setProgram(p)
-        setStudents(Array.isArray(s) ? s : s.results ?? [])
+        setStudents(s)
       })
       .catch(() => {
         toast.error('Não foi possível carregar o programa.')

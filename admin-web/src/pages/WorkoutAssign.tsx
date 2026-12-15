@@ -1,3 +1,4 @@
+import { allPages } from '../services/pagination'
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { ArrowLeft, CheckCircle, Dumbbell, Clock } from 'lucide-react'
@@ -41,11 +42,11 @@ export default function WorkoutAssign() {
     }
     Promise.all([
       workoutService.get(id),
-      studentService.list({ page_size: 200 } as Parameters<typeof studentService.list>[0]),
+      allPages(studentService.list),
     ])
       .then(([w, s]) => {
         setWorkout(w)
-        setStudents(Array.isArray(s) ? s : s.results ?? [])
+        setStudents(s)
       })
       .catch(() => {
         toast.error('Não foi possível carregar o treino.')

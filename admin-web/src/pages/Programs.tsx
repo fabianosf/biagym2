@@ -1,3 +1,4 @@
+import { allPages } from '../services/pagination'
 import { useEffect, useState, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { Search, Plus, Pencil, Trash2, UserPlus } from 'lucide-react'
@@ -38,9 +39,9 @@ export default function Programs() {
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const data = await programService.list({ search, level: levelFilter || undefined, page_size: 100 })
-      setPrograms(Array.isArray(data) ? data : data.results ?? [])
-      setTotal(Array.isArray(data) ? data.length : data.count ?? 0)
+      const data = await allPages(params => programService.list({ search, level: levelFilter || undefined, ...params }))
+      setPrograms(data)
+      setTotal(data.length)
     } finally {
       setLoading(false)
     }

@@ -28,8 +28,9 @@ class LanHostAccessTests(TestCase):
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertIn('user', response.json())
-        self.assertIn('biagym-access', response.cookies)
+        self.assertTrue(response.cookies['biagym-student-access'].value)
 
+    @override_settings(DEBUG=True)
     def test_api_schema_accepts_lan_http_host(self):
         response = self.client.get(
             '/api/schema/',
@@ -40,7 +41,7 @@ class LanHostAccessTests(TestCase):
         # Em DEBUG o schema é público (200); em prod exige staff (403).
         self.assertNotEqual(response.status_code, 400)
         self.assertNotIn(b'DisallowedHost', response.content)
-        self.assertIn(response.status_code, (200, 403))
+        self.assertEqual(response.status_code, 200)
 
     def test_cors_preflight_with_lan_origin_does_not_disallowed_host(self):
         response = self.client.options(

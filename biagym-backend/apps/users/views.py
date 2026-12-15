@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema
 from rest_framework import viewsets, status, generics, serializers
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -7,6 +8,7 @@ from django.utils import timezone
 from datetime import timedelta
 from django.db.models import Count, Max
 from apps.core.media_urls import resolve_media_url
+from apps.progress.services import ProgressService
 
 from .models import User, AccessCode
 from .serializers import (
@@ -23,7 +25,15 @@ class UserViewSet(viewsets.ModelViewSet):
     serializer_class = UserSerializer
     permission_classes = [IsAuthenticated]
 
+    def initial(self, request, *args, **kwargs):
+        if self.action in ('login_with_code', 'login_with_password', 'set_password_with_code'):
+            from rest_framework.authentication import SessionAuthentication
+            SessionAuthentication().enforce_csrf(request)
+        return super().initial(request, *args, **kwargs)
+
     def get_queryset(self):
+        if getattr(self, 'swagger_fake_view', False):
+            return User.objects.none()
         user = self.request.user
         if user.role == User.Role.ADMIN:
             qs = User.objects.all().order_by('-created_at')
@@ -111,7 +121,6 @@ class UserViewSet(viewsets.ModelViewSet):
         user = self.get_object()
 
         from apps.progress.models import WorkoutProgress
-        from apps.progress.services import ProgressService
 
         assigned_ids = ProgressService.assigned_workout_ids(user)
         completed_ids = ProgressService.distinct_completed_workout_ids(user, assigned_ids)
@@ -144,7 +153,7 @@ class UserViewSet(viewsets.ModelViewSet):
             'completion_rate': round(
                 (total_completed / total_assigned * 100) if total_assigned > 0 else 0, 2
             ),
-            'current_streak': user.current_streak,
+            'current_streak': ProgressService.current_streak(user),
             'longest_streak': user.longest_streak,
         })
 
@@ -154,7 +163,7 @@ class UserViewSet(viewsets.ModelViewSet):
         return Response(serializer.data)
 
     def _session(self, user):
-        return build_session_response(user, include_tokens_in_body=False)
+        return build_session_response(user)
 
     @action(detail=False, methods=['post'], permission_classes=[AllowAny],
             throttle_classes=[AuthAnonThrottle])
@@ -223,6 +232,8 @@ class AccessCodeViewSet(viewsets.ModelViewSet):
     filterset_fields = ['is_used']
 
     def get_queryset(self):
+        if getattr(self, 'swagger_fake_view', False):
+            return AccessCode.objects.none()
         return AccessCode.objects.all().select_related('user', 'created_by').order_by('-created_at')
 
     @action(detail=False, methods=['post'], permission_classes=[IsAuthenticated, IsAdminUser])
@@ -252,6 +263,7 @@ class AccessCodeViewSet(viewsets.ModelViewSet):
 class StudentDashboardView(generics.GenericAPIView):
     permission_classes = [IsAuthenticated, IsStudentUser]
 
+    @extend_schema(responses=dict)
     def get(self, request):
         user = request.user
 
@@ -267,7 +279,7 @@ class StudentDashboardView(generics.GenericAPIView):
         # --- Programs (deduplicated by program id) ---
         programs_data = []
         seen_program_ids = set()
-        for a in assignments.filter(program__isnull=False):
+        for a in assignments.filter(program__is_active=True):
             p = a.program
             if p and p.id not in seen_program_ids:
                 seen_program_ids.add(p.id)
@@ -278,7 +290,7 @@ class StudentDashboardView(generics.GenericAPIView):
                     'description': p.description,
                     'duration_weeks': p.duration_weeks,
                     'level': p.level,
-                    'total_workouts': p.total_workouts,
+                    'total_workouts': p.workouts.filter(is_active=True).count(),
                     'is_active': p.is_active,
                     'is_assigned': True,
                 })
@@ -286,7 +298,7 @@ class StudentDashboardView(generics.GenericAPIView):
         # --- Workouts (deduplicated by workout id) ---
         workouts_data = []
         seen_workout_ids = set()
-        for a in assignments.filter(workout__isnull=False):
+        for a in assignments.filter(workout__is_active=True).select_related('workout__program'):
             w = a.workout
             if w and w.id not in seen_workout_ids:
                 seen_workout_ids.add(w.id)
@@ -355,7 +367,7 @@ class StudentDashboardView(generics.GenericAPIView):
             'next_workout': next_workout,
             'stats': {
                 'total_completed': total_completed,
-                'current_streak': user.current_streak,
+                'current_streak': ProgressService.current_streak(user),
             },
             'unread_notifications': unread_notifications,
         })
@@ -364,16 +376,16 @@ class StudentDashboardView(generics.GenericAPIView):
 class AdminAnalyticsView(generics.GenericAPIView):
     permission_classes = [IsAuthenticated, IsAdminUser]
 
+    @extend_schema(responses=dict)
     def get(self, request):
         from apps.assignments.models import StudentAssignment
         from apps.programs.models import Program
         from apps.workouts.models import Workout
         from apps.progress.models import WorkoutProgress
 
-        now = timezone.now()
+        now = timezone.localtime()
         week_start = now - timedelta(days=7)
         month_start = now - timedelta(days=30)
-        fourteen_days_ago = now - timedelta(days=13)
 
         students = User.objects.filter(role=User.Role.STUDENT)
         total_students = students.count()
@@ -411,7 +423,7 @@ class AdminAnalyticsView(generics.GenericAPIView):
         # Signups last 6 weeks
         signups_by_week = []
         for i in range(5, -1, -1):
-            start = (now - timedelta(weeks=i)).replace(hour=0, minute=0, second=0, microsecond=0)
+            start = (now - timedelta(days=now.weekday(), weeks=i)).replace(hour=0, minute=0, second=0, microsecond=0)
             end = start + timedelta(days=7)
             count = students.filter(created_at__gte=start, created_at__lt=end).count()
             signups_by_week.append({
@@ -510,10 +522,10 @@ class AdminAnalyticsView(generics.GenericAPIView):
         for row in StudentAssignment.objects.filter(
             user_id__in=student_ids,
             status='active',
-        ).values('user_id', 'workout_id', 'program_id'):
-            if row['workout_id']:
+        ).values('user_id', 'workout_id', 'program_id', 'workout__is_active', 'program__is_active'):
+            if row['workout_id'] and row['workout__is_active']:
                 direct_workouts.setdefault(row['user_id'], set()).add(row['workout_id'])
-            if row['program_id']:
+            if row['program_id'] and row['program__is_active']:
                 programs_by_user.setdefault(row['user_id'], set()).add(row['program_id'])
         program_ids = {pid for ids in programs_by_user.values() for pid in ids}
         workouts_by_program = {}

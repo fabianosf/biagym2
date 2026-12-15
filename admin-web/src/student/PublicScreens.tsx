@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Activity, BarChart3, Dumbbell, Eye, EyeOff, KeyRound, Lock, Mail } from 'lucide-react'
+import { ArrowUpRight, Eye, EyeOff, KeyRound, Lock, Mail } from 'lucide-react'
 import { useStudentAuthStore } from '../store/studentAuthStore'
 import { useStudentCopy } from './copy'
-import { AthleteMark, PrimaryButton, Field, PublicShell } from './ui'
+import { PrimaryButton, Field, PublicShell } from './ui'
 
 const SEEN = 'biagym_onboarding_seen'
 const LOGIN_MODE_KEY = 'biagym_login_mode'
@@ -11,31 +11,31 @@ const LOGIN_MODE_KEY = 'biagym_login_mode'
 export function OnboardingScreen() {
   const navigate = useNavigate()
   const { t } = useStudentCopy()
-  const muted = 'text-[var(--aluno-muted)]'
+  const { locale } = useStudentCopy()
+  const start = (mode: string) => {
+    localStorage.setItem(SEEN, '1')
+    sessionStorage.setItem(LOGIN_MODE_KEY, mode)
+    navigate('/aluno', { replace: true })
+  }
   return (
-    <PublicShell>
-      <div className="min-h-full flex flex-col items-center justify-between px-7 py-16 text-center">
-        <div>
-          <AthleteMark className="mx-auto mb-5 h-36 w-auto max-h-36" />
-          <h2 className="mt-8 text-2xl font-bold">{t.public.onboardingTitle}</h2>
-          <p className={`mt-3 leading-6 ${muted}`}>
-            {t.public.onboardingBody}
-          </p>
+    <PublicShell welcome>
+      <section className="entry-form">
+        <div className="entry-title">
+          <p>{locale === 'en' ? 'Member area' : 'Área da aluna'}</p>
+          <h1>{locale === 'en' ? 'Welcome to' : 'Bem-vinda ao'} <em>Mãe Atleta</em></h1>
         </div>
-        <div className="grid grid-cols-3 gap-3 w-full text-sm font-semibold">
-          <div className="flex flex-col items-center gap-2 text-[var(--aluno-accent)]"><Dumbbell /><span className="text-xs leading-tight break-words text-[var(--aluno-text)]">Treinos exclusivos</span></div>
-          <div className="flex flex-col items-center gap-2 text-[var(--aluno-accent)]"><Activity /><span className="text-xs leading-tight break-words text-[var(--aluno-text)]">Foco em mulheres</span></div>
-          <div className="flex flex-col items-center gap-2 text-[var(--aluno-accent)]"><BarChart3 /><span className="text-xs leading-tight break-words text-[var(--aluno-text)]">Resultados reais</span></div>
-        </div>
-        <PrimaryButton onClick={() => { localStorage.setItem(SEEN, '1'); navigate('/aluno') }}>{t.public.start}</PrimaryButton>
-      </div>
+        <p className="entry-note">{locale === 'en' ? 'Your workouts, programs and progress in one place.' : 'Acesse seus treinos e programas e acompanhe sua evolução.'}</p>
+        <PrimaryButton onClick={() => start('password')}>{t.public.start}</PrimaryButton>
+        <button className="entry-code" type="button" onClick={() => start('code')}><KeyRound size={17} />{t.public.haveCode}</button>
+        <div className="entry-foot"><Link to="/login">{t.public.trainerLogin}<ArrowUpRight size={16} /></Link></div>
+      </section>
     </PublicShell>
   )
 }
 
 export function LoginScreen() {
   const navigate = useNavigate()
-  const { t } = useStudentCopy()
+  const { t, locale } = useStudentCopy()
   const login = useStudentAuthStore((s) => s.login)
   const loginWithPassword = useStudentAuthStore((s) => s.loginWithPassword)
   const setPassword = useStudentAuthStore((s) => s.setPassword)
@@ -83,8 +83,7 @@ export function LoginScreen() {
     const normalizedEmail = email.trim().toLowerCase()
     try {
       if (mode === 'password') {
-        // iOS autofill sometimes adds a trailing space
-        await loginWithPassword(normalizedEmail, secret.trim())
+        await loginWithPassword(normalizedEmail, secret)
         navigate('/aluno')
         return
       }
@@ -116,14 +115,17 @@ export function LoginScreen() {
 
   return (
     <PublicShell>
-      <form onSubmit={submit} className="min-h-full flex flex-col items-center justify-center px-7 gap-4">
-        <AthleteMark className="mb-2 h-36 w-auto max-h-36" />
-        {error && <p className="text-[var(--aluno-accent)] text-sm text-center">{error}</p>}
+      <form onSubmit={submit} className="entry-form">
+        <div className="entry-title">
+          <p>{locale === 'en' ? 'Member area' : 'Área da aluna'}</p>
+          <h1>{mode === 'choose' ? t.public.createPassword : mode === 'code' ? t.public.accessCode : locale === 'en' ? 'Welcome back' : 'Que bom te ver'}</h1>
+        </div>
+        {error && <p role="alert" className="entry-error">{error}</p>}
         {mode === 'choose' ? (
           <>
             <p className={`text-sm text-center ${muted}`}>{t.public.createPasswordFor} {email.trim().toLowerCase()}</p>
-            <Field icon={<Lock size={18} />} placeholder={t.public.newPassword} value={password} onChange={setPasswordValue} type={show ? 'text' : 'password'} right={eye} />
-            <Field icon={<Lock size={18} />} placeholder={t.public.confirmPassword} value={confirm} onChange={setConfirm} type={show ? 'text' : 'password'} />
+            <Field icon={<Lock size={18} />} autoComplete="new-password" placeholder={t.public.newPassword} value={password} onChange={setPasswordValue} type={show ? 'text' : 'password'} right={eye} />
+            <Field icon={<Lock size={18} />} autoComplete="new-password" placeholder={t.public.confirmPassword} value={confirm} onChange={setConfirm} type={show ? 'text' : 'password'} />
             <ul className="w-full text-sm space-y-1">
               {rules.map((rule) => (
                 <li key={rule.label} className={rule.ok ? 'text-[var(--aluno-accent)]' : muted}>{rule.label}</li>
@@ -133,9 +135,7 @@ export function LoginScreen() {
           </>
         ) : (
           <>
-            <p className={`text-sm text-center ${muted}`}>
-              {mode === 'code' ? t.public.codeHint : t.public.passwordHint}
-            </p>
+            {mode === 'code' && <p className="entry-note">{t.public.codeHint}</p>}
             <Field
               icon={<Mail size={18} />}
               placeholder={t.public.email}
@@ -166,20 +166,16 @@ export function LoginScreen() {
             {isLoading ? t.public.entering : mode === 'choose' ? t.public.createPassword : t.public.enter}
           </PrimaryButton>
         </div>
-        <p className={`text-sm ${muted}`}>{t.public.exclusive} <span className="font-brand text-lg text-[var(--aluno-accent)]">Mãe Atleta</span></p>
-        {mode === 'password' && (
-          <button type="button" onClick={() => switchMode('code')} className="text-[var(--aluno-accent)] text-sm font-semibold">{t.public.haveCode}</button>
-        )}
-        {mode === 'code' && (
-          <button type="button" onClick={() => switchMode('password')} className="text-[var(--aluno-accent)] text-sm font-semibold">{t.public.usePassword}</button>
-        )}
-        {mode === 'choose' && (
-          <button type="button" onClick={() => switchMode('code')} className="text-[var(--aluno-accent)] text-sm font-semibold">{t.public.back}</button>
-        )}
-        <Link to="/login" className="text-[var(--aluno-accent)] text-sm font-semibold">{t.public.trainerLogin}</Link>
-        <Link to="/aluno/cadastro" className="text-[var(--aluno-accent)] text-sm font-semibold">{t.public.howToEnter}</Link>
-        <Link to="/aluno/recuperar" className="text-[var(--aluno-accent)] text-sm font-semibold">{t.public.lostCode}</Link>
-        <Link to="/aluno/sem-codigo" className={`text-sm ${muted}`}>{t.public.noCodeLink}</Link>
+        <button type="button" className="entry-code" onClick={() => switchMode(mode === 'code' ? 'password' : 'code')}>
+          <KeyRound size={17} />{mode === 'password' ? t.public.haveCode : mode === 'code' ? t.public.usePassword : t.public.back}
+        </button>
+        <details className="entry-help">
+          <summary>{locale === 'en' ? 'Need help signing in?' : 'Precisa de ajuda para entrar?'}</summary>
+          <Link to="/aluno/cadastro">{t.public.howToEnter}</Link>
+          <Link to="/aluno/recuperar">{t.public.lostCode}</Link>
+          <Link to="/aluno/sem-codigo">{t.public.noCodeLink}</Link>
+        </details>
+        <div className="entry-foot"><Link to="/login">{t.public.trainerLogin}<ArrowUpRight size={16} /></Link></div>
       </form>
     </PublicShell>
   )
@@ -193,7 +189,6 @@ export function RegisterScreen() {
   return (
     <PublicShell>
       <div className="px-6 py-14 space-y-4 text-center">
-        <AthleteMark className="mx-auto h-32 w-auto max-h-36" />
         <h1 className="text-3xl font-extrabold">{t.public.howTitle}</h1>
         <ol className={`text-sm text-left space-y-3 ${muted}`}>
           <li><span className="text-[var(--aluno-accent)] font-extrabold">1.</span> {t.public.how1}</li>
@@ -213,7 +208,6 @@ export function ForgotScreen() {
   return (
     <PublicShell>
       <div className="min-h-full flex flex-col items-center justify-center px-7 text-center gap-4">
-        <AthleteMark className="h-32 w-auto max-h-36" />
         <h2 className="text-2xl font-bold mt-4">{t.public.forgotTitle}</h2>
         <p className={muted}>{t.public.forgotBody}</p>
         <PrimaryButton

@@ -37,13 +37,18 @@ export default function StudentCreate() {
 
   const copyCode = async () => {
     if (!created?.issued_code) return
-    await navigator.clipboard.writeText(created.issued_code)
+    try {
+      await navigator.clipboard.writeText(created.issued_code)
+    } catch {
+      setError('Selecione e copie o código manualmente.')
+      return
+    }
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
   }
 
   return (
-    <MainLayout title="Nova aluna" subtitle="A conta nasce ativa. Entregue o e-mail e o código.">
+    <MainLayout title="Nova aluna" subtitle="A conta fica pendente até a aluna criar a senha com o código.">
       <div className="flex items-center gap-3 mb-6">
         <button type="button" onClick={() => navigate('/alunos')} className="p-2 hover:bg-gray-100 rounded-lg text-gray-500">
           <ArrowLeft size={18} />
@@ -60,6 +65,7 @@ export default function StudentCreate() {
               {created.email} entra em <span className="font-medium">/aluno</span> com este código e, em seguida, cria a senha.
             </p>
             <p className="mt-4 text-3xl font-extrabold tracking-widest text-gray-900">{created.issued_code}</p>
+            {error && <p role="alert" className="mt-2 text-sm">{error}</p>}
             <div className="mt-6 flex gap-3">
               <Button type="button" variant="secondary" onClick={copyCode}>
                 {copied ? <CheckCheck size={16} /> : <Copy size={16} />}

@@ -22,6 +22,8 @@ class ProgramViewSet(viewsets.ModelViewSet):
     ordering = ['order', '-created_at']
 
     def get_queryset(self):
+        if getattr(self, 'swagger_fake_view', False):
+            return Program.objects.none()
         user = self.request.user
 
         if user.role == User.Role.ADMIN:
@@ -40,7 +42,7 @@ class ProgramViewSet(viewsets.ModelViewSet):
         ).select_related('created_by')
 
     def get_serializer_class(self):
-        if self.action == 'create':
+        if self.action in ('create', 'update', 'partial_update'):
             return ProgramCreateSerializer
         if self.action == 'retrieve':
             return ProgramDetailSerializer

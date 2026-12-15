@@ -46,14 +46,14 @@ export default function ProgramForm() {
         order: p.order,
       })
       setCoverUrl(p.cover_image ?? '')
-    })
+    }).catch(() => { toast.error('Não foi possível carregar o programa.'); navigate('/programas') })
   }, [id, reset])
 
   const onSubmit = async (values: ProgramFormData) => {
     if (savingRef.current) return
     savingRef.current = true
 
-    const payload = { ...values, cover_image: coverUrl || undefined }
+    const payload = { ...values, cover_image: coverUrl || null }
     try {
       if (isEdit && id) {
         await programService.update(id, payload)

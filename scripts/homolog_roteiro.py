@@ -1,169 +1,70 @@
 #!/usr/bin/env python3
-"""Roteiro de homologação: admin cria aluno, sobe vídeo, atribui; aluno conclui."""
-import json
+"""Exercita o gateway local de homologação. Cria uma aluna, treino e sessão fictícios."""
 import os
-import shutil
-import subprocess
-import tempfile
-import urllib.error
-import urllib.request
+import secrets
 from pathlib import Path
 
+import requests
+
 ROOT = Path(__file__).resolve().parents[1]
-CRED = ROOT / '.homolog-credentials'
+ORIGIN = 'http://127.0.0.1:3010'
 
 
-def load_creds():
-    data = {}
-    for line in CRED.read_text().splitlines():
-        if '=' in line:
-            key, value = line.split('=', 1)
-            data[key.strip()] = value.strip()
-    return data
+def client():
+    session = requests.Session()
+    session.trust_env = False
+    call(session, 'GET', 'auth/csrf/')
+    return session
 
 
-def request(method, url, payload=None, token=None, raw=None, headers=None):
-    hdrs = dict(headers or {})
-    body = raw
-    if payload is not None:
-        body = json.dumps(payload).encode()
-        hdrs.setdefault('Content-Type', 'application/json')
-    if token:
-        hdrs['Authorization'] = f'Bearer {token}'
-    req = urllib.request.Request(url, data=body, headers=hdrs, method=method)
-    try:
-        with urllib.request.urlopen(req, timeout=60) as resp:
-            raw_body = resp.read()
-            return resp.status, json.loads(raw_body.decode() or 'null')
-    except urllib.error.HTTPError as exc:
-        detail = exc.read().decode()
-        raise SystemExit(f'{method} {url} -> {exc.code} {detail}') from exc
-
-
-def _ffmpeg():
-    found = shutil.which('ffmpeg')
-    if found:
-        return found
-    bundled = list((ROOT / 'biagym-backend' / 'venv').glob('lib/python*/site-packages/imageio_ffmpeg/binaries/ffmpeg-*'))
-    return str(bundled[0]) if bundled else None
-
-
-def tiny_mp4():
-    ffmpeg = _ffmpeg()
-    if not ffmpeg:
-        raise SystemExit('Instale o ffmpeg para gerar o vídeo do roteiro.')
-    path = Path(tempfile.gettempdir()) / 'biagym-homolog.mp4'
-    subprocess.run(
-        [
-            ffmpeg, '-y', '-f', 'lavfi', '-i', 'color=c=black:s=160x90:d=1',
-            '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(path),
-        ],
-        check=True,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
-    return path
-
-
-def multipart(path: Path):
-    boundary = '----biagymhomolog'
-    file_bytes = path.read_bytes()
-    parts = [
-        f'--{boundary}\r\n'.encode(),
-        b'Content-Disposition: form-data; name="folder"\r\n\r\nvideos\r\n',
-        f'--{boundary}\r\n'.encode(),
-        b'Content-Disposition: form-data; name="file"; filename="homolog.mp4"\r\n',
-        b'Content-Type: video/mp4\r\n\r\n',
-        file_bytes,
-        b'\r\n',
-        f'--{boundary}--\r\n'.encode(),
-    ]
-    body = b''.join(parts)
-    return body, f'multipart/form-data; boundary={boundary}'
+def call(session, method, route, **kwargs):
+    headers = {'Origin': ORIGIN}
+    if method != 'GET':
+        headers['X-CSRFToken'] = session.cookies['csrftoken']
+    response = session.request(method, f'{ORIGIN}/api/{route}', headers=headers,
+                               timeout=60, allow_redirects=False, **kwargs)
+    if not 200 <= response.status_code < 300:
+        raise SystemExit(f'{method} {route}: HTTP {response.status_code}')
+    return response.json() if response.content else None
 
 
 def main():
-    if not CRED.exists():
-        raise SystemExit('Falta .homolog-credentials. Rode scripts/up-homolog.sh')
-    creds = load_creds()
-    api = creds['api'].rstrip('/') + '/api'
-    email = creds['admin_email']
-    password = creds['admin_password']
-
-    _, login = request('POST', f'{api}/auth/login/', {'email': email, 'password': password})
-    admin = login['access']
-    print('admin entrou')
-
-    _, codes = request(
-        'POST', f'{api}/users/access-codes/generate/',
-        {'quantity': 1, 'expires_days': 30}, token=admin,
-    )
-    code = codes[0]['code']
-    student_email = os.environ.get('HOMOLOG_STUDENT_EMAIL', 'aluno.homolog@biagym.local')
-    request(
-        'POST', f'{api}/users/',
-        {
-            'email': student_email,
-            'name': 'Aluno Homolog',
-            'password': 'HomologAluno1!',
-            'password_confirm': 'HomologAluno1!',
-            'access_code': code,
-        },
-        token=admin,
-    )
-    _, users = request('GET', f'{api}/users/?search={student_email}', token=admin)
-    rows = users['results'] if isinstance(users, dict) else users
-    student = next(row for row in rows if row['email'].lower() == student_email.lower())
-    if student['status'] != 'active':
-        request('PATCH', f"{api}/users/{student['id']}/status/", {'status': 'active'}, token=admin)
-    print(f'aluno {student_email} código {code}')
-
-    video = tiny_mp4()
-    body, content_type = multipart(video)
-    _, uploaded = request(
-        'POST', f'{api}/media/upload/',
-        token=admin, raw=body, headers={'Content-Type': content_type},
-    )
-    _, workout = request(
-        'POST', f'{api}/workouts/',
-        {
-            'title': 'Treino homologação',
-            'description': 'Vídeo de teste da homologação',
-            'video_url': uploaded['url'],
-            'duration_minutes': 1,
-            'level': 'iniciante',
-            'type': 'casa',
-            'calories_estimate': 20,
-        },
-        token=admin,
-    )
-    request(
-        'POST', f'{api}/assignments/',
-        {'user': student['id'], 'workout': workout['id'], 'status': 'active'},
-        token=admin,
-    )
-    print(f"treino {workout['id']} atribuído")
-
-    _, student_login = request(
-        'POST', f'{api}/users/login_with_code/',
-        {'email': student_email, 'access_code': code},
-    )
-    _, visible = request(
-        'GET', f"{api}/workouts/{workout['id']}/",
-        token=student_login['access'],
-    )
+    path = ROOT / '.homolog-credentials'
+    if not path.is_file():
+        raise SystemExit('Rode scripts/up-homolog.sh no host da homologação.')
+    creds = dict(line.split('=', 1) for line in path.read_text().splitlines() if '=' in line)
+    admin = client()
+    call(admin, 'POST', 'auth/login/', json={
+        'email': creds['admin_email'], 'password': creds['admin_password'],
+    })
+    email = f'aluna-{secrets.token_hex(5)}@example.test'
+    account = call(admin, 'POST', 'users/', json={'name': 'Aluna Homolog', 'email': email})
+    with (ROOT / 'biagym-backend/demo_assets/marcha.mp4').open('rb') as video:
+        uploaded = call(admin, 'POST', 'media/upload/', data={'folder': 'workouts'},
+                        files={'file': ('marcha.mp4', video, 'video/mp4')})
+    workout = call(admin, 'POST', 'workouts/', json={
+        'title': 'Marcha leve (homologação)', 'description': 'Vídeo de teste',
+        'video_url': uploaded['url'], 'duration_minutes': 1, 'level': 'iniciante', 'type': 'casa',
+    })
+    call(admin, 'POST', 'assignments/', json={'user': account['id'], 'workout': workout['id']})
+    call(admin, 'POST', 'auth/logout/')
+    student = client()
+    code = {'email': email, 'access_code': account['issued_code']}
+    call(student, 'POST', 'users/login_with_code/', json=code)
+    password = secrets.token_urlsafe(24) + 'Aa9!'
+    call(student, 'POST', 'users/set_password_with_code/',
+         json={**code, 'password': password, 'password_confirm': password})
+    route = f"workouts/{workout['id']}/"
+    visible = call(student, 'GET', route)
     if visible.get('id') != workout['id']:
-        raise SystemExit('o aluno não enxergou o treino atribuído')
-    print('aluno vê o treino; a conclusão fica na tela /aluno')
-
+        raise SystemExit('O treino atribuído não apareceu.')
+    call(student, 'POST', route + 'complete/', json={'duration_seconds': 60})
+    call(student, 'POST', 'auth/logout/')
     out = ROOT / '.homolog-roteiro'
-    out.write_text(
-        f"student_email={student_email}\n"
-        f"access_code={code}\n"
-        f"workout_id={workout['id']}\n"
-        f"web={creds['web']}\n"
-    )
-    print(f'pronto: {student_email} / {code}')
+    with os.fdopen(os.open(out, os.O_CREAT | os.O_TRUNC | os.O_WRONLY, 0o600), 'w') as stream:
+        os.fchmod(stream.fileno(), 0o600)
+        stream.write(f"student_email={email}\nstudent_password={password}\nweb={creds['web']}\n")
+    print('Cadastro, upload, atribuição, primeiro acesso e conclusão OK. Conta em .homolog-roteiro.')
 
 
 if __name__ == '__main__':

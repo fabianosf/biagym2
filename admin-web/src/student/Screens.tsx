@@ -12,7 +12,10 @@ import { LEVEL, TYPE, studentContent, type HistoryItem, type StudentProgram, typ
 import { useStudentCopy } from './copy'
 import { AthleteMark, Back, Cover, EmptyState, PrimaryButton, Ring, StudentBell, TabsFrame, useShellTheme, setStudentTheme } from './ui'
 
-function useLoad<T>(loader: () => Promise<T>, fallback: T) {
+function useLoad<T>(loader: () => Promise<T>, fallback: T, resource = '') {
+  const current = useRef({ loader, fallback })
+  current.current = { loader, fallback }
+  const [loadedKey, setLoadedKey] = useState(resource)
   const [data, setData] = useState<T>(fallback)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -21,13 +24,13 @@ function useLoad<T>(loader: () => Promise<T>, fallback: T) {
     let alive = true
     setLoading(true)
     setError('')
-    loader()
-      .then((value) => { if (alive) setData(value) })
+    current.current.loader()
+      .then((value) => { if (alive) { setData(value); setLoadedKey(resource) } })
       .catch(() => { if (alive) setError('Não foi possível carregar.') })
       .finally(() => { if (alive) setLoading(false) })
     return () => { alive = false }
-  }, [tick])
-  return { data, loading, error, setData, reload: () => setTick((n) => n + 1) }
+  }, [tick, resource])
+  return { data: resource === loadedKey ? data : current.current.fallback, loading, error, setData, reload: () => setTick((n) => n + 1) }
 }
 
 function LoadError({ message, onRetry, retryLabel }: { message: string; onRetry: () => void; retryLabel: string }) {
@@ -40,20 +43,21 @@ function LoadError({ message, onRetry, retryLabel }: { message: string; onRetry:
 }
 
 export function HomeScreen() {
-  const { t } = useStudentCopy()
+  const { t, locale } = useStudentCopy()
   const user = useStudentAuthStore((s) => s.user)
   const { data, loading, error, reload } = useLoad(() => studentContent.dashboard(), null)
   const name = user?.first_name || data?.user.first_name || t.home.fallback
-  const next = data?.workouts.find((w) => !w.is_completed)
+  const next = data?.next_workout || data?.workouts[0]
   return (
     <TabsFrame>
-      <div className="px-4 pt-6 pb-4">
+      <div className="student-home">
         <div className="flex items-center gap-3">
           <div className="flex-1 min-w-0">
             <h1 className="text-3xl font-extrabold break-words">{t.home.hello}, {name}</h1>
-            <p className="text-[var(--aluno-muted)] text-sm mt-1">{t.home.subtitle}</p>
+            <p className="text-[var(--aluno-muted)] text-sm mt-1">{new Intl.DateTimeFormat(locale === 'pt' ? 'pt-BR' : 'en-US', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())}</p>
           </div>
-          <Link to="/aluno/perfil" className="w-14 h-14 rounded-full border-2 border-[var(--aluno-accent)] overflow-hidden bg-[var(--aluno-card)] flex items-center justify-center font-extrabold text-[var(--aluno-accent)]">
+          <StudentBell unread={data?.unread_notifications} />
+          <Link to="/aluno/perfil" aria-label={t.tabs.profile} className="w-11 h-11 rounded-full border-2 border-[var(--aluno-accent)] overflow-hidden bg-[var(--aluno-card)] flex items-center justify-center font-extrabold text-[var(--aluno-accent)]">
             {data?.user.avatar_url ? <img src={data.user.avatar_url} alt="" className="w-full h-full object-cover" /> : name.slice(0, 1)}
           </Link>
         </div>
@@ -61,30 +65,28 @@ export function HomeScreen() {
         {error && <LoadError message={t.home.error} onRetry={reload} retryLabel={t.common.retry} />}
         {data && !error && (
           <>
-            {!next && data.workouts.length > 0 && (
-              <p className="mt-6 text-sm text-[var(--aluno-muted)]">{t.home.allDone}</p>
-            )}
             {next && (
-              <Link to={`/aluno/treinos/${next.id}`} className="mt-6 flex items-center gap-3 bg-[var(--aluno-plum)] text-[#F7F7FA] rounded-2xl p-3">
-                <Cover src={next.thumbnail_url} video={next.video_url} className="w-16 h-14 rounded-xl" />
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-bold">{t.home.continue}</p>
-                  <p className="font-extrabold truncate">{next.title}</p>
-                  <p className="text-xs text-[#F7F7FA]/75">{next.duration_minutes} min</p>
-                </div>
-                <span className="w-9 h-9 rounded-full bg-[#F7F7FA] text-[var(--aluno-plum)] flex items-center justify-center"><Play size={16} /></span>
+              <Link className="next-session" to={`/aluno/treinos/${next.id}`}>
+                <span>{next.is_completed ? (locale === 'pt' ? 'Treinar novamente' : 'Train again') : (locale === 'pt' ? 'Próximo treino' : 'Next workout')}</span>
+                <h2>{next.title}</h2>
+                <p><Clock size={15} /> {next.duration_minutes} min · {programLevel(next.level, t.programs.levels)}</p>
+                <strong><Play size={16} fill="currentColor" />{locale === 'pt' ? 'Ver treino' : 'View workout'}</strong>
               </Link>
             )}
+            <Link className="session-summary" to="/aluno/progresso">
+              <Flame size={20} /> <b>{data.stats.current_streak}</b> {data.stats.current_streak === 1 ? t.progress.streakOne : t.progress.streak}
+              <span>{data.stats.total_completed} {locale === 'pt' ? 'sessões' : 'sessions'}</span><ChevronRight size={17} />
+            </Link>
             <div className="flex items-center justify-between mt-6 mb-3">
               <h2 className="font-extrabold text-lg">{t.home.highlights}</h2>
               <Link to="/aluno/treinos" className="text-[var(--aluno-accent)] text-sm font-bold flex items-center">{t.home.seeAll} <ChevronRight size={16} /></Link>
             </div>
             {data.workouts.length === 0 ? <p className="text-[var(--aluno-muted)] text-sm">{t.home.noWorkouts}</p> : (
-              <div className="grid grid-cols-2 gap-3">
-                {data.workouts.slice(0, 4).map((w) => (
+              <div className="session-grid">
+                {data.workouts.slice(0, 6).map((w) => (
                   <Link key={w.id} to={`/aluno/treinos/${w.id}`} className="bg-[var(--aluno-card)] border border-[var(--aluno-line)] rounded-2xl overflow-hidden">
-                    <Cover src={w.thumbnail_url} video={w.video_url} className="h-28 w-full" />
-                    <div className="p-2.5">
+                    <Cover src={w.thumbnail_url} video={w.video_url} className="session-image" />
+                    <div className="session-copy">
                       <p className="font-extrabold text-sm truncate">{w.title}</p>
                       <p className="text-xs text-[var(--aluno-muted)] line-clamp-2 min-h-8">{w.description}</p>
                       <div className="flex items-center gap-1 mt-1 text-xs text-[var(--aluno-muted)]">
@@ -117,7 +119,7 @@ export function HomeScreen() {
   )
 }
 
-const CHIPS = ['casa', 'academia', 'hiit', 'forca', 'mobilidade'] as const
+const CHIPS = ['casa', 'academia', 'hiit', 'forca', 'mobilidade', 'cardio', 'yoga', 'pilates'] as const
 
 export function WorkoutsScreen() {
   const { t } = useStudentCopy()
@@ -135,18 +137,18 @@ export function WorkoutsScreen() {
           <h1 className="text-3xl font-extrabold">{t.workouts.title}</h1>
           <StudentBell />
         </div>
-        <label className="mt-4 flex items-center gap-2 h-11 px-3 rounded-xl bg-[var(--aluno-card)] border border-[var(--aluno-line)] text-[var(--aluno-muted)]">
+        <label className="portal-search mt-4 flex items-center gap-2 h-11 px-3 rounded-xl bg-[var(--aluno-card)] border border-[var(--aluno-line)] text-[var(--aluno-muted)]">
           <Search size={16} aria-hidden />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.workouts.search} aria-label={t.workouts.search} className="bg-transparent flex-1 outline-none text-[var(--aluno-text)] placeholder:text-[var(--aluno-muted)]" />
         </label>
         <div className="flex gap-2 overflow-x-auto py-4">
-          {CHIPS.map((key) => (
-            <button key={key} type="button" onClick={() => setType(type === key ? '' : key)} className={`px-3 h-9 rounded-full text-sm font-bold whitespace-nowrap ${type === key ? 'bg-[var(--aluno-accent)] text-white' : 'bg-[var(--aluno-card)] text-[var(--aluno-text)]'}`}>{chipLabel(key)}</button>
+          {CHIPS.filter(key => data.some(w => w.type === key)).map((key) => (
+            <button key={key} type="button" aria-pressed={type === key} onClick={() => setType(type === key ? '' : key)} className={`px-3 h-9 rounded-full text-sm font-bold whitespace-nowrap ${type === key ? 'bg-[var(--button)] text-white' : 'bg-[var(--aluno-card)] text-[var(--aluno-text)]'}`}>{chipLabel(key) || TYPE[key]}</button>
           ))}
         </div>
         {loading && <p className="text-[var(--aluno-muted)]">{t.workouts.loading}</p>}
         {error && <LoadError message={t.workouts.error} onRetry={reload} retryLabel={t.common.retry} />}
-        <div className="space-y-3 pb-4">
+        <div className="library-grid">
           {rows.map((w) => (
             <Link key={w.id} to={`/aluno/treinos/${w.id}`} className="flex gap-3 bg-[var(--aluno-card)] border border-[var(--aluno-line)] rounded-2xl p-3">
               <div className="flex-1">
@@ -159,7 +161,7 @@ export function WorkoutsScreen() {
               </div>
               <div className="relative w-28 h-20">
                 <Cover src={w.thumbnail_url} video={w.video_url} className="w-full h-full rounded-xl" />
-                <span className="absolute right-1 bottom-1 w-7 h-7 rounded-full bg-[var(--aluno-accent)] text-white flex items-center justify-center"><Play size={14} /></span>
+                <span className="absolute right-1 bottom-1 w-7 h-7 rounded-full bg-[var(--button)] text-white flex items-center justify-center"><Play size={14} /></span>
               </div>
             </Link>
           ))}
@@ -233,10 +235,19 @@ export function ProgramDetailScreen() {
   const [workouts, setWorkouts] = useState<StudentWorkout[]>([])
   const [workoutsReady, setWorkoutsReady] = useState(false)
   useEffect(() => {
+    let mounted = true
     setWorkoutsReady(false)
-    studentContent.program(id).then(setProgram).catch(() => setProgram(null))
-    studentContent.programWorkouts(id).then(setWorkouts).catch(() => setWorkouts([])).finally(() => setWorkoutsReady(true))
+    setProgram(null)
+    setWorkouts([])
+    Promise.all([studentContent.program(id), studentContent.programWorkouts(id)])
+      .then(([plan, rows]) => {
+        if (mounted) { setProgram(plan); setWorkouts(rows) }
+      })
+      .catch(() => { if (mounted) setProgram(null) })
+      .finally(() => { if (mounted) setWorkoutsReady(true) })
+    return () => { mounted = false }
   }, [id])
+  if (workoutsReady && !program) return <div className="p-6"><Back /><p role="alert">{t.home.error}</p></div>
   const done = workouts.filter((w) => w.is_completed).length
   const pct = workouts.length ? Math.round((done / workouts.length) * 100) : 0
   const next = workouts.find((w) => !w.is_completed)
@@ -274,7 +285,7 @@ export function ProgramDetailScreen() {
                 <p className="text-xs text-[var(--aluno-muted)]">{w.duration_minutes} {t.programs.min}</p>
                 <p className={`text-xs ${w.is_completed ? 'text-emerald-400' : 'text-[var(--aluno-muted)]'}`}>{w.is_completed ? t.programs.completed : t.programs.pending}</p>
               </div>
-              <span className="w-9 h-9 rounded-full bg-[var(--aluno-accent)] text-white flex items-center justify-center"><Play size={16} /></span>
+              <span className="w-9 h-9 rounded-full bg-[var(--button)] text-white flex items-center justify-center"><Play size={16} /></span>
             </Link>
           ))}
         </div>
@@ -287,7 +298,7 @@ export function WorkoutDetailScreen() {
   const { t } = useStudentCopy()
   const { id = '' } = useParams()
   const navigate = useNavigate()
-  const { data, error } = useLoad(() => studentContent.workout(id), null as StudentWorkout | null)
+  const { data, error } = useLoad(() => studentContent.workout(id), null as StudentWorkout | null, id)
   if (error || data === null && !error) {
     if (!data && error) return <div className="p-6"><Back variant="plain" /><p className="text-[var(--aluno-accent)] mt-4">{error}</p></div>
   }
@@ -296,11 +307,11 @@ export function WorkoutDetailScreen() {
   const typeLabel = t.workouts[data.type as 'casa' | 'academia' | 'forca' | 'mobilidade'] || TYPE[data.type || ''] || data.type || 'TREINO'
   return (
     <div className="pb-6">
-      <div className="relative h-80">
+      <div className="relative h-80 overflow-hidden rounded-b-3xl">
         <Cover src={data.thumbnail_url} video={data.video_url} className="absolute inset-0 w-full h-full" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[var(--aluno-bg)] via-transparent to-black/20" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-black/10" />
         <div className="absolute top-4 left-4"><Back /></div>
-        <div className="absolute bottom-4 left-4 right-4">
+        <div className="session-info absolute bottom-4 left-4 right-4">
           <p className="text-[var(--aluno-accent)] text-xs font-extrabold tracking-wide">{String(typeLabel).toUpperCase()}</p>
           <h1 className="text-3xl font-extrabold leading-tight">{data.title}</h1>
           <p className="text-sm mt-2 text-[var(--aluno-text)] flex gap-3">
@@ -334,26 +345,34 @@ export function PlayerScreen() {
   const { t } = useStudentCopy()
   const { id = '' } = useParams()
   const navigate = useNavigate()
-  const { data, error: loadError, reload } = useLoad(() => studentContent.workout(id), null as StudentWorkout | null)
+  const { data, error: loadError, reload } = useLoad(() => studentContent.workout(id), null as StudentWorkout | null, id)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [fav, setFav] = useState(false)
   const [videoBroken, setVideoBroken] = useState(false)
   const [videoKey, setVideoKey] = useState(0)
-  const startedAt = useRef(Date.now())
   const [elapsedSec, setElapsedSec] = useState(0)
+  const startedAt = useRef<number | null>(null)
+  const played = useRef(0)
+  const seconds = () => Math.floor((played.current + (
+    startedAt.current == null ? 0 : performance.now() - startedAt.current
+  )) / 1000)
+  const pause = () => {
+    if (startedAt.current !== null) played.current += performance.now() - startedAt.current
+    startedAt.current = null
+    setElapsedSec(seconds())
+  }
   useEffect(() => {
     setVideoBroken(false)
     setError('')
-    startedAt.current = Date.now()
+    startedAt.current = null
+    played.current = 0
     setElapsedSec(0)
-  }, [id, data?.video_url])
-  useEffect(() => {
     const tick = window.setInterval(() => {
-      setElapsedSec(Math.max(1, Math.floor((Date.now() - startedAt.current) / 1000)))
-    }, 1000)
+      if (startedAt.current !== null) setElapsedSec(seconds())
+    }, 250)
     return () => window.clearInterval(tick)
-  }, [id])
+  }, [id, data?.video_url])
   useEffect(() => {
     if (!id) return
     studentContent.favorites().then((rows) => setFav(rows.some((w) => w.id === id))).catch(() => null)
@@ -376,9 +395,9 @@ export function PlayerScreen() {
     }
     setBusy(true)
     setError('')
-    const durationSeconds = Math.max(1, elapsedSec || Math.floor((Date.now() - startedAt.current) / 1000))
+    const durationSeconds = Math.max(1, seconds())
     const calories = Math.max(
-      1,
+      0,
       Math.round((data.calories_estimate || 0) * Math.min(1.5, durationSeconds / catalogSeconds)),
     )
     try {
@@ -397,13 +416,10 @@ export function PlayerScreen() {
       setBusy(false)
     }
   }
-  const clock = useMemo(() => {
-    const m = Math.floor(elapsedSec / 60)
-    const s = elapsedSec % 60
-    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
-  }, [elapsedSec])
+  const clock = [Math.floor(elapsedSec / 60), elapsedSec % 60]
+    .map(n => String(n).padStart(2, '0')).join(':')
   return (
-    <div className="h-full min-h-0 flex flex-col">
+    <div className="session-player">
       <div className="flex items-center justify-between px-4 pt-4">
         <Back />
         <p className="font-bold truncate px-3">{data.title}</p>
@@ -426,12 +442,20 @@ export function PlayerScreen() {
       <div className="flex-1 min-h-0 flex items-center justify-center px-4 py-3">
         {hasVideo ? (
           <video
-            key={videoKey}
+            key={id + ':' + videoKey}
+            poster={data.thumbnail_url || undefined}
+            preload="metadata"
+            onPlaying={() => { startedAt.current ??= performance.now() }}
+            onPause={pause}
+            onWaiting={pause}
+            onSeeking={pause}
+            onEnded={pause}
             src={data.video_url!}
             controls
             playsInline
-            className="max-w-full max-h-full rounded-2xl object-contain bg-black"
+            className="w-full max-h-[60dvh] rounded-2xl object-contain bg-black"
             onError={() => {
+              pause()
               setVideoBroken(true)
               setError(t.player.error)
             }}
@@ -465,7 +489,7 @@ export function PlayerScreen() {
           <p className="text-sm text-[var(--aluno-muted)] mt-3">{t.player.alreadyDone}</p>
         )}
         <div className="mt-4">
-          <PrimaryButton onClick={finish} disabled={busy}>
+          <PrimaryButton onClick={finish} disabled={busy || (hasVideo && elapsedSec < 1)}>
             {busy ? t.player.saving : data.is_completed ? t.player.finishAgain : t.player.finish}
           </PrimaryButton>
         </div>
@@ -529,7 +553,7 @@ export function CompleteScreen() {
   return (
     <div className="min-h-screen px-5 py-8 flex flex-col items-center text-center">
       <AthleteMark className="h-16 w-auto self-start" />
-      <div className="mt-8 w-28 h-28 rounded-full border-4 border-[var(--aluno-accent)] flex items-center justify-center text-5xl text-[var(--aluno-accent)]">✓</div>
+      <div className="completion-mark"><Trophy size={42} /></div>
       <h1 className="text-3xl font-extrabold mt-6">{t.done.title}</h1>
       <p className="text-[var(--aluno-muted)] mt-2">{t.done.body}</p>
       <div className="grid grid-cols-3 gap-2 w-full mt-6 bg-[var(--aluno-card)] border border-[var(--aluno-line)] rounded-2xl p-4">
@@ -602,8 +626,8 @@ export function ProgressScreen() {
   return (
     <TabsFrame>
       <div className="px-4 pt-5 pb-4">
-        <div className="flex justify-between items-center"><AthleteMark className="h-14 w-auto" /><StudentBell /></div>
-        <h1 className="text-3xl font-extrabold mt-2">{t.progress.title}</h1>
+        <div className="flex justify-between items-center"><h1 className="text-3xl font-extrabold">{t.progress.title}</h1><StudentBell /></div>
+
         {loading && <p className="text-[var(--aluno-muted)] mt-4">{t.progress.loading}</p>}
         {error && <LoadError message={error} onRetry={() => setTick((n) => n + 1)} retryLabel={t.common.retry} />}
         {!loading && !error && (
@@ -661,7 +685,7 @@ export function ProgressScreen() {
 }
 
 function Mini({ label, value }: { label: string; value: string }) {
-  return <div className="bg-[var(--aluno-card)] border border-[var(--aluno-line)] rounded-xl p-2"><p className="text-[11px] text-[var(--aluno-muted)]">{label}</p><p className="font-extrabold">{value}</p></div>
+  return <div className="ma-mini"><p className="text-[11px] text-[var(--aluno-muted)]">{label}</p><p className="font-extrabold">{value}</p></div>
 }
 
 export function FavoritesScreen() {
@@ -699,11 +723,19 @@ export function HistoryScreen() {
   const { t, locale } = useStudentCopy()
   const dateLocale = locale === 'en' ? enUS : ptBR
   const [tab, setTab] = useState<'week' | 'month'>('week')
+  const [error, setError] = useState(false)
   const [history, setHistory] = useState<Record<string, HistoryItem[]>>({})
   const [loading, setLoading] = useState(true)
   useEffect(() => {
     setLoading(true)
-    studentContent.history(tab === 'week' ? 7 : 31).then(setHistory).finally(() => setLoading(false))
+    let active = true
+    setHistory({})
+    setError(false)
+    studentContent.history(tab === 'week' ? 7 : 31)
+      .then(rows => { if (active) setHistory(rows) })
+      .catch(() => { if (active) setError(true) })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
   }, [tab])
   const dates = Object.keys(history).sort((a, b) => (a < b ? 1 : -1))
   return (
@@ -714,6 +746,7 @@ export function HistoryScreen() {
         <button type="button" className={tab === 'week' ? 'text-[var(--aluno-accent)] border-b-2 border-[var(--aluno-accent)] pb-2' : 'text-[var(--aluno-muted)] pb-2'} onClick={() => setTab('week')}>{t.history.week}</button>
         <button type="button" className={tab === 'month' ? 'text-[var(--aluno-accent)] border-b-2 border-[var(--aluno-accent)] pb-2' : 'text-[var(--aluno-muted)] pb-2'} onClick={() => setTab('month')}>{t.history.month}</button>
       </div>
+      {error && <p role="alert">{t.progress.error}</p>}
       {loading && <p className="text-[var(--aluno-muted)] mt-4">{t.history.loading}</p>}
       <div className="space-y-3 mt-4">
         {dates.flatMap((date) => (history[date] || []).map((item) => (
@@ -723,7 +756,7 @@ export function HistoryScreen() {
             <p className="text-xs text-[var(--aluno-muted)]">{Math.max(1, Math.round(item.duration_seconds / 60))} {t.history.min}</p>
           </Link>
         )))}
-        {!loading && dates.length === 0 && <EmptyState icon={<Clock size={24} />} title={t.history.empty} />}
+        {!loading && !error && dates.length === 0 && <EmptyState icon={<Clock size={24} />} title={t.history.empty} />}
       </div>
     </div>
   )
@@ -749,7 +782,7 @@ export function ProfileScreen() {
   return (
     <TabsFrame>
       <div className="px-4 pt-4 pb-6">
-        <div className="flex justify-between"><Link to="/aluno/configuracoes"><Settings className="text-[var(--aluno-accent)]" /></Link><StudentBell /></div>
+        <div className="flex justify-between"><Link aria-label={t.settings.title} to="/aluno/configuracoes"><Settings className="text-[var(--aluno-accent)]" /></Link><StudentBell /></div>
         <div className="mx-auto mt-2 w-28 h-28 rounded-full border-[3px] border-[var(--aluno-accent)] overflow-hidden bg-[var(--aluno-card)] flex items-center justify-center text-3xl font-extrabold text-[var(--aluno-accent)]">
           {user?.avatar_url ? <img src={user.avatar_url} alt="" className="w-full h-full object-cover" /> : name.slice(0, 1)}
         </div>
@@ -807,15 +840,15 @@ export function SettingsScreen() {
         <div className="bg-[var(--aluno-card)] border border-[var(--aluno-line)] rounded-2xl p-3">
           <p className="font-bold">{t.settings.theme}</p>
           <div className="flex gap-2 mt-2">
-            <button type="button" onClick={() => setStudentTheme('dark')} className={`px-3 h-9 rounded-full text-sm font-bold ${theme === 'dark' ? 'bg-[var(--aluno-accent)] text-white' : 'bg-[var(--aluno-bg)] text-[var(--aluno-text)]'}`}>{t.settings.themeDark}</button>
-            <button type="button" onClick={() => setStudentTheme('light')} className={`px-3 h-9 rounded-full text-sm font-bold ${theme === 'light' ? 'bg-[var(--aluno-accent)] text-white' : 'bg-[var(--aluno-bg)] text-[var(--aluno-text)]'}`}>{t.settings.themeLight}</button>
+            <button type="button" onClick={() => setStudentTheme('dark')} className={`px-3 h-9 rounded-full text-sm font-bold ${theme === 'dark' ? 'bg-[var(--button)] text-white' : 'bg-[var(--aluno-bg)] text-[var(--aluno-text)]'}`}>{t.settings.themeDark}</button>
+            <button type="button" onClick={() => setStudentTheme('light')} className={`px-3 h-9 rounded-full text-sm font-bold ${theme === 'light' ? 'bg-[var(--button)] text-white' : 'bg-[var(--aluno-bg)] text-[var(--aluno-text)]'}`}>{t.settings.themeLight}</button>
           </div>
         </div>
         <div className="bg-[var(--aluno-card)] border border-[var(--aluno-line)] rounded-2xl p-3">
           <p className="font-bold">{t.settings.language}</p>
           <div className="flex gap-2 mt-2">
-            <button type="button" onClick={() => setLocale('pt')} className={`px-3 h-9 rounded-full text-sm font-bold ${locale === 'pt' ? 'bg-[var(--aluno-accent)] text-white' : 'bg-[var(--aluno-bg)] text-[var(--aluno-text)]'}`}>PT</button>
-            <button type="button" onClick={() => setLocale('en')} className={`px-3 h-9 rounded-full text-sm font-bold ${locale === 'en' ? 'bg-[var(--aluno-accent)] text-white' : 'bg-[var(--aluno-bg)] text-[var(--aluno-text)]'}`}>EN</button>
+            <button type="button" onClick={() => setLocale('pt')} className={`px-3 h-9 rounded-full text-sm font-bold ${locale === 'pt' ? 'bg-[var(--button)] text-white' : 'bg-[var(--aluno-bg)] text-[var(--aluno-text)]'}`}>PT</button>
+            <button type="button" onClick={() => setLocale('en')} className={`px-3 h-9 rounded-full text-sm font-bold ${locale === 'en' ? 'bg-[var(--button)] text-white' : 'bg-[var(--aluno-bg)] text-[var(--aluno-text)]'}`}>EN</button>
           </div>
         </div>
         <div className="bg-[var(--aluno-card)] border border-[var(--aluno-line)] rounded-2xl p-3"><p className="font-bold">{t.settings.about}</p><p className="text-xs text-[var(--aluno-muted)]">{t.settings.aboutSub}</p></div>

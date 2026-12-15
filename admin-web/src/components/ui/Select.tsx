@@ -7,7 +7,7 @@ interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
 
 const Select = forwardRef<HTMLSelectElement, SelectProps>(({ className, error, children, ...props }, ref) => {
   return (
-    <div className="w-full">
+    <div className="ma-select">
       <select
         ref={ref}
         className={clsx(

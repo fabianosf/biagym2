@@ -7,5 +7,6 @@ export default defineConfig({
   use: {
     baseURL: process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:3010',
     trace: 'off',
+    launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH },
   },
 })

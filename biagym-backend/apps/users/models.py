@@ -88,15 +88,15 @@ class User(AbstractUser):
         ]
         constraints = [
             CheckConstraint(
-                check=Q(current_streak__gte=0) & Q(longest_streak__gte=0),
+                condition=Q(current_streak__gte=0) & Q(longest_streak__gte=0),
                 name='users_streak_non_negative',
             ),
             CheckConstraint(
-                check=Q(weight__isnull=True) | Q(weight__gt=0),
+                condition=Q(weight__isnull=True) | Q(weight__gt=0),
                 name='users_weight_positive',
             ),
             CheckConstraint(
-                check=Q(height__isnull=True) | Q(height__gt=0),
+                condition=Q(height__isnull=True) | Q(height__gt=0),
                 name='users_height_positive',
             ),
         ]

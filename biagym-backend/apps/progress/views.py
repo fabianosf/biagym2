@@ -1,4 +1,4 @@
-from rest_framework import viewsets, status
+from rest_framework import serializers, viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
@@ -16,6 +16,8 @@ class WorkoutProgressViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
+        if getattr(self, 'swagger_fake_view', False):
+            return WorkoutProgress.objects.none()
         user = self.request.user
 
         if user.role == User.Role.ADMIN:
@@ -51,7 +53,9 @@ class WorkoutProgressViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=['get'])
     def history(self, request):
         user_id = request.query_params.get('user')
-        days = int(request.query_params.get('days', 30))
+        days = serializers.IntegerField(min_value=1, max_value=366).run_validation(
+            request.query_params.get('days', 30)
+        )
 
         if user_id and request.user.role != User.Role.ADMIN:
             raise PermissionDenied('Apenas administradores podem consultar histórico de outros usuários.')
@@ -79,6 +83,8 @@ class FavoriteViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated, IsStudentUser]
 
     def get_queryset(self):
+        if getattr(self, 'swagger_fake_view', False):
+            return Favorite.objects.none()
         from django.db.models import Q
         from apps.assignments.models import StudentAssignment
 

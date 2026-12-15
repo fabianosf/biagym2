@@ -21,3 +21,7 @@ env/
 .cursor/
 
 cloudflared.exe
+
+.demo-credentials
+playwright-report/
+test-results/

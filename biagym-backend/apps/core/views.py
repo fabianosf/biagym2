@@ -1,10 +1,12 @@
 import os
+from drf_spectacular.utils import extend_schema, inline_serializer
+from rest_framework import serializers
 import uuid
 from pathlib import Path
 
 from django.conf import settings
-from django.http import FileResponse, Http404
-from django.views.static import serve as django_serve
+from django.http import Http404
+from .delivery import can_view_media, stream_file
 from rest_framework import status
 from rest_framework.decorators import api_view, parser_classes, permission_classes
 from rest_framework.parsers import FormParser, MultiPartParser
@@ -52,6 +54,14 @@ def _safe_media_path(relative: str) -> Path:
     return full
 
 
+@extend_schema(
+    request=inline_serializer('UploadRequest', fields={
+        'file': serializers.FileField(), 'folder': serializers.CharField(required=False),
+    }),
+    responses=inline_serializer('UploadResult', fields={
+        'url': serializers.URLField(), 'path': serializers.CharField(),
+    }),
+)
 @api_view(['POST'])
 @permission_classes([IsAuthenticated, IsAdminUser])
 @parser_classes([MultiPartParser, FormParser])
@@ -101,6 +111,7 @@ def upload_media(request):
     return Response({'url': url, 'path': relative_path})
 
 
+@extend_schema(responses={200: bytes, 206: bytes})
 @api_view(['GET', 'HEAD'])
 @permission_classes([IsAuthenticated])
 def serve_protected_media(request, path: str):
@@ -109,11 +120,6 @@ def serve_protected_media(request, path: str):
         full = _safe_media_path(path)
     except ValueError as exc:
         raise Http404('Not found') from exc
-    if not full.is_file():
+    if not full.is_file() or not can_view_media(request.user, path):
         raise Http404('Not found')
-    return FileResponse(open(full, 'rb'), as_attachment=False)
-
-
-def serve_media_debug(request, path: str):
-    """DEBUG-only static serve (no auth) for local notebook workflows."""
-    return django_serve(request, path, document_root=settings.MEDIA_ROOT)
+    return stream_file(request, full)

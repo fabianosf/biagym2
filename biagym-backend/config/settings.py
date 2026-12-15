@@ -78,6 +78,7 @@ INSTALLED_APPS = [
     'dj_rest_auth',
     'allauth',
     'allauth.account',
+    'allauth.socialaccount',  # dj-rest-auth registration schema imports these models; no providers enabled
     'django_filters',
     'drf_spectacular',
 
@@ -125,6 +126,16 @@ TEMPLATES = [
 WSGI_APPLICATION = 'config.wsgi.application'
 
 DATABASE_URL = config('DATABASE_URL', default='sqlite:///db.sqlite3')
+ENVIRONMENT = config('BIAGYM_ENV', default='development' if DEBUG else 'standalone')
+if ENVIRONMENT == 'production':
+    if DEBUG or not DATABASE_URL.startswith(('postgresql://', 'postgres://')):
+        raise ValueError('Produção exige DEBUG=False e DATABASE_URL PostgreSQL.')
+    if not config('ALLOWED_HOSTS', default='').strip() or '*' in ALLOWED_HOSTS:
+        raise ValueError('Defina os domínios de produção em ALLOWED_HOSTS.')
+    if not config('JWT_SECRET_KEY', default=SECRET_KEY).strip():
+        raise ValueError('Defina JWT_SECRET_KEY ou remova a variável para usar SECRET_KEY.')
+    if not SECRET_KEY.strip() or len(SECRET_KEY) < 50:
+        raise ValueError('Use uma SECRET_KEY de produção com 50 ou mais caracteres.')
 
 if DATABASE_URL.startswith('postgres'):
     DATABASES = {'default': dj_database_url.config(default=DATABASE_URL, conn_max_age=600)}
@@ -150,7 +161,10 @@ USE_TZ = True
 
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
+}
 
 MEDIA_URL = '/media/'
 _media_root = config('MEDIA_ROOT', default='')
@@ -188,7 +202,7 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.IsAuthenticated',
     ],
-    'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
+    'DEFAULT_PAGINATION_CLASS': 'apps.core.pagination.StandardResultsSetPagination',
     'PAGE_SIZE': 20,
     'DEFAULT_FILTER_BACKENDS': [
         'django_filters.rest_framework.DjangoFilterBackend',
@@ -204,7 +218,15 @@ REST_FRAMEWORK = {
 
 SPECTACULAR_SETTINGS = {
     'SERVE_PERMISSIONS': ['apps.users.permissions.SchemaAccessPermission'],
-    'SERVE_AUTHENTICATION': [],
+    'SERVE_AUTHENTICATION': ['apps.users.jwt_cookies.DualJWTCookieAuthentication'],
+    'ENUM_NAME_OVERRIDES': {
+        'ProgramLevel': 'apps.programs.models.Program.Level',
+        'WorkoutLevel': 'apps.workouts.models.Workout.Level',
+        'AccountStatus': 'apps.users.models.User.Status',
+        'AssignmentStatus': 'apps.assignments.models.StudentAssignment.Status',
+        'WorkoutType': 'apps.workouts.models.Workout.Type',
+        'NotificationType': 'apps.notifications.models.Notification.Type',
+    },
 }
 
 # ─── Simple JWT ───────────────────────────────────────────────────────────────
@@ -228,28 +250,32 @@ SIMPLE_JWT = {
 
 _jwt_cookie_domain = config('JWT_COOKIE_DOMAIN', default='').strip() or None
 
+# Only the explicitly selected local HTTP stack may opt out of TLS cookies.
+SECURE_COOKIES = not DEBUG and ENVIRONMENT != 'homolog-local'
 REST_AUTH = {
     'USE_JWT': True,
     'JWT_AUTH_COOKIE': 'biagym-access',
     'JWT_AUTH_REFRESH_COOKIE': 'biagym-refresh',
     'JWT_AUTH_REFRESH_COOKIE_PATH': '/',
     'JWT_AUTH_HTTPONLY': True,
-    'JWT_AUTH_SECURE': not DEBUG,
+    'JWT_AUTH_SECURE': SECURE_COOKIES,
     'JWT_AUTH_SAMESITE': 'Lax',
     'JWT_AUTH_COOKIE_DOMAIN': _jwt_cookie_domain,
     'JWT_AUTH_RETURN_EXPIRATION': True,
     'JWT_AUTH_COOKIE_USE_CSRF': True,
     'TOKEN_MODEL': None,
+    'SESSION_LOGIN': False,
+    'OLD_PASSWORD_FIELD_ENABLED': True,
     'USER_DETAILS_SERIALIZER': 'apps.users.serializers.UserSerializer',
     'LOGIN_SERIALIZER': 'apps.users.auth_serializers.StatusAwareLoginSerializer',
 }
 
 # CSRF cookie readable by the SPA so axios can send X-CSRFToken
 CSRF_COOKIE_HTTPONLY = False
-CSRF_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = SECURE_COOKIES
 CSRF_COOKIE_SAMESITE = 'Lax'
 CSRF_COOKIE_DOMAIN = _jwt_cookie_domain
-SESSION_COOKIE_SECURE = not DEBUG
+SESSION_COOKIE_SECURE = SECURE_COOKIES
 SESSION_COOKIE_SAMESITE = 'Lax'
 
 # ─── django-allauth ───────────────────────────────────────────────────────────

@@ -1,13 +1,9 @@
-import { usePreferencesStore } from '../store/preferencesStore'
-
-export function BrandLogo({ className = 'h-14 w-auto' }: { className?: string }) {
-  const theme = usePreferencesStore((s) => s.theme)
-  const src = theme === 'dark' ? '/logo-escuro.jpg' : '/logo-branco.jpg'
+/** Reuse the official MA artwork; crop its white margin with CSS. */
+export function BrandLogo({ className = '', compact = false }: { className?: string; compact?: boolean }) {
   return (
-    <img
-      src={src}
-      alt="Mãe Atleta"
-      className={`object-contain bg-[var(--app-page)] ${className}`}
-    />
+    <span className={`ma-brand ${className}`} role="img" aria-label="Mãe Atleta">
+      <span className="ma-monogram" aria-hidden="true" />
+      {!compact && <span aria-hidden="true">Mãe Atleta</span>}
+    </span>
   )
 }

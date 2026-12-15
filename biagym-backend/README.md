@@ -1,64 +1,8 @@
-# BiaGym Backend API
+# BiaGym API
 
-API Django REST Framework para o sistema BiaGym.
+Django 5.2 e Django REST Framework. Siga as instruções de [instalação, demonstração e testes](../README.md) e de [implantação](../deploy/RELEASE.md). As versões instaladas no contêiner são as de `requirements.lock`.
 
-## 🚀 Stack
-
-- Django 4.2+
-- Django REST Framework
-- PostgreSQL
-- JWT Authentication
-- Supabase Storage (para vídeos)
-
-## 📦 Instalação
-
-```bash
-# Criar ambiente virtual
-python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
-
-# Instalar dependências
-pip install -r requirements.txt
-
-# Configurar .env
-cp .env.example .env
-# Editar .env com suas configurações
-
-# Rodar migrations
-python manage.py makemigrations
-python manage.py migrate
-
-# Criar usuários de exemplo (seed)
-python manage.py seed_users
-
-# Rodar servidor
-python manage.py runserver
-```
-
-## 🔐 Autenticação
-
-A autenticação é feita via JWT tokens.
-
-### Login (Email + Código de Acesso)
-```bash
-POST /api/users/login_with_code/
-Content-Type: application/json
-
-{
-  "email": "aluno@exemplo.com",
-  "access_code": "ABC12345"
-}
-```
-
-### Refresh Token
-```bash
-POST /api/users/token/refresh/
-Content-Type: application/json
-
-{
-  "refresh": "seu_refresh_token"
-}
-```
+A interface usa cookies HttpOnly e CSRF. No primeiro acesso, o código valida a conta pendente; só a criação da senha conclui a ativação. A renovação é feita em `POST /api/auth/token/refresh/`, e o encerramento em `POST /api/auth/logout/`.
 
 ## 📚 Endpoints Principais
 
@@ -79,8 +23,8 @@ Content-Type: application/json
 - `GET /api/users/` - Listar usuários
 - `PATCH /api/users/{id}/status/` - Ativar/bloquear aluno
 - `GET /api/users/{id}/assignments/` - Ver atribuições do aluno
-- `POST /api/access-codes/generate/` - Gerar códigos de acesso
-- `GET /api/access-codes/` - Listar códigos
+- `POST /api/users/access-codes/generate/` - Gerar códigos de acesso
+- `GET /api/users/access-codes/` - Listar códigos
 - `POST /api/programs/` - Criar programa
 - `POST /api/workouts/` - Criar treino
 - `POST /api/assignments/bulk_assign/` - Atribuir conteúdo em massa
@@ -113,10 +57,3 @@ biagym-backend/
 
 - **admin**: Acesso total ao sistema
 - **student**: Acesso restrito ao conteúdo atribuído
-
-## 📡 Webhooks
-
-A API suporta notificações via Celery para:
-- Novas atribuições de conteúdo
-- Atualizações de progresso
-- Conquistas de streak

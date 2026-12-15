@@ -1,306 +1,157 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  Users,
-  Dumbbell,
-  ListChecks,
-  Key,
-  TrendingUp,
-  UserCheck,
-  UserX,
-  Clock,
-  Target,
-  Flame,
+  Users, Dumbbell, Layers3, KeyRound, UserPlus, Plus, ArrowUpRight, ChevronRight,
+  CheckCircle2, ClipboardList, type LucideIcon,
 } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+import { AreaChart, Area, Tooltip, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from 'recharts'
 import { MainLayout } from '../layouts/MainLayout'
 import { Card, CardHeader, CardTitle } from '../components/ui/Card'
 import { StatusBadge } from '../components/ui/Badge'
 import { DataLoadError } from '../components/DataLoadError'
 import { useDashboardStats } from '../hooks/useDashboardStats'
 import { useChartTheme } from '../hooks/useChartTheme'
-import { chartColors } from '../theme/brand'
-import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Cell,
-  LineChart,
-  Line,
-} from 'recharts'
+import { useAdminAuthStore } from '../store/adminAuthStore'
+import { useTranslation } from '../i18n/useTranslation'
+import type { DashboardStats } from '../types'
 
-interface StatCardProps {
-  title: string
-  value: number | string
-  icon: LucideIcon
-  color: string
-  bg: string
-  to?: string
-  sub?: string
+function Metric({ title, value, icon: Icon, to }: { title: string; value: number; icon: LucideIcon; to: string }) {
+  return <Link to={to} className="dash-metric">
+    <span className="metric-symbol"><Icon size={20} /></span>
+    <span><span>{title}</span><b>{value.toLocaleString('pt-BR')}</b></span>
+    <ArrowUpRight className="metric-arrow" size={16} />
+  </Link>
 }
 
-function StatCard({ title, value, icon: Icon, color, bg, to, sub }: StatCardProps) {
-  const content = (
-    <Card className={to ? 'hover:shadow-md transition-shadow' : undefined}>
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-sm text-gray-500 dark:text-gray-400 font-medium">{title}</p>
-          <p className="text-3xl font-black text-gray-900 dark:text-gray-50 mt-1 tabular-nums">{value}</p>
-          {sub && <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">{sub}</p>}
-        </div>
-        <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${bg}`}>
-          <Icon size={22} className={color} />
-        </div>
+function Activity({ stats, pt }: { stats: DashboardStats; pt: boolean }) {
+  const [days, setDays] = useState(14)
+  const chart = useChartTheme()
+  const data = stats.completions_by_day.slice(-days)
+  const label = pt ? 'Treinos concluídos' : 'Workouts completed'
+  const count = data.reduce((sum, d) => sum + d.count, 0)
+  return <Card className="dash-activity">
+    <CardHeader>
+      <CardTitle>{label}</CardTitle>
+      <div className="period-choice">
+        {[7, 14].map(n => <button key={n} onClick={() => setDays(n)} aria-pressed={days === n}>{n} {pt ? 'dias' : 'days'}</button>)}
       </div>
-    </Card>
-  )
-  if (to) return <Link to={to}>{content}</Link>
-  return content
+    </CardHeader>
+    <p className="dash-total">{count} <span>{pt ? 'no período' : 'in this period'}</span></p>
+    <div role="img" aria-label={data.map(d => `${d.label}: ${d.count}`).join('; ')} className="dash-chart">
+      <ResponsiveContainer width="100%" height="100%">
+        <AreaChart data={data} margin={{ left: -24, right: 16, top: 12, bottom: 0 }}>
+          <defs>
+            <linearGradient id="activity-fill" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0%" stopColor="var(--accent)" stopOpacity=".24" />
+              <stop offset="100%" stopColor="var(--accent)" stopOpacity=".01" />
+            </linearGradient>
+          </defs>
+          <CartesianGrid vertical={false} stroke="var(--stroke)" strokeDasharray="4 5" />
+          <XAxis dataKey="label" axisLine={false} tickLine={false} tickMargin={10} minTickGap={17} tick={{ fontSize: 11, fill: chart.axis }} />
+          <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: chart.axis }} />
+          <Tooltip contentStyle={{ borderRadius: 12, borderColor: chart.tooltipBorder, background: chart.tooltipBg, color: chart.tooltipText }} />
+          <Area name={label} type="monotone" dataKey="count" stroke="var(--accent)" strokeWidth={2.75}
+            fill="url(#activity-fill)" activeDot={{ r: 5 }} isAnimationActive={false} />
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
+  </Card>
+}
+
+function Accounts({ stats, pt }: { stats: DashboardStats; pt: boolean }) {
+  const states = [
+    { name: pt ? 'Ativas' : 'Active', status: 'active', value: stats.active_students, color: 'var(--accent)' },
+    { name: pt ? 'Pendentes' : 'Pending', status: 'pending', value: stats.pending_students, color: '#e39a48' },
+    { name: pt ? 'Bloqueadas' : 'Blocked', status: 'blocked', value: stats.blocked_students, color: '#a29aaa' },
+  ]
+  const pct = 100 / (stats.total_students || 1)
+  let position = 0
+  const stops = states.map(s => {
+    const start = position
+    position += s.value * pct
+    return `${s.color} ${start}% ${position}%`
+  })
+  return <Card className="dash-accounts">
+    <CardHeader><CardTitle>{pt ? 'Status das alunas' : 'Member status'}</CardTitle>
+      <Link to="/alunos" className="text-link">{pt ? 'Ver todas' : 'See all'} <ChevronRight size={15} /></Link>
+    </CardHeader>
+    <div className="status-body">
+      <div className="status-ring" style={{ background: stats.total_students ? `conic-gradient(${stops.join(',')})` : 'var(--track)' }}>
+        <div><strong>{stats.activation_rate}%</strong><span>{pt ? 'ativação' : 'activation'}</span></div>
+      </div>
+      <div className="status-list">
+        {states.map(s => <Link key={s.status} to={`/alunos?status=${s.status}`}>
+          <i style={{ background: s.color }} />{s.name}<b>{s.value}</b>
+        </Link>)}
+      </div>
+    </div>
+  </Card>
 }
 
 export default function Dashboard() {
   const { stats, loading, error, reload } = useDashboardStats()
-  const chart = useChartTheme()
-
-  const studentChartData = stats
-    ? [
-        { name: 'Ativos', value: stats.active_students, fill: '#22c55e' },
-        { name: 'Pendentes', value: stats.pending_students, fill: '#f59e0b' },
-        { name: 'Bloqueados', value: stats.blocked_students, fill: '#ef4444' },
-      ]
-    : []
-
-  if (loading) {
-    return (
-      <MainLayout title="Dashboard">
-        <div className="flex items-center justify-center h-64">
-          <div className="animate-spin w-10 h-10 border-4 border-primary-600 border-t-transparent rounded-full" />
-        </div>
-      </MainLayout>
-    )
-  }
-
-  if (!stats) {
-    return (
-      <MainLayout title="Dashboard" subtitle="Visão geral do sistema">
-        <DataLoadError
-          message={error ?? 'Não foi possível carregar os dados. Verifique se a API está rodando.'}
-          onRetry={reload}
-          loading={loading}
-        />
-      </MainLayout>
-    )
-  }
-
+  const user = useAdminAuthStore(s => s.user)
+  const { locale, t } = useTranslation()
+  const pt = locale === 'pt'
+  const date = new Intl.DateTimeFormat(pt ? 'pt-BR' : 'en-US', {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Sao_Paulo',
+  }).format(new Date())
+  const name = user?.first_name?.trim()
+  const shortcuts = [
+    { to: '/programas/novo', label: pt ? 'Novo programa' : 'New program', Icon: Layers3 },
+    { to: '/codigos/gerar', label: pt ? 'Gerar códigos' : 'Create codes', Icon: KeyRound },
+    { to: '/atribuicoes', label: pt ? 'Atribuições' : 'Assignments', Icon: ClipboardList, count: stats?.total_assignments },
+    { to: '/analises', label: pt ? 'Treinos nesta semana' : 'Sessions this week', Icon: CheckCircle2, count: stats?.completions_this_week },
+  ]
   return (
-    <MainLayout title="Dashboard" subtitle="Visão geral do sistema">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <StatCard
-          title="Total de Alunos"
-          value={stats.total_students}
-          icon={Users}
-          color="text-primary-600"
-          bg="bg-primary-50 dark:bg-primary-950/40"
-          to="/alunos"
-        />
-        <StatCard
-          title="Alunos Ativos"
-          value={stats.active_students}
-          icon={UserCheck}
-          color="text-green-600"
-          bg="bg-green-50 dark:bg-green-950/40"
-          sub={`${stats.activation_rate}% ativação`}
-          to="/alunos?status=active"
-        />
-        <StatCard
-          title="Pendentes"
-          value={stats.pending_students}
-          icon={Clock}
-          color="text-yellow-600"
-          bg="bg-yellow-50 dark:bg-yellow-950/40"
-          to="/alunos?status=pending"
-        />
-        <StatCard
-          title="Bloqueados"
-          value={stats.blocked_students}
-          icon={UserX}
-          color="text-red-600"
-          bg="bg-red-50 dark:bg-red-950/40"
-          to="/alunos?status=blocked"
-        />
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <StatCard
-          title="Programas"
-          value={stats.total_programs}
-          icon={ListChecks}
-          color="text-purple-600"
-          bg="bg-purple-50 dark:bg-purple-950/40"
-          to="/programas"
-        />
-        <StatCard
-          title="Treinos"
-          value={stats.total_workouts}
-          icon={Dumbbell}
-          color="text-blue-600"
-          bg="bg-blue-50 dark:bg-blue-950/40"
-          to="/treinos"
-        />
-        <StatCard
-          title="Atribuições"
-          value={stats.total_assignments}
-          icon={Target}
-          color="text-indigo-600"
-          bg="bg-indigo-50 dark:bg-indigo-950/40"
-          sub={`${stats.active_assignments} ativas`}
-          to="/atribuicoes"
-        />
-        <StatCard
-          title="Treinos Completos"
-          value={stats.total_completions}
-          icon={Flame}
-          color="text-orange-600"
-          bg="bg-orange-50 dark:bg-orange-950/40"
-          sub={`${stats.completions_this_week} esta semana`}
-          to="/analises"
-        />
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>Status dos Alunos</CardTitle>
-          </CardHeader>
-          <ResponsiveContainer width="100%" height={200}>
-            <BarChart data={studentChartData} barSize={36}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chart.grid} />
-              <XAxis dataKey="name" tick={{ fontSize: 12, fill: chart.axis }} />
-              <YAxis tick={{ fontSize: 12, fill: chart.axis }} allowDecimals={false} />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: chart.tooltipBg,
-                  borderColor: chart.tooltipBorder,
-                  color: chart.tooltipText,
-                }}
-              />
-              <Bar dataKey="value" radius={[6, 6, 0, 0]}>
-                {studentChartData.map((entry, i) => (
-                  <Cell key={i} fill={entry.fill} />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Completos (14 dias)</CardTitle>
-          </CardHeader>
-          <ResponsiveContainer width="100%" height={200}>
-            <LineChart data={stats.completions_by_day}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chart.grid} />
-              <XAxis dataKey="label" tick={{ fontSize: 10, fill: chart.axis }} />
-              <YAxis tick={{ fontSize: 12, fill: chart.axis }} allowDecimals={false} />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: chart.tooltipBg,
-                  borderColor: chart.tooltipBorder,
-                  color: chart.tooltipText,
-                }}
-              />
-              <Line
-                type="monotone"
-                dataKey="count"
-                stroke={chartColors.primary}
-                strokeWidth={2}
-                dot={{ fill: chartColors.primary, r: 3 }}
-              />
-            </LineChart>
-          </ResponsiveContainer>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Cadastros Recentes</CardTitle>
-            <Link to="/alunos" className="text-sm text-primary-600 hover:underline font-medium">
-              Ver todos
-            </Link>
-          </CardHeader>
-          <div className="space-y-3">
-            {stats.recent_signups.length === 0 && (
-              <p className="text-sm text-gray-400 text-center py-4">Nenhum aluno ainda</p>
-            )}
-            {stats.recent_signups.map((student) => (
-              <Link
-                key={student.id}
-                to={`/alunos/${student.id}`}
-                className="flex items-center gap-3 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800/60 -mx-1 px-1 py-0.5"
-              >
-                <div className="w-8 h-8 rounded-full bg-primary-600 flex items-center justify-center flex-shrink-0">
-                  <span className="text-white text-xs font-bold">
-                    {student.first_name?.[0]?.toUpperCase() ?? '?'}
-                  </span>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
-                    {student.first_name} {student.last_name}
-                  </p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{student.email}</p>
-                </div>
-                <StatusBadge status={student.status} />
-              </Link>
-            ))}
-          </div>
-        </Card>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Ações Rápidas</CardTitle>
-        </CardHeader>
-        <div className="flex flex-wrap gap-3">
-          <Link
-            to="/alunos/nova"
-            className="flex items-center gap-2 px-4 py-2 bg-primary-50 dark:bg-primary-950/40 text-primary-700 dark:text-primary-300 rounded-lg text-sm font-medium hover:bg-primary-100 dark:hover:bg-primary-950/60 transition-colors"
-          >
-            <Users size={16} /> Nova aluna
-          </Link>
-          <Link
-            to="/alunos"
-            className="flex items-center gap-2 px-4 py-2 bg-primary-50 dark:bg-primary-950/40 text-primary-700 dark:text-primary-300 rounded-lg text-sm font-medium hover:bg-primary-100 dark:hover:bg-primary-950/60 transition-colors"
-          >
-            <Users size={16} /> Gerenciar Alunos
-          </Link>
-          <Link
-            to="/codigos"
-            className="flex items-center gap-2 px-4 py-2 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 rounded-lg text-sm font-medium hover:bg-indigo-100 transition-colors"
-          >
-            <Key size={16} /> Gerar Códigos
-          </Link>
-          <Link
-            to="/programas/novo"
-            className="flex items-center gap-2 px-4 py-2 bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 rounded-lg text-sm font-medium hover:bg-purple-100 transition-colors"
-          >
-            <ListChecks size={16} /> Novo Programa
-          </Link>
-          <Link
-            to="/treinos/novo"
-            className="flex items-center gap-2 px-4 py-2 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 rounded-lg text-sm font-medium hover:bg-blue-100 transition-colors"
-          >
-            <Dumbbell size={16} /> Novo Treino
-          </Link>
-          <Link
-            to="/analises"
-            className="flex items-center gap-2 px-4 py-2 bg-green-50 dark:bg-green-950/40 text-green-700 dark:text-green-300 rounded-lg text-sm font-medium hover:bg-green-100 transition-colors"
-          >
-            <TrendingUp size={16} /> Ver análises
-          </Link>
+    <MainLayout title={t('nav.dashboard')}>
+      <div className="dash-head">
+        <div>
+          <h2>{pt ? 'Olá' : 'Hello'}{name ? `, ${name}` : ''}<span>.</span></h2>
+          <p>{date}</p>
         </div>
-      </Card>
+        <div className="dash-buttons">
+          <Link to="/treinos/novo" className="btn-secondary"><Plus size={18} />{pt ? 'Novo treino' : 'New workout'}</Link>
+          <Link to="/alunos/nova" className="btn-primary"><UserPlus size={17} />{pt ? 'Nova aluna' : 'New member'}</Link>
+        </div>
+      </div>
+      {loading ? <div className="dash-loading" role="status" aria-label={pt ? 'Carregando' : 'Loading'} />
+        : !stats ? <DataLoadError message={error ?? 'Não foi possível carregar os dados.'} onRetry={reload} loading={loading} />
+        : <>
+          <div className="dash-metrics">
+            <Metric title={pt ? 'Total de alunas' : 'Members'} value={stats.total_students} icon={Users} to="/alunos" />
+            <Metric title={t('nav.programs')} value={stats.total_programs} icon={Layers3} to="/programas" />
+            <Metric title={t('nav.workouts')} value={stats.total_workouts} icon={Dumbbell} to="/treinos" />
+            <Metric title={pt ? 'Conclusões' : 'Completions'} value={stats.total_completions} icon={CheckCircle2} to="/analises" />
+          </div>
+          <div className="dash-sections">
+            <Activity stats={stats} pt={pt} />
+            <Accounts stats={stats} pt={pt} />
+            <Card>
+              <CardHeader>
+                <CardTitle>{pt ? 'Cadastros recentes' : 'Recent signups'}</CardTitle>
+                <Link to="/alunos" className="text-link">{pt ? 'Ver todas' : 'See all'}<ChevronRight size={15} /></Link>
+              </CardHeader>
+              {!stats.recent_signups.length && <p className="empty-copy">{pt ? 'Nenhuma aluna cadastrada.' : 'No members yet.'}</p>}
+              {stats.recent_signups.map(s => (
+                <Link key={s.id} to={`/alunos/${s.id}`} className="dash-row">
+                  <span className="dash-avatar">{s.first_name?.[0]?.toUpperCase() || s.email?.[0]}</span>
+                  <span className="min-w-0 flex-1">
+                    <b className="block truncate">{s.first_name} {s.last_name}</b>
+                    <span className="block truncate text-xs text-gray-500">{s.email}</span>
+                  </span>
+                  <StatusBadge status={s.status} /><ChevronRight size={16} />
+                </Link>
+              ))}
+            </Card>
+            <Card>
+              <CardHeader><CardTitle>{pt ? 'Ações rápidas' : 'Quick actions'}</CardTitle></CardHeader>
+              {shortcuts.map(({ to, label, Icon, count }) =>
+                <Link key={to} to={to} className="dash-row"><Icon size={18} /><span className="flex-1">{label}</span>{count}<ChevronRight size={16} /></Link>
+              )}
+            </Card>
+          </div>
+        </>}
     </MainLayout>
   )
 }

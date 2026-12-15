@@ -15,11 +15,6 @@ class StatusAwareLoginSerializer(DjRestAuthLoginSerializer):
             assert_account_active(user)
         except serializers.ValidationError as exc:
             raise serializers.ValidationError(exc.detail)
-        if (
-            user.role == User.Role.STUDENT
-            and getattr(user, 'must_set_password', False)
-        ):
-            raise serializers.ValidationError(
-                'Crie sua senha com o código do treinador.'
-            )
+        if user.role != User.Role.ADMIN:
+            raise serializers.ValidationError('Alunas devem entrar pelo portal do aluno.')
         return attrs

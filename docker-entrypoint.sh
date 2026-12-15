@@ -13,27 +13,35 @@ as_app() {
   fi
 }
 
+if [ "$#" -gt 0 ]; then
+  exec gosu biagym "$@"
+fi
+
+if [ "$BIAGYM_ENV" = production ]; then
+  as_app python manage.py check --deploy --fail-level WARNING
+fi
+
 echo "Applying migrations..."
 as_app python manage.py migrate --noinput
 
 echo "Collecting static files..."
 as_app python manage.py collectstatic --noinput
 
-if [ -n "${HOMOLOG_ADMIN_PASSWORD:-}" ]; then
+if [ "$BIAGYM_ENV" = homolog-local ] && [ -n "${HOMOLOG_ADMIN_PASSWORD:-}" ]; then
   echo "Ensuring homolog admin..."
   as_app python manage.py ensure_homolog_admin
 fi
 
 echo "Starting Gunicorn..."
 if command -v gosu >/dev/null 2>&1; then
-  exec gosu biagym gunicorn config.wsgi:application \
+  exec gosu biagym gunicorn --no-control-socket config.wsgi:application \
     --bind "${GUNICORN_BIND:-0.0.0.0:8000}" \
     --workers 2 \
     --timeout 120 \
     --access-logfile - \
     --error-logfile -
 fi
-exec gunicorn config.wsgi:application \
+exec gunicorn --no-control-socket config.wsgi:application \
   --bind "${GUNICORN_BIND:-0.0.0.0:8000}" \
   --workers 2 \
   --timeout 120 \

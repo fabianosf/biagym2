@@ -40,7 +40,7 @@ class Program(models.Model):
         ]
         constraints = [
             CheckConstraint(
-                check=Q(duration_weeks__gte=1),
+                condition=Q(duration_weeks__gte=1),
                 name='programs_duration_positive',
             ),
         ]
@@ -53,6 +53,6 @@ class Program(models.Model):
         return self.workouts.count()
 
     @property
-    def assigned_students_count(self):
+    def assigned_students_count(self) -> int:
         from apps.assignments.models import StudentAssignment
         return StudentAssignment.objects.filter(program=self).count()

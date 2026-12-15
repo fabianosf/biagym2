@@ -10,15 +10,31 @@ services:
     env_file:
       - .env.production
     environment:
+      BIAGYM_ENV: production
       DEBUG: "False"
       DJANGO_ALLOW_ALL_HOSTS: "False"
       SERVE_MEDIA: "True"
       BEHIND_PROXY: "True"
+      SECURE_SSL_REDIRECT: "True"
       MEDIA_ROOT: /app/media
       GUNICORN_BIND: 127.0.0.1:8010
     volumes:
       - prod_media_data:/app/media
     network_mode: host
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import os, urllib.request;
+          host = os.environ['ALLOWED_HOSTS'].split(',')[0].strip();
+          req = urllib.request.Request('http://127.0.0.1:8010/api/health/', headers={'Host': host, 'X-Forwarded-Proto': 'https'});
+          urllib.request.urlopen(req, timeout=3)
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 45s
     restart: unless-stopped
 
   web:
@@ -27,10 +43,15 @@ services:
       dockerfile: Dockerfile.admin-homolog
       args:
         VITE_API_URL: /api
-        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL}
-        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY}
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:-}
+        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY:-}
     ports:
       - "127.0.0.1:3010:3010"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3010/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
     restart: unless-stopped
 
   # Neste servidor o Nginx já ocupa 80 e 443 para outros domínios.
@@ -38,9 +59,7 @@ services:
   caddy:
     image: caddy:2-alpine
     profiles: ["caddy"]
-    ports:
-      - "80:80"
-      - "443:443"
+    network_mode: host
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data

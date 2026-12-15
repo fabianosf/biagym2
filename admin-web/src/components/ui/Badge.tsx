@@ -25,7 +25,7 @@ export function Badge({ variant = 'gray', children, className }: BadgeProps) {
   return (
     <span
       className={clsx(
-        'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border',
+        'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border before:rounded-full before:w-1.5 before:h-1.5 before:bg-current',
         variantClasses[variant],
         className
       )}

@@ -25,6 +25,7 @@ services:
     env_file:
       - .env.homolog
     environment:
+      BIAGYM_ENV: homolog-local
       DEBUG: "False"
       DJANGO_ALLOW_ALL_HOSTS: "False"
       SERVE_MEDIA: "True"

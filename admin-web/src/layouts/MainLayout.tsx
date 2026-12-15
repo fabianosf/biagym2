@@ -31,7 +31,7 @@ export function MainLayout({ title, subtitle, children }: MainLayoutProps) {
   }, [mobileNavOpen])
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[var(--app-page)]" style={{ height: '100dvh' }}>
+    <div className="studio flex h-screen overflow-hidden bg-[var(--app-page)]" style={{ height: '100dvh' }}>
       {/* Desktop sidebar */}
       <div className="hidden lg:block flex-shrink-0">
         <Sidebar />
@@ -60,7 +60,7 @@ export function MainLayout({ title, subtitle, children }: MainLayoutProps) {
           menuOpen={mobileNavOpen}
           onCloseMenu={() => setMobileNavOpen(false)}
         />
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 pb-24 lg:pb-6">{children}</main>
+        <main className="studio-content"><div className="studio-frame">{children}</div></main>
         <AdminShortcuts />
       </div>
     </div>
@@ -79,7 +79,7 @@ function AdminShortcuts() {
   const { t } = useTranslation()
   return (
     <nav
-      className="lg:hidden shrink-0 grid grid-cols-5 border-t border-gray-200 dark:border-gray-800 bg-[var(--app-page)] px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+      className="studio-mobile lg:hidden shrink-0 grid grid-cols-5 border-t border-gray-200 dark:border-gray-800 bg-[var(--app-page)] px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
       aria-label="Atalhos"
     >
       {shortcuts.map(({ to, labelKey, shortKey, icon: Icon, exact }) => {

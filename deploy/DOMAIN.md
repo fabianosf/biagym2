@@ -26,7 +26,8 @@ docker compose --env-file .env.production -f docker-compose.prod.yml up --build 
    - `ALLOWED_HOSTS=novo.dominio`
    - `CSRF_TRUSTED_ORIGINS=https://novo.dominio`
    - `CORS_ORIGINS=https://novo.dominio`
+   - `FRONTEND_URL=https://novo.dominio`
    - Deixe `JWT_COOKIE_DOMAIN` vazio (host-only).
-5. Rebuild do web se `VITE_API_URL` mudar (hoje: `https://captei.shop/api` no compose).
+5. Rebuild do web se `VITE_API_URL` mudar (hoje: `/api` no compose).
 6. `nginx -t && systemctl reload nginx`
 7. Smoke: login admin e aluno; DevTools → Application → Cookies `biagym-access` HttpOnly; sem JWT no `localStorage`.

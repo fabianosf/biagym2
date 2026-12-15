@@ -84,7 +84,7 @@ export interface Program {
 export interface ProgramFormData {
   title: string
   description: string
-  cover_image?: string
+  cover_image?: string | null
   duration_weeks: number
   level: ProgramLevel
   is_active: boolean
@@ -118,12 +118,12 @@ export interface Workout {
 }
 
 export interface WorkoutFormData {
-  program?: string
+  program?: string | null
   title: string
   description: string
   instructions?: string
   video_url: string
-  thumbnail_url?: string
+  thumbnail_url?: string | null
   duration_minutes: number
   level: WorkoutLevel
   calories_estimate?: number
