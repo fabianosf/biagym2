@@ -1,0 +1,84 @@
+# Produção de teste em https://captei.shop.
+# Segredos ficam em .env.production, que não vai para o git.
+name: biagym-prod
+
+services:
+  postgres_local:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: maeatleta
+      POSTGRES_USER: maeatleta
+      POSTGRES_PASSWORD: ${LOCAL_PG_PASSWORD:?Configure LOCAL_PG_PASSWORD}
+    volumes:
+      - local_pg16:/var/lib/postgresql/data
+    networks: [private_db]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U maeatleta -d maeatleta"]
+      interval: 5s
+      timeout: 4s
+      retries: 24
+
+  api:
+    depends_on:
+      postgres_local:
+        condition: service_healthy
+    networks: [default, private_db]
+    ports: ["127.0.0.1:8010:8010"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file:
+      - .env.production
+    environment:
+      BIAGYM_ENV: production
+      DEBUG: "False"
+      DJANGO_ALLOW_ALL_HOSTS: "False"
+      SERVE_MEDIA: "True"
+      BEHIND_PROXY: "True"
+      SECURE_SSL_REDIRECT: "True"
+      MEDIA_ROOT: /app/media
+      GUNICORN_BIND: 0.0.0.0:8010
+    volumes:
+      - prod_media_data:/app/media
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import os, urllib.request;
+          host = os.environ['ALLOWED_HOSTS'].split(',')[0].strip();
+          req = urllib.request.Request('http://127.0.0.1:8010/api/health/', headers={'Host': host, 'X-Forwarded-Proto': 'https'});
+          urllib.request.urlopen(req, timeout=3)
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 45s
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.admin-homolog
+      args:
+        VITE_API_URL: /api
+    ports:
+      - "127.0.0.1:3010:3010"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3010/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+networks:
+  private_db:
+    internal: true
+
+volumes:
+  local_pg16:
+    name: biagym-prod_local_pg16
+  prod_media_data:
+    external: true
+    name: biagym-prod_prod_media_data
