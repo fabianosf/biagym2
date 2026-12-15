@@ -6,9 +6,25 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   backend:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: biagym
+          POSTGRES_DB: biagym
+          POSTGRES_PASSWORD: test-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U biagym -d biagym"
+          --health-interval 5s --health-timeout 5s --health-retries 15
     defaults:
       run:
         working-directory: biagym-backend
@@ -17,16 +33,34 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install dependencies
+          cache: pip
+          cache-dependency-path: biagym-backend/requirements.lock
+      - run: python -m pip install -r requirements.lock
+      - name: SQLite and migration drift
         run: |
-          python -m venv venv
-          . venv/bin/activate
-          pip install -r requirements.txt
-      - name: Run tests
+          ./run_tests.sh
+          python manage.py makemigrations --check --dry-run --settings=config.settings_test
+      - name: PostgreSQL
+        env:
+          TEST_DATABASE_URL: postgresql://biagym:test-only@127.0.0.1:5432/biagym
         run: ./run_tests.sh
+      - name: Production configuration (disposable database)
+        env:
+          DATABASE_URL: postgresql://biagym:test-only@127.0.0.1:5432/biagym
+          DEBUG: 'False'
+          BIAGYM_ENV: production
+          ALLOWED_HOSTS: example.test
+          BEHIND_PROXY: 'True'
+          SERVE_MEDIA: 'True'
+        run: |
+          export SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(64))')"
+          python manage.py check --deploy --fail-level WARNING
+          python manage.py migrate --noinput
+          python manage.py collectstatic --noinput --verbosity 0
 
   frontend:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: admin-web
@@ -34,12 +68,36 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
           cache: npm
           cache-dependency-path: admin-web/package-lock.json
-      - name: Install
-        run: npm ci
-      - name: Typecheck
-        run: npx tsc --noEmit
-      - name: Unit tests
-        run: npm test
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: admin-web/package-lock.json
+      - name: Compose and demo data
+        run: |
+          sh scripts/demo.sh
+          curl --retry 15 --retry-delay 2 --retry-all-errors -fsS http://127.0.0.1:3000/api/health/
+      - name: Trainer and student journeys with H.264
+        working-directory: admin-web
+        env:
+          PLAYWRIGHT_BASE_URL: http://127.0.0.1:3000
+          BIAGYM_DEMO_FILE: ../.demo-credentials
+        run: |
+          npm ci
+          PLAYWRIGHT_CHROMIUM_PATH="$(command -v google-chrome)" npm run test:e2e -- --workers=1
+      - name: Stop disposable containers
+        if: always()
+        run: docker compose -f docker-compose.yml down -v
