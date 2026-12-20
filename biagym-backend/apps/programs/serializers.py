@@ -82,6 +82,9 @@ class ProgramDetailSerializer(serializers.ModelSerializer):
     def get_is_assigned(self, obj):
         request = self.context.get('request')
         if request and request.user and request.user.role == 'student':
+            from apps.commercial.access import commercial_mode
+            if commercial_mode():
+                return True
             from apps.assignments.models import StudentAssignment
             return StudentAssignment.objects.filter(
                 user=request.user,
@@ -93,22 +96,12 @@ class ProgramDetailSerializer(serializers.ModelSerializer):
     def get_progress_percentage(self, obj):
         request = self.context.get('request')
         if request and request.user and request.user.role == 'student':
-            from apps.assignments.models import StudentAssignment
             from apps.progress.models import WorkoutProgress
-            
-            assignment = StudentAssignment.objects.filter(
-                user=request.user,
-                program=obj
-            ).first()
-            
-            if assignment:
-                total = obj.workouts.count()
-                if total > 0:
-                    completed = WorkoutProgress.objects.filter(
-                        user=request.user,
-                        workout__in=obj.workouts.all()
-                    ).count()
-                    return round((completed / total) * 100, 1)
+            workouts = obj.workouts.filter(is_active=True)
+            total = workouts.count()
+            if total:
+                completed = WorkoutProgress.objects.filter(user=request.user, workout__in=workouts).values('workout_id').distinct().count()
+                return round(completed * 100 / total, 1)
         return 0
 
 

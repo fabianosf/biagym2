@@ -43,7 +43,7 @@ class UploadPathTests(TestCase):
         media = Path(settings.MEDIA_ROOT)
         media.mkdir(parents=True, exist_ok=True)
         payload = {
-            'file': SimpleUploadedFile('clip.mp4', b'fake-video', content_type='video/mp4'),
+            'file': SimpleUploadedFile('clip.mp4', b'\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom', content_type='video/mp4'),
             'folder': '/tmp',
         }
         response = self.client.post('/api/media/upload/', payload, format='multipart')

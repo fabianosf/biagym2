@@ -10,7 +10,7 @@ from dj_rest_auth.views import LoginView, LogoutView
 from apps.users.throttles import AuthAnonThrottle
 from apps.users.csrf_views import CsrfCookieView
 from apps.core.views import serve_protected_media
-from apps.users.jwt_cookies import clear_student_cookies, clear_session_cookies
+from apps.users.jwt_cookies import clear_student_cookies, clear_session_cookies, STUDENT_REFRESH, ADMIN_REFRESH
 from apps.users.jwt_refresh import DualCookieTokenRefreshView
 
 
@@ -29,6 +29,18 @@ class ThrottledLoginView(LoginView):
 
 class DualLogoutView(LogoutView):
     def post(self, request, *args, **kwargs):
+        from rest_framework_simplejwt.tokens import RefreshToken
+        from rest_framework_simplejwt.exceptions import TokenError
+        from rest_framework.authentication import SessionAuthentication
+        if request.COOKIES.get(STUDENT_REFRESH) or request.COOKIES.get(ADMIN_REFRESH):
+            SessionAuthentication().enforce_csrf(request)
+        for name in (STUDENT_REFRESH, ADMIN_REFRESH):
+            raw = request.COOKIES.get(name)
+            if raw:
+                try:
+                    RefreshToken(raw).blacklist()
+                except TokenError:
+                    pass
         response = super().post(request, *args, **kwargs)
         clear_session_cookies(response)
         return response
@@ -53,11 +65,12 @@ urlpatterns = [
     path('api/progress/', include('apps.progress.urls')),
     path('api/notifications/', include('apps.notifications.urls')),
     path('api/media/', include('apps.core.urls')),
+    path('api/commercial/', include('apps.commercial.urls')),
 ]
 
-if settings.DEBUG:
+if settings.DEBUG and not settings.COMMERCIAL_MODE:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
-elif settings.SERVE_MEDIA:
+elif settings.SERVE_MEDIA or settings.COMMERCIAL_MODE:
     # Authenticated media (browser sends session cookies on same-site <video>/<img>).
     urlpatterns += [
         re_path(r'^media/(?P<path>.*)$', serve_protected_media),

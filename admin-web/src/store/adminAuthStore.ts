@@ -1,5 +1,4 @@
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
 import type { AuthUser } from '../types'
 import { adminAuthService } from '../services/adminAuthService'
 import { getAxiosErrorMessage } from '../services/api'
@@ -23,8 +22,7 @@ function extractError(err: unknown): string {
 }
 
 export const useAdminAuthStore = create<AdminAuthState>()(
-  persist(
-    (set) => ({
+  (set) => ({
       user: null,
       isAuthenticated: false,
       isLoading: false,
@@ -76,19 +74,5 @@ export const useAdminAuthStore = create<AdminAuthState>()(
       setUser: (user) => set({ user, isAuthenticated: true }),
 
       clearError: () => set({ error: null }),
-    }),
-    {
-      name: 'biagym-admin-auth',
-      partialize: (state) => ({
-        user: state.user?.role === 'admin' ? state.user : null,
-        isAuthenticated: state.user?.role === 'admin' ? state.isAuthenticated : false,
-      }),
-      onRehydrateStorage: () => (state) => {
-        if (state && state.user?.role !== 'admin') {
-          state.user = null
-          state.isAuthenticated = false
-        }
-      },
-    }
-  )
+  })
 )

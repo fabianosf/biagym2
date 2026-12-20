@@ -89,10 +89,12 @@ INSTALLED_APPS = [
     'apps.progress',
     'apps.notifications',
     'apps.core',
+    'apps.commercial',
 ]
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'apps.core.middleware.PrivateResponseMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'corsheaders.middleware.CorsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
@@ -132,7 +134,7 @@ else:
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': BASE_DIR / 'db.sqlite3',
+            'NAME': dj_database_url.parse(DATABASE_URL)['NAME'] if DATABASE_URL != 'sqlite:///db.sqlite3' else BASE_DIR / 'db.sqlite3',
         }
     }
 
@@ -218,6 +220,7 @@ SIMPLE_JWT = {
     ),
     'ROTATE_REFRESH_TOKENS': True,
     'BLACKLIST_AFTER_ROTATION': True,
+    'CHECK_REVOKE_TOKEN': True,
     'ALGORITHM': 'HS256',
     'SIGNING_KEY': config('JWT_SECRET_KEY', default=SECRET_KEY),
     'AUTH_HEADER_TYPES': ('Bearer',),
@@ -318,5 +321,21 @@ SUPABASE_BUCKET = config('SUPABASE_BUCKET', default='biagym-videos')
 
 FRONTEND_URL = config('FRONTEND_URL', default='http://localhost:3000')
 
-FILE_UPLOAD_MAX_MEMORY_SIZE = 104857600   # 100 MB
-DATA_UPLOAD_MAX_MEMORY_SIZE = 104857600
+FILE_UPLOAD_MAX_MEMORY_SIZE = 2 * 1024 * 1024  # stream larger files to temporary storage
+DATA_UPLOAD_MAX_MEMORY_SIZE = 2 * 1024 * 1024  # JSON/form fields; file uploads have their own limits
+
+# Commercial rollout: opt in only after verifying the Hubla product and SMTP.
+COMMERCIAL_MODE = config('COMMERCIAL_MODE', default=False, cast=bool)
+HUBLA_WEBHOOK_TOKEN = config('HUBLA_WEBHOOK_TOKEN', default='')
+HUBLA_PRODUCT_IDS = {p.strip() for p in config('HUBLA_PRODUCT_IDS', default='').split(',') if p.strip()}
+HUBLA_SANDBOX = config('HUBLA_SANDBOX', default=False, cast=bool)
+HUBLA_CHECKOUT_URL = config('HUBLA_CHECKOUT_URL', default='')
+PUBLIC_APP_URL = config('PUBLIC_APP_URL', default='')
+PASSWORD_RESET_TIMEOUT = 3600
+
+# Set HTTPS_REDIRECT only after configuring the production reverse proxy, not on LAN staging.
+SECURE_SSL_REDIRECT = config('HTTPS_REDIRECT', default=False, cast=bool)
+SECURE_HSTS_SECONDS = config('HSTS_SECONDS', default=0, cast=int)
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = 'no-referrer'
+X_FRAME_OPTIONS = 'DENY'

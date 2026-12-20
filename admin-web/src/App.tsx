@@ -11,6 +11,8 @@ import {
   PublicAdminRoute,
   PublicStudentRoute,
 } from './routes/AuthGuards'
+import CommercialAdmin from './pages/CommercialAdmin'
+import { EmailScreen, ResetScreen, WellnessScreen, EditProfileScreen, MembershipScreen, useCommercialConfig } from './student/Commercial'
 import Login from './pages/Login'
 import { ForgotScreen, NoCodeScreen, OnboardingScreen, RegisterScreen } from './student/PublicScreens'
 import { Phone } from './student/ui'
@@ -20,7 +22,6 @@ import {
   HistoryScreen,
   HomeScreen,
   NotificationsScreen,
-  PlansScreen,
   PlayerScreen,
   ProfileScreen,
   ProgramDetailScreen,
@@ -46,6 +47,12 @@ import AccessCodeGenerate from './pages/AccessCodeGenerate'
 import Analytics from './pages/Analytics'
 import BulkAssign from './pages/BulkAssign'
 import Settings from './pages/Settings'
+
+function RegistrationRoute({ recovery = false }: { recovery?: boolean }) {
+  const config = useCommercialConfig()
+  if (!config) return <div className="p-6">Carregando configuração de acesso…</div>
+  return config.commercial_mode ? <EmailScreen register={!recovery} /> : recovery ? <ForgotScreen /> : <RegisterScreen />
+}
 
 function LegacyRedirect({ to }: { to: string }) {
   const params = useParams()
@@ -84,14 +91,14 @@ export default function App() {
         {/* ——— Aluno (público) ——— */}
         <Route path="/aluno/onboarding" element={<PublicStudentRoute><OnboardingScreen /></PublicStudentRoute>} />
         <Route path="/aluno/login" element={<Navigate to="/aluno" replace />} />
-        <Route path="/aluno/cadastro" element={<PublicStudentRoute><RegisterScreen /></PublicStudentRoute>} />
-        <Route path="/aluno/recuperar" element={<PublicStudentRoute><ForgotScreen /></PublicStudentRoute>} />
+        <Route path="/aluno/cadastro" element={<PublicStudentRoute><RegistrationRoute /></PublicStudentRoute>} />
+        <Route path="/aluno/recuperar" element={<PublicStudentRoute><RegistrationRoute recovery /></PublicStudentRoute>} />
         <Route path="/aluno/sem-codigo" element={<PublicStudentRoute><NoCodeScreen /></PublicStudentRoute>} />
 
         <Route path="/aluno" element={<StudentDoor><HomeScreen /></StudentDoor>} />
         <Route path="/aluno/treinos" element={<StudentRoute><WorkoutsScreen /></StudentRoute>} />
         <Route path="/aluno/progresso" element={<StudentRoute><ProgressScreen /></StudentRoute>} />
-        <Route path="/aluno/perfil" element={<StudentRoute><ProfileScreen /></StudentRoute>} />
+        <Route path="/aluno/perfil" element={<StudentRoute allowUnpaid><ProfileScreen /></StudentRoute>} />
         <Route path="/aluno/programas" element={<StudentRoute><Phone><ProgramsScreen /></Phone></StudentRoute>} />
         <Route path="/aluno/programas/:id" element={<StudentRoute><Phone><ProgramDetailScreen /></Phone></StudentRoute>} />
         <Route path="/aluno/treinos/:id" element={<StudentRoute><Phone><WorkoutDetailScreen /></Phone></StudentRoute>} />
@@ -99,8 +106,12 @@ export default function App() {
         <Route path="/aluno/conclusao/:id" element={<StudentRoute><Phone><CompleteScreen /></Phone></StudentRoute>} />
         <Route path="/aluno/favoritos" element={<StudentRoute><Phone><FavoritesScreen /></Phone></StudentRoute>} />
         <Route path="/aluno/historico" element={<StudentRoute><Phone><HistoryScreen /></Phone></StudentRoute>} />
-        <Route path="/aluno/configuracoes" element={<StudentRoute><Phone><SettingsScreen /></Phone></StudentRoute>} />
-        <Route path="/aluno/planos" element={<StudentRoute><Phone><PlansScreen /></Phone></StudentRoute>} />
+        <Route path="/aluno/configuracoes" element={<StudentRoute allowUnpaid><Phone><SettingsScreen /></Phone></StudentRoute>} />
+        <Route path="/aluno/planos" element={<StudentRoute allowUnpaid><Phone><MembershipScreen /></Phone></StudentRoute>} />
+        <Route path="/aluno/redefinir" element={<ResetScreen />} />
+        <Route path="/aluno/jornada" element={<StudentRoute><WellnessScreen /></StudentRoute>} />
+        <Route path="/aluno/editar-perfil" element={<StudentRoute allowUnpaid><EditProfileScreen /></StudentRoute>} />
+        <Route path="/comercial" element={<AdminRoute><CommercialAdmin /></AdminRoute>} />
         <Route path="/aluno/notificacoes" element={<StudentRoute><Phone><NotificationsScreen /></Phone></StudentRoute>} />
 
         {/* ——— Admin (autenticado, MainLayout nas páginas) ——— */}

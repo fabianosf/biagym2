@@ -2,6 +2,7 @@ import { Navigate } from 'react-router-dom'
 import { useAdminAuthStore } from '../store/adminAuthStore'
 import { useStudentAuthStore } from '../store/studentAuthStore'
 import { LoginScreen } from '../student/PublicScreens'
+import { CommercialGate } from '../student/Commercial'
 import { PublicShell } from '../student/ui'
 
 export function AuthLoading({ variant = 'admin' }: { variant?: 'admin' | 'student' }) {
@@ -31,14 +32,14 @@ export function AdminRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>
 }
 
-export function StudentRoute({ children }: { children: React.ReactNode }) {
+export function StudentRoute({ children, allowUnpaid = false }: { children: React.ReactNode; allowUnpaid?: boolean }) {
   const isAuthenticated = useStudentAuthStore((s) => s.isAuthenticated)
   const isHydrating = useStudentAuthStore((s) => s.isHydrating)
   const user = useStudentAuthStore((s) => s.user)
 
   if (isHydrating) return <AuthLoading variant="student" />
   if (!isAuthenticated || user?.role !== 'student') return <Navigate to="/aluno" replace />
-  return <>{children}</>
+  return <CommercialGate allowUnpaid={allowUnpaid}>{children}</CommercialGate>
 }
 
 export function PublicAdminRoute({ children }: { children: React.ReactNode }) {
@@ -58,7 +59,7 @@ export function StudentDoor({ children }: { children: React.ReactNode }) {
 
   if (isHydrating) return <AuthLoading variant="student" />
   if (!isAuthenticated || user?.role !== 'student') return <LoginScreen />
-  return <>{children}</>
+  return <CommercialGate>{children}</CommercialGate>
 }
 
 export function PublicStudentRoute({ children }: { children: React.ReactNode }) {

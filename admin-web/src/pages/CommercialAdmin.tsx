@@ -1,0 +1,83 @@
+import { useEffect, useState } from 'react'
+import { Users, CheckCircle2, Activity, Dumbbell, Search } from 'lucide-react'
+import { MainLayout } from '../layouts/MainLayout'
+import { adminApi, getAxiosErrorMessage } from '../services/api'
+import { type Content, kinds } from '../student/Commercial'
+
+const field='w-full border border-gray-300 dark:border-gray-700 rounded-lg bg-transparent px-3 py-2'
+const action='rounded-lg px-4 py-2 font-semibold bg-primary-600 text-white disabled:opacity-50'
+const card='rounded-2xl bg-[var(--app-card)] border border-gray-200 dark:border-gray-700 p-5 shadow-sm'
+type Subscriber = {id:string; name:string; email:string; account_status:string; paid_until:string|null; auto_renew:boolean|null; payment_status:string; has_paid_access:boolean}
+type Stats = {total:number; active:number; shown:number; workout_sessions_7d:number; engaged_7d:number; subscribers:Subscriber[]; filtered:number; page:number; page_size:number}
+const empty = {kind:'recipe', title:'', body:'', video_url:'', published:false}
+
+export default function CommercialAdmin() {
+  const [tab,setTab]=useState('content')
+  const [content,setContent]=useState<Content[]>([])
+  const [stats,setStats]=useState<Stats|null>(null)
+  const [editing,setEditing]=useState<number|null>(null)
+  const [draft,setDraft]=useState(empty)
+  const [notice,setNotice]=useState('')
+  const [busy,setBusy]=useState(false)
+  const [title,setTitle]=useState('')
+  const [message,setMessage]=useState('')
+  const [search,setSearch]=useState('')
+  const [filter,setFilter]=useState('')
+  const [access,setAccess]=useState('')
+  const [page,setPage]=useState(1)
+  const [loading,setLoading]=useState(true)
+  const load=async()=>{
+    try{const [c,s]=await Promise.all([adminApi.get<Content[]>('/commercial/content/'),adminApi.get<Stats>('/commercial/subscribers/')]);setContent(c.data);setStats(s.data)}
+    catch(e){setNotice(getAxiosErrorMessage(e))}
+  }
+  useEffect(()=>{adminApi.get<Content[]>('/commercial/content/').then(r=>setContent(r.data)).catch(e=>setNotice(getAxiosErrorMessage(e)))},[])
+  useEffect(()=>{
+    let alive=true;setLoading(true)
+    const timer=setTimeout(()=>{adminApi.get<Stats>('/commercial/subscribers/',{params:{search,access,page}}).then(r=>{if(alive)setStats(r.data)}).catch(e=>{if(alive)setNotice(getAxiosErrorMessage(e))}).finally(()=>{if(alive)setLoading(false)})},250)
+    return()=>{alive=false;clearTimeout(timer)}
+  },[search,access,page])
+  const clear=()=>{setEditing(null);setDraft(empty)}
+  const upload=async(file:File)=>{
+    setBusy(true)
+    try{const form=new FormData();form.append('file',file);form.append('folder','workouts');const r=await adminApi.post('/media/upload/',form,{headers:{'Content-Type':'multipart/form-data'}});setDraft(old=>({...old,video_url:r.data.url}));setNotice('Vídeo enviado. Salve o conteúdo para publicá-lo.')}
+    catch(e){setNotice(getAxiosErrorMessage(e))} finally{setBusy(false)}
+  }
+  return <MainLayout title="Gestão comercial" subtitle="Administre sua comunidade Mãe Atleta">
+    <div className="space-y-6 max-w-[1400px] mx-auto">
+      {stats && <section className="grid grid-cols-2 xl:grid-cols-4 gap-3">{[
+        {label:'Contas cadastradas',value:stats.total,Icon:Users},
+        {label:'Assinantes ativas',value:stats.active,Icon:CheckCircle2},
+        {label:'Treinos nos últimos 7 dias',value:stats.workout_sessions_7d,Icon:Dumbbell},
+        {label:'Alunas engajadas em 7 dias',value:stats.engaged_7d,Icon:Activity}
+      ].map(({label,value,Icon})=><div key={label} className={card}><Icon size={22} className="text-primary-600 mb-3"/><p className="text-sm opacity-75">{label}</p><p className="text-3xl font-bold mt-2 tabular-nums">{value}</p></div>)}</section>}
+      {loading && !stats && <p role="status">Carregando indicadores…</p>}
+      <div className="flex gap-2 flex-wrap">{[['content','Conteúdos'],['subscribers','Assinantes'],['notifications','Notificações']].map(([key,label])=><button key={key} onClick={()=>{setTab(key);setNotice('')}} aria-pressed={tab===key} className={tab===key?action:'rounded-xl px-4 py-2 border border-gray-200 dark:border-gray-700 font-semibold'}>{label}</button>)}</div>
+      {notice&&<p role="status" className={card}>{notice}</p>}
+      {tab==='content'&&<div className="grid lg:grid-cols-2 gap-5">
+        <form className={card+' space-y-3'} onSubmit={async e=>{e.preventDefault();setBusy(true);try{if(editing)await adminApi.patch('/commercial/content/'+editing+'/',draft);else await adminApi.post('/commercial/content/',draft);clear();setNotice('Conteúdo salvo.');await load()}catch(e){setNotice(getAxiosErrorMessage(e))}finally{setBusy(false)}}}>
+          <h2 className="text-xl font-bold">{editing?'Editar conteúdo':'Novo conteúdo'}</h2>
+          <label className="block">Categoria<select className={field} value={draft.kind} onChange={e=>setDraft({...draft,kind:e.target.value})}>{Object.entries(kinds).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+          <label className="block">Título<input className={field} required maxLength={200} value={draft.title} onChange={e=>setDraft({...draft,title:e.target.value})}/></label>
+          <label className="block">Conteúdo<textarea rows={8} className={field} value={draft.body} onChange={e=>setDraft({...draft,body:e.target.value})}/></label>
+          <label className="block">URL HTTPS do vídeo<input className={field} value={draft.video_url} onChange={e=>setDraft({...draft,video_url:e.target.value})}/></label>
+          <label className="block text-sm">Ou enviar vídeo (até 50 MB)<input className="block mt-1" type="file" accept="video/mp4,video/webm,video/quicktime" disabled={busy} onChange={e=>{if(e.target.files?.[0])void upload(e.target.files[0])}}/></label>
+          <label className="flex gap-2 items-center"><input type="checkbox" checked={draft.published} onChange={e=>setDraft({...draft,published:e.target.checked})}/> Publicar para assinantes</label>
+          <div className="flex gap-2"><button className={action} disabled={busy}>Salvar</button><button type="button" onClick={clear}>Limpar</button></div>
+        </form>
+        <section className="space-y-3"><h2 className="font-bold text-xl">Biblioteca de conteúdos</h2>
+          <select aria-label="Filtrar categoria" value={filter} onChange={e=>setFilter(e.target.value)} className={field}><option value="">Todas</option>{Object.entries(kinds).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select>
+          {content.filter(c=>!filter||filter===c.kind).map(c=><article key={c.id} className={card}><p className={"text-xs font-semibold "+(c.published?'text-emerald-700 dark:text-emerald-300':'text-gray-500')}>{kinds[c.kind]} · {c.published?'Publicado':'Rascunho'}</p><h3 className="font-bold">{c.title}</h3><p className="line-clamp-2 text-sm">{c.body}</p><div className="flex gap-4 mt-3"><button className="text-primary-600 font-semibold" onClick={()=>{setEditing(c.id);setDraft({kind:c.kind,title:c.title,body:c.body,video_url:c.video_url,published:c.published})}}>Editar</button><button className="text-red-600" disabled={busy} onClick={async()=>{if(!window.confirm('Excluir este conteúdo?'))return;setBusy(true);try{await adminApi.delete('/commercial/content/'+c.id+'/');if(editing===c.id)clear();await load()}catch(e){setNotice(getAxiosErrorMessage(e))}finally{setBusy(false)}}}>Excluir</button></div></article>)}
+          {content.length===0&&<p>Nenhum conteúdo cadastrado.</p>}
+        </section>
+      </div>}
+      {tab==='subscribers'&&<section className="space-y-4">
+        {stats&&<><p className="text-sm">Status sincronizado da Hubla. Cancelamentos e reembolsos são realizados no painel da plataforma de pagamento.</p>
+        <div className="flex flex-col sm:flex-row gap-3"><label className="flex items-center gap-2 flex-1"><Search size={18}/><input className={field} aria-label="Buscar assinante" placeholder="Buscar nome ou e-mail" value={search} onChange={e=>{setSearch(e.target.value);setPage(1)}}/></label><select className={field+" sm:max-w-48"} aria-label="Filtrar acesso" value={access} onChange={e=>{setAccess(e.target.value);setPage(1)}}><option value="">Todos os acessos</option><option value="active">Acesso ativo</option><option value="inactive">Sem acesso</option></select></div>{loading && <p role="status">Atualizando lista…</p>}
+        <div className="overflow-x-auto"><table className="w-full text-sm text-left"><thead><tr>{['Aluna','Conta','Última fatura','Acesso pago até','Renovação'].map(h=><th key={h} className="p-2">{h}</th>)}</tr></thead><tbody>{stats.subscribers.map(s=><tr key={s.id} className="border-t dark:border-gray-700"><td className="p-2"><a className="font-semibold text-primary-600" href={'/alunos/'+s.id}>{s.name||s.email}</a><p>{s.email}</p></td><td className="p-2"><span className={"rounded-full px-2 py-1 whitespace-nowrap text-xs font-semibold "+(s.has_paid_access?"bg-emerald-100 text-emerald-800":"bg-gray-100 text-gray-700")}>{s.has_paid_access?"Acesso ativo":"Sem acesso"}</span></td><td className="p-2">{s.payment_status}</td><td className="p-2">{s.paid_until?new Date(s.paid_until).toLocaleString('pt-BR'):'—'}</td><td className="p-2">{s.auto_renew===null?'—':s.auto_renew?'Ativa':'Desativada'}</td></tr>)}</tbody></table></div>
+        {!loading && stats.filtered===0 && <p className="py-6 text-center">Nenhuma assinante encontrada.</p>}
+        <div className="flex flex-wrap gap-3 justify-between items-center"><p className="text-sm">{stats.filtered} resultado(s) · Página {stats.page} de {Math.max(1,Math.ceil(stats.filtered/stats.page_size))}</p><div className="flex gap-2"><button className={action} disabled={loading||stats.page<=1} onClick={()=>setPage(stats.page-1)}>Anterior</button><button className={action} disabled={loading||stats.page*stats.page_size>=stats.filtered} onClick={()=>setPage(stats.page+1)}>Próxima</button></div></div></>}
+      </section>}
+      {tab==='notifications'&&<form className={card+' max-w-xl space-y-4'} onSubmit={async e=>{e.preventDefault();if(!window.confirm('Enviar este aviso às alunas com acesso?'))return;setBusy(true);try{const r=await adminApi.post('/commercial/broadcast/',{title,message});setNotice('Aviso enviado a '+r.data.sent+' assinantes.');setTitle('');setMessage('')}catch(e){setNotice(getAxiosErrorMessage(e))}finally{setBusy(false)}}}><h2 className="font-bold text-xl">Enviar aviso no aplicativo</h2><label className="block">Título<input className={field} value={title} maxLength={200} onChange={e=>setTitle(e.target.value)} required/></label><label className="block">Mensagem<textarea className={field} rows={5} maxLength={2500} value={message} onChange={e=>setMessage(e.target.value)} required /></label><button disabled={busy} className={action}>Enviar aviso</button></form>}
+    </div>
+  </MainLayout>
+}

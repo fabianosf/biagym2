@@ -32,6 +32,7 @@ export function Sidebar({ onNavigate, onClose }: SidebarProps) {
 
   const navItems = [
     { to: '/', label: t('nav.dashboard'), icon: LayoutDashboard, exact: true },
+    { to: '/comercial', label: 'Comercial', icon: ListChecks },
     { to: '/alunos', label: t('nav.students'), icon: Users },
     { to: '/atribuicoes', label: t('nav.assignments'), icon: UserPlus },
     { to: '/programas', label: t('nav.programs'), icon: ListChecks },

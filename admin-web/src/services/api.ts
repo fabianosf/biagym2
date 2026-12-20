@@ -33,7 +33,7 @@ export function getApiBaseUrl(): string {
     const isLocal = hostname === 'localhost' || hostname === '127.0.0.1'
     if (!isLocal && protocol.startsWith('http')) {
       // Produção same-site: API sob /api no mesmo host (Nginx)
-      return `${protocol}//${hostname}/api`
+      return `${window.location.origin}/api`
     }
   }
 
@@ -41,7 +41,7 @@ export function getApiBaseUrl(): string {
     return normalizeApiBaseUrl(fromEnv)
   }
 
-  return 'http://localhost:8000/api'
+  return '/api'
 }
 
 /** Origem da API sem /api — ex.: http://192.168.0.17:8000 */
@@ -116,6 +116,14 @@ function attachReadableError(error: unknown): Promise<never> {
 }
 
 let csrfReady: Promise<void> | null = null
+let refreshInFlight: Promise<unknown> | null = null
+function refreshSession() {
+  if (!refreshInFlight) refreshInFlight = ensureCsrfCookie().then(() => axios.post(
+    `${getApiBaseUrl()}/auth/token/refresh/`, {},
+    { withCredentials: true, xsrfCookieName: "csrftoken", xsrfHeaderName: "X-CSRFToken", timeout: 15000 },
+  )).finally(() => { refreshInFlight = null })
+  return refreshInFlight
+}
 
 /** Garante cookie csrftoken antes de POSTs autenticados por cookie JWT. */
 export function ensureCsrfCookie(): Promise<void> {
@@ -133,7 +141,7 @@ export function ensureCsrfCookie(): Promise<void> {
 function requestUrl(config: { url?: string; baseURL?: string } | undefined): string {
   if (!config?.url) return ''
   try {
-    return new URL(config.url, config.baseURL || getApiBaseUrl()).pathname
+    return new URL(config.url, new URL(config.baseURL || getApiBaseUrl(), window.location.origin)).pathname
   } catch {
     return config.url
   }
@@ -147,6 +155,7 @@ function isPublicAuthPath(pathname: string): boolean {
     pathname === '/aluno/onboarding' ||
     pathname === '/aluno/cadastro' ||
     pathname === '/aluno/recuperar' ||
+    pathname === '/aluno/redefinir' ||
     pathname === '/aluno/sem-codigo' ||
     pathname === '/aluno/login'
   )
@@ -167,6 +176,7 @@ function createApiClient(loginPath: string, clearTokens: () => void): AxiosInsta
     baseURL: API_BASE_URL,
     headers: { 'Content-Type': 'application/json' },
     withCredentials: true,
+    timeout: 30000,
     xsrfCookieName: 'csrftoken',
     xsrfHeaderName: 'X-CSRFToken',
   })
@@ -189,17 +199,13 @@ function createApiClient(loginPath: string, clearTokens: () => void): AxiosInsta
       if (error.response?.status === 401 && original && !original._retry) {
         const path = requestUrl(original)
         // Probe de sessão: 401 = visitante; guards/stores tratam sem reload.
-        if (path.includes('/auth/user/') || path.includes('/auth/logout/')) {
+        if (path.includes('/auth/logout/') || path.includes('/auth/login/') || path.includes('/auth/token/') || path.includes('/auth/student/')) {
           return attachReadableError(error)
         }
 
         original._retry = true
         try {
-          await axios.post(
-            `${getApiBaseUrl()}/auth/token/refresh/`,
-            {},
-            { withCredentials: true, xsrfCookieName: 'csrftoken', xsrfHeaderName: 'X-CSRFToken' },
-          )
+          await refreshSession()
           return client(original)
         } catch {
           clearTokens()

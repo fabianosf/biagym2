@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Activity, BarChart3, Dumbbell, Eye, EyeOff, KeyRound, Lock, Mail } from 'lucide-react'
 import { useStudentAuthStore } from '../store/studentAuthStore'
+import { useCommercialConfig } from './Commercial'
 import { useStudentCopy } from './copy'
 import { AthleteMark, PrimaryButton, Field, PublicShell } from './ui'
 
@@ -35,6 +36,7 @@ export function OnboardingScreen() {
 
 export function LoginScreen() {
   const navigate = useNavigate()
+  const config = useCommercialConfig()
   const { t } = useStudentCopy()
   const login = useStudentAuthStore((s) => s.login)
   const loginWithPassword = useStudentAuthStore((s) => s.loginWithPassword)
@@ -63,9 +65,6 @@ export function LoginScreen() {
   ]
   const passwordReady = rules.every((rule) => rule.ok) && password === confirm && password.length > 0
 
-  useEffect(() => {
-    if (!localStorage.getItem(SEEN)) navigate('/aluno/onboarding', { replace: true })
-  }, [navigate])
 
   const switchMode = (next: 'password' | 'code') => {
     clearError()
@@ -84,7 +83,7 @@ export function LoginScreen() {
     try {
       if (mode === 'password') {
         // iOS autofill sometimes adds a trailing space
-        await loginWithPassword(normalizedEmail, secret.trim())
+        await loginWithPassword(normalizedEmail, secret)
         navigate('/aluno')
         return
       }
@@ -177,9 +176,10 @@ export function LoginScreen() {
           <button type="button" onClick={() => switchMode('code')} className="text-[var(--aluno-accent)] text-sm font-semibold">{t.public.back}</button>
         )}
         <Link to="/login" className="text-[var(--aluno-accent)] text-sm font-semibold">{t.public.trainerLogin}</Link>
-        <Link to="/aluno/cadastro" className="text-[var(--aluno-accent)] text-sm font-semibold">{t.public.howToEnter}</Link>
-        <Link to="/aluno/recuperar" className="text-[var(--aluno-accent)] text-sm font-semibold">{t.public.lostCode}</Link>
-        <Link to="/aluno/sem-codigo" className={`text-sm ${muted}`}>{t.public.noCodeLink}</Link>
+        <Link to="/aluno/cadastro" className="text-[var(--aluno-accent)] text-sm font-semibold">{config?.commercial_mode ? 'Criar conta' : t.public.howToEnter}</Link>
+        <Link to="/aluno/recuperar" className="text-[var(--aluno-accent)] text-sm font-semibold">Esqueci minha senha</Link>
+        {config?.commercial_mode && config.checkout_url && <a href={config.checkout_url} target="_blank" rel="noopener noreferrer" className="text-[var(--aluno-accent)] font-bold text-sm">Assinar Mãe Atleta</a>}
+        <Link to="/aluno/sem-codigo" className={`text-sm ${muted}`}>{config?.commercial_mode ? 'Ajuda para entrar' : t.public.noCodeLink}</Link>
       </form>
     </PublicShell>
   )

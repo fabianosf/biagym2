@@ -2,6 +2,7 @@ from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
+from apps.commercial.access import HasCommercialAccess, commercial_mode, student_workouts, student_programs
 
 from .models import StudentAssignment
 from .serializers import (
@@ -15,7 +16,7 @@ from apps.users.models import User
 
 
 class StudentAssignmentViewSet(viewsets.ModelViewSet):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, HasCommercialAccess]
 
     def get_queryset(self):
         user = self.request.user
@@ -39,7 +40,7 @@ class StudentAssignmentViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action in ['create', 'update', 'partial_update', 'destroy', 'bulk_assign', 'for_student']:
             return [IsAuthenticated(), IsAdminUser()]
-        return [IsAuthenticated()]
+        return [IsAuthenticated(), HasCommercialAccess()]
 
     def perform_create(self, serializer):
         serializer.save(assigned_by=self.request.user)

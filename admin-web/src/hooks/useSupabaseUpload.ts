@@ -74,7 +74,8 @@ export function useSupabaseUpload(kind: UploadKind, folder = '') {
     setState({ progress: 10, uploading: true, error: null, url: null })
 
     try {
-      if (!useSupabase) {
+      const { data: config } = await api.get<{commercial_mode:boolean}>('/commercial/config/')
+      if (!useSupabase || config.commercial_mode) {
         const publicUrl = await uploadToBackend(file, folder)
         setState({ progress: 100, uploading: false, error: null, url: publicUrl })
         return publicUrl

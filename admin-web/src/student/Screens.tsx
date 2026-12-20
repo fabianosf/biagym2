@@ -3,16 +3,16 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { format, formatDistanceToNow, startOfMonth, endOfMonth, eachDayOfInterval, getDay, isSameDay } from 'date-fns'
 import { enUS, ptBR } from 'date-fns/locale'
 import {
-  Bell, ChevronRight, Clock, Dumbbell, Flame, Heart, Home, KeyRound, Lock, Play, Search, Settings, Shield, Share2, Star, Trophy,
+  Bell, ChevronRight, HeartPulse, BookOpen, Salad, Clock, Dumbbell, Flame, Heart, Home, KeyRound, Lock, Play, Search, Settings, Shield, Share2, Star, Trophy,
 } from 'lucide-react'
-import { getAxiosErrorMessage } from '../services/api'
+import { getAxiosErrorMessage, studentApi } from '../services/api'
 import { usePreferencesStore } from '../store/preferencesStore'
 import { useStudentAuthStore } from '../store/studentAuthStore'
 import { LEVEL, TYPE, studentContent, type HistoryItem, type StudentProgram, type StudentWorkout, type UserStats, type AppNotification } from './api'
 import { useStudentCopy } from './copy'
 import { AthleteMark, Back, Cover, EmptyState, PrimaryButton, Ring, StudentBell, TabsFrame, useShellTheme, setStudentTheme } from './ui'
 
-function useLoad<T>(loader: () => Promise<T>, fallback: T) {
+function useLoad<T>(loader: () => Promise<T>, fallback: T, key?: string) {
   const [data, setData] = useState<T>(fallback)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -26,7 +26,7 @@ function useLoad<T>(loader: () => Promise<T>, fallback: T) {
       .catch(() => { if (alive) setError('Não foi possível carregar.') })
       .finally(() => { if (alive) setLoading(false) })
     return () => { alive = false }
-  }, [tick])
+  }, [tick, key])
   return { data, loading, error, setData, reload: () => setTick((n) => n + 1) }
 }
 
@@ -44,10 +44,11 @@ export function HomeScreen() {
   const user = useStudentAuthStore((s) => s.user)
   const { data, loading, error, reload } = useLoad(() => studentContent.dashboard(), null)
   const name = user?.first_name || data?.user.first_name || t.home.fallback
-  const next = data?.workouts.find((w) => !w.is_completed)
+  const next = data?.next_workout || data?.workouts.find((w) => !w.is_completed)
+  const {data: weekly} = useLoad(() => studentApi.get<{sessions:number; goal:number|null; weekly_percent:number|null}>('/commercial/wellness/').then(r=>r.data), null)
   return (
     <TabsFrame>
-      <div className="px-4 pt-6 pb-4">
+      <div className="px-4 pt-6 pb-6 max-w-5xl mx-auto">
         <div className="flex items-center gap-3">
           <div className="flex-1 min-w-0">
             <h1 className="text-3xl font-extrabold break-words">{t.home.hello}, {name}</h1>
@@ -57,6 +58,15 @@ export function HomeScreen() {
             {data?.user.avatar_url ? <img src={data.user.avatar_url} alt="" className="w-full h-full object-cover" /> : name.slice(0, 1)}
           </Link>
         </div>
+        <div className="mt-6 grid grid-cols-2 lg:grid-cols-4 gap-3">
+          {[[HeartPulse, 'Hábitos', 'habit'], [Salad, 'Receitas', 'recipe'], [BookOpen, 'Aprenda', 'education'], [Trophy, 'Desafios', 'challenge']].map(([Icon,label,key]) => {
+            const TileIcon = Icon as typeof HeartPulse
+            return <Link key={String(key)} to={'/aluno/jornada?area='+key} className="flex items-center gap-3 rounded-2xl border border-[var(--aluno-line)] bg-[var(--aluno-card)] p-4 font-semibold text-sm"><span className="text-[var(--aluno-accent)]"><TileIcon size={22}/></span>{String(label)}</Link>
+          })}
+        </div>
+        {weekly && <Link to="/aluno/jornada" className="flex items-center gap-4 mt-4 rounded-2xl border border-[var(--aluno-line)] bg-[var(--aluno-card)] p-4">
+          <Ring percent={weekly.weekly_percent || 0}/><div className="flex-1"><p className="font-bold">Sua semana</p><p className="text-sm text-[var(--aluno-muted)]">{weekly.sessions} {weekly.sessions===1?'treino concluído':'treinos concluídos'}{weekly.goal?' de '+weekly.goal:' · Defina sua meta'}</p></div><span className="font-bold text-[var(--aluno-accent)]">{weekly.weekly_percent!==null?weekly.weekly_percent+'%':<ChevronRight size={18}/>}</span>
+        </Link>}
         {loading && <p className="text-[var(--aluno-muted)] mt-8">{t.home.loading}</p>}
         {error && <LoadError message={t.home.error} onRetry={reload} retryLabel={t.common.retry} />}
         {data && !error && (
@@ -65,11 +75,11 @@ export function HomeScreen() {
               <p className="mt-6 text-sm text-[var(--aluno-muted)]">{t.home.allDone}</p>
             )}
             {next && (
-              <Link to={`/aluno/treinos/${next.id}`} className="mt-6 flex items-center gap-3 bg-[var(--aluno-plum)] text-[#F7F7FA] rounded-2xl p-3">
-                <Cover src={next.thumbnail_url} video={next.video_url} className="w-16 h-14 rounded-xl" />
+              <Link to={`/aluno/treinos/${next.id}`} className="mt-6 flex items-center gap-4 bg-gradient-to-br from-[#6D2649] to-[#43213F] text-white rounded-3xl p-4 md:p-6">
+                <Cover src={next.thumbnail_url} video={next.video_url} className="w-20 h-24 md:w-40 md:h-32 rounded-2xl" />
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-bold">{t.home.continue}</p>
-                  <p className="font-extrabold truncate">{next.title}</p>
+                  <p className="font-extrabold text-lg md:text-2xl truncate">{next.title}</p>
                   <p className="text-xs text-[#F7F7FA]/75">{next.duration_minutes} min</p>
                 </div>
                 <span className="w-9 h-9 rounded-full bg-[#F7F7FA] text-[var(--aluno-plum)] flex items-center justify-center"><Play size={16} /></span>
@@ -80,10 +90,10 @@ export function HomeScreen() {
               <Link to="/aluno/treinos" className="text-[var(--aluno-accent)] text-sm font-bold flex items-center">{t.home.seeAll} <ChevronRight size={16} /></Link>
             </div>
             {data.workouts.length === 0 ? <p className="text-[var(--aluno-muted)] text-sm">{t.home.noWorkouts}</p> : (
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 {data.workouts.slice(0, 4).map((w) => (
                   <Link key={w.id} to={`/aluno/treinos/${w.id}`} className="bg-[var(--aluno-card)] border border-[var(--aluno-line)] rounded-2xl overflow-hidden">
-                    <Cover src={w.thumbnail_url} video={w.video_url} className="h-28 w-full" />
+                    <Cover src={w.thumbnail_url} video={w.video_url} className="h-28 md:h-36 w-full" />
                     <div className="p-2.5">
                       <p className="font-extrabold text-sm truncate">{w.title}</p>
                       <p className="text-xs text-[var(--aluno-muted)] line-clamp-2 min-h-8">{w.description}</p>
@@ -104,7 +114,7 @@ export function HomeScreen() {
             <div className="flex gap-3 overflow-x-auto pb-2">
               {data.programs.length === 0 && <p className="text-[var(--aluno-muted)] text-sm">{t.home.noPrograms}</p>}
               {data.programs.map((p) => (
-                <Link key={p.id} to={`/aluno/programas/${p.id}`} className="min-w-[150px] bg-[var(--aluno-card)] border border-[var(--aluno-line)] rounded-2xl overflow-hidden">
+                <Link key={p.id} to={`/aluno/programas/${p.id}`} className="min-w-[150px] md:min-w-[220px] bg-[var(--aluno-card)] border border-[var(--aluno-line)] rounded-2xl overflow-hidden">
                   <Cover src={p.cover_image} className="h-20 w-full" />
                   <p className="p-2 text-sm font-bold truncate">{p.title}</p>
                 </Link>
@@ -141,12 +151,12 @@ export function WorkoutsScreen() {
         </label>
         <div className="flex gap-2 overflow-x-auto py-4">
           {CHIPS.map((key) => (
-            <button key={key} type="button" onClick={() => setType(type === key ? '' : key)} className={`px-3 h-9 rounded-full text-sm font-bold whitespace-nowrap ${type === key ? 'bg-[var(--aluno-accent)] text-white' : 'bg-[var(--aluno-card)] text-[var(--aluno-text)]'}`}>{chipLabel(key)}</button>
+            <button key={key} type="button" aria-pressed={type === key} onClick={() => setType(type === key ? '' : key)} className={`px-3 h-9 rounded-full text-sm font-bold whitespace-nowrap ${type === key ? 'bg-[var(--aluno-accent)] text-white' : 'bg-[var(--aluno-card)] text-[var(--aluno-text)]'}`}>{chipLabel(key)}</button>
           ))}
         </div>
         {loading && <p className="text-[var(--aluno-muted)]">{t.workouts.loading}</p>}
         {error && <LoadError message={t.workouts.error} onRetry={reload} retryLabel={t.common.retry} />}
-        <div className="space-y-3 pb-4">
+        <div className="grid md:grid-cols-2 gap-3 pb-4">
           {rows.map((w) => (
             <Link key={w.id} to={`/aluno/treinos/${w.id}`} className="flex gap-3 bg-[var(--aluno-card)] border border-[var(--aluno-line)] rounded-2xl p-3">
               <div className="flex-1">
@@ -287,7 +297,7 @@ export function WorkoutDetailScreen() {
   const { t } = useStudentCopy()
   const { id = '' } = useParams()
   const navigate = useNavigate()
-  const { data, error } = useLoad(() => studentContent.workout(id), null as StudentWorkout | null)
+  const { data, error } = useLoad(() => studentContent.workout(id), null as StudentWorkout | null, id)
   if (error || data === null && !error) {
     if (!data && error) return <div className="p-6"><Back variant="plain" /><p className="text-[var(--aluno-accent)] mt-4">{error}</p></div>
   }
@@ -334,30 +344,59 @@ export function PlayerScreen() {
   const { t } = useStudentCopy()
   const { id = '' } = useParams()
   const navigate = useNavigate()
-  const { data, error: loadError, reload } = useLoad(() => studentContent.workout(id), null as StudentWorkout | null)
+  const { data, error: loadError, reload } = useLoad(() => studentContent.workout(id), null as StudentWorkout | null, id)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [fav, setFav] = useState(false)
   const [videoBroken, setVideoBroken] = useState(false)
   const [videoKey, setVideoKey] = useState(0)
-  const startedAt = useRef(Date.now())
   const [elapsedSec, setElapsedSec] = useState(0)
+  const [paused, setPaused] = useState(true)
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const [resumeAttempt, setResumeAttempt] = useState(0)
+  const [resumeReady, setResumeReady] = useState(false)
+  const [restored, setRestored] = useState(false)
+  const session = useRef('')
+  const position = useRef(0)
+  const elapsed = useRef(0)
+  const finishing = useRef(false)
+  useEffect(() => { elapsed.current = elapsedSec }, [elapsedSec])
+  useEffect(() => {
+    let alive = true
+    setResumeReady(false); setRestored(false); setPaused(true); finishing.current = false
+    studentContent.resume(id).then(r => {
+      if (!alive) return
+      session.current = r?.session_id || (crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(Number(c)^crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> Number(c)/4).toString(16)))
+      elapsed.current = r?.elapsed_seconds || 0
+      position.current = r?.position_seconds || 0
+      setElapsedSec(elapsed.current); setRestored(Boolean(r)); setResumeReady(true)
+    }).catch(e => { if (alive) setError(getAxiosErrorMessage(e)) })
+    return () => { alive = false }
+  }, [id,resumeAttempt])
+  const saveResume = () => {
+    if (!session.current || finishing.current || !resumeReady) return
+    void studentContent.saveResume(id, {session_id:session.current, elapsed_seconds:Math.min(86400,elapsed.current), position_seconds:Math.min(86400,Math.floor(videoRef.current?.currentTime ?? position.current))}).catch(e=>setError(getAxiosErrorMessage(e,'Não foi possível salvar a pausa.')))
+  }
+  useEffect(() => {
+    if (paused || !resumeReady) return
+    const timer = window.setInterval(saveResume,15000)
+    return () => window.clearInterval(timer)
+  }, [id,paused,resumeReady])
   useEffect(() => {
     setVideoBroken(false)
     setError('')
-    startedAt.current = Date.now()
-    setElapsedSec(0)
+    setPaused(true)
   }, [id, data?.video_url])
   useEffect(() => {
-    const tick = window.setInterval(() => {
-      setElapsedSec(Math.max(1, Math.floor((Date.now() - startedAt.current) / 1000)))
-    }, 1000)
+    if (paused) return
+    const tick = window.setInterval(() => setElapsedSec(s => s + 1), 1000)
     return () => window.clearInterval(tick)
-  }, [id])
+  }, [id, paused])
   useEffect(() => {
     if (!id) return
     studentContent.favorites().then((rows) => setFav(rows.some((w) => w.id === id))).catch(() => null)
   }, [id])
+  const clock = `${String(Math.floor(elapsedSec / 60)).padStart(2, '0')}:${String(elapsedSec % 60).padStart(2, '0')}`
   if (loadError && !data) {
     return (
       <div className="p-6">
@@ -374,15 +413,19 @@ export function PlayerScreen() {
       const ok = window.confirm(t.player.finishWithoutVideo)
       if (!ok) return
     }
+    if (!resumeReady || finishing.current) return
+    finishing.current = true
+    videoRef.current?.pause()
+    setPaused(true)
     setBusy(true)
     setError('')
-    const durationSeconds = Math.max(1, elapsedSec || Math.floor((Date.now() - startedAt.current) / 1000))
+    const durationSeconds = Math.max(1, elapsedSec)
     const calories = Math.max(
       1,
       Math.round((data.calories_estimate || 0) * Math.min(1.5, durationSeconds / catalogSeconds)),
     )
     try {
-      const result = await studentContent.complete(data.id, durationSeconds, calories)
+      const result = await studentContent.complete(data.id, durationSeconds, calories, session.current)
       navigate(`/aluno/conclusao/${data.id}`, {
         state: {
           title: data.title,
@@ -394,14 +437,10 @@ export function PlayerScreen() {
     } catch (err: unknown) {
       setError(getAxiosErrorMessage(err, t.player.finishError))
     } finally {
+      finishing.current = false
       setBusy(false)
     }
   }
-  const clock = useMemo(() => {
-    const m = Math.floor(elapsedSec / 60)
-    const s = elapsedSec % 60
-    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
-  }, [elapsedSec])
   return (
     <div className="h-full min-h-0 flex flex-col">
       <div className="flex items-center justify-between px-4 pt-4">
@@ -424,9 +463,14 @@ export function PlayerScreen() {
         </button>
       </div>
       <div className="flex-1 min-h-0 flex items-center justify-center px-4 py-3">
-        {hasVideo ? (
+        {!resumeReady ? <div><p role="status">{error || "Carregando progresso…"}</p>{error && <button className="underline" onClick={()=>{setError("");setResumeAttempt(n=>n+1)}}>Tentar novamente</button>}</div> : hasVideo ? (
           <video
             key={videoKey}
+            ref={videoRef}
+            onPlay={() => setPaused(false)}
+            onPause={() => {setPaused(true); saveResume()}}
+            onLoadedMetadata={e=>{e.currentTarget.currentTime=Math.min(position.current,Math.max(0,e.currentTarget.duration-1))}}
+            onEnded={() => setPaused(true)}
             src={data.video_url!}
             controls
             playsInline
@@ -465,7 +509,9 @@ export function PlayerScreen() {
           <p className="text-sm text-[var(--aluno-muted)] mt-3">{t.player.alreadyDone}</p>
         )}
         <div className="mt-4">
-          <PrimaryButton onClick={finish} disabled={busy}>
+          <button className="mb-3 w-full border border-[var(--aluno-line)] rounded-xl p-3 font-bold" disabled={!resumeReady || busy} onClick={() => { if (hasVideo && videoRef.current) { if (paused) void videoRef.current.play().catch(() => setError(t.player.error)); else videoRef.current.pause() } else {if(!paused) saveResume();setPaused(p => !p)} }}>{paused ? "Iniciar / retomar treino" : "Pausar treino"}</button>
+          {restored && <p className="text-sm mb-2 text-[var(--aluno-muted)]">Seu progresso foi recuperado.</p>}
+          <PrimaryButton onClick={finish} disabled={busy || !resumeReady}>
             {busy ? t.player.saving : data.is_completed ? t.player.finishAgain : t.player.finish}
           </PrimaryButton>
         </div>
@@ -604,6 +650,7 @@ export function ProgressScreen() {
       <div className="px-4 pt-5 pb-4">
         <div className="flex justify-between items-center"><AthleteMark className="h-14 w-auto" /><StudentBell /></div>
         <h1 className="text-3xl font-extrabold mt-2">{t.progress.title}</h1>
+        <Link className="block my-3 font-bold text-[var(--aluno-accent)]" to="/aluno/jornada">Meta semanal e evolução física</Link>
         {loading && <p className="text-[var(--aluno-muted)] mt-4">{t.progress.loading}</p>}
         {error && <LoadError message={error} onRetry={() => setTick((n) => n + 1)} retryLabel={t.common.retry} />}
         {!loading && !error && (
@@ -765,7 +812,9 @@ export function ProfileScreen() {
           <Menu to="/aluno/historico" title={t.profile.historyTitle} sub={t.profile.historySub} />
           <Menu to="/aluno/configuracoes" title={t.profile.prefsTitle} sub={t.profile.prefsSub} />
           <Menu to="/aluno/favoritos" title={t.profile.favoritesTitle} sub={t.profile.favoritesSub} />
-          <Menu to="/aluno/planos" title={t.profile.accessTitle} sub={t.profile.accessSub} />
+          <Menu to="/aluno/planos" title="Minha assinatura" sub="Status e renovação" />
+          <Menu to="/aluno/editar-perfil" title="Editar perfil" sub="Dados pessoais" />
+          <Menu to="/aluno/jornada" title="Minha jornada" sub="Hábitos e medidas" />
         </div>
         <div className="mt-4"><PrimaryButton onClick={async () => { await logout(); navigate('/aluno') }}>{t.profile.logout}</PrimaryButton></div>
       </div>

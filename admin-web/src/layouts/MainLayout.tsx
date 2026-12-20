@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useState } from 'react'
 import { NavLink } from 'react-router-dom'
-import { Dumbbell, Key, LayoutDashboard, Settings, Users } from 'lucide-react'
+import { Dumbbell, CreditCard, LayoutDashboard, Settings, Users } from 'lucide-react'
 import clsx from 'clsx'
 import { Sidebar } from './Sidebar'
 import { Header } from './Header'
@@ -71,7 +71,7 @@ const shortcuts = [
   { to: '/', labelKey: 'nav.dashboard', shortKey: 'nav.dashboardShort', icon: LayoutDashboard, exact: true },
   { to: '/alunos', labelKey: 'nav.students', shortKey: 'nav.students', icon: Users },
   { to: '/treinos', labelKey: 'nav.workouts', shortKey: 'nav.workouts', icon: Dumbbell },
-  { to: '/codigos', labelKey: 'nav.codes', shortKey: 'nav.codes', icon: Key },
+  { to: '/comercial', labelKey: 'nav.codes', shortKey: 'nav.codes', icon: CreditCard },
   { to: '/configuracoes', labelKey: 'nav.settings', shortKey: 'nav.settingsShort', icon: Settings },
 ]
 
@@ -83,8 +83,8 @@ function AdminShortcuts() {
       aria-label="Atalhos"
     >
       {shortcuts.map(({ to, labelKey, shortKey, icon: Icon, exact }) => {
-        const full = t(labelKey)
-        const short = t(shortKey)
+        const full = to === "/comercial" ? "Comercial" : t(labelKey)
+        const short = to === "/comercial" ? "Comercial" : t(shortKey)
         return (
           <NavLink
             key={to}

@@ -4,13 +4,14 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 
 from .models import Notification
+from apps.commercial.access import HasCommercialAccess
 from .serializers import NotificationSerializer
 from .services import NotificationService
 
 
 class NotificationViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = NotificationSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, HasCommercialAccess]
     
     def get_queryset(self):
         # Users only see their own notifications

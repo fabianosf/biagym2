@@ -1,7 +1,9 @@
-from rest_framework import viewsets, status
+from rest_framework import serializers, viewsets, status
+from django.shortcuts import get_object_or_404
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
+from apps.commercial.access import HasCommercialAccess, commercial_mode, student_workouts, student_programs
 from rest_framework.exceptions import PermissionDenied
 
 from .models import WorkoutProgress, Favorite
@@ -13,7 +15,7 @@ from apps.users.models import User
 
 class WorkoutProgressViewSet(viewsets.ModelViewSet):
     serializer_class = WorkoutProgressSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, HasCommercialAccess]
 
     def get_queryset(self):
         user = self.request.user
@@ -30,7 +32,7 @@ class WorkoutProgressViewSet(viewsets.ModelViewSet):
 
     def get_permissions(self):
         if self.action in ['list', 'retrieve', 'stats', 'history']:
-            return [IsAuthenticated()]
+            return [IsAuthenticated(), HasCommercialAccess()]
         return [IsAuthenticated(), IsAdminUser()]
 
     @action(detail=False, methods=['get'])
@@ -41,7 +43,7 @@ class WorkoutProgressViewSet(viewsets.ModelViewSet):
             raise PermissionDenied('Apenas administradores podem consultar stats de outros usuários.')
 
         if request.user.role == User.Role.ADMIN and user_id:
-            user = User.objects.get(id=user_id)
+            user = get_object_or_404(User, pk=serializers.UUIDField().run_validation(user_id))
         else:
             user = request.user
 
@@ -51,13 +53,13 @@ class WorkoutProgressViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=['get'])
     def history(self, request):
         user_id = request.query_params.get('user')
-        days = int(request.query_params.get('days', 30))
+        days = serializers.IntegerField(min_value=1, max_value=365).run_validation(request.query_params.get('days', 30))
 
         if user_id and request.user.role != User.Role.ADMIN:
             raise PermissionDenied('Apenas administradores podem consultar histórico de outros usuários.')
 
         if request.user.role == User.Role.ADMIN and user_id:
-            user = User.objects.get(id=user_id)
+            user = get_object_or_404(User, pk=serializers.UUIDField().run_validation(user_id))
         else:
             user = request.user
 
@@ -76,42 +78,19 @@ class WorkoutProgressViewSet(viewsets.ModelViewSet):
 
 class FavoriteViewSet(viewsets.ModelViewSet):
     serializer_class = FavoriteSerializer
-    permission_classes = [IsAuthenticated, IsStudentUser]
+    permission_classes = [IsAuthenticated, HasCommercialAccess, IsStudentUser]
 
     def get_queryset(self):
-        from django.db.models import Q
-        from apps.assignments.models import StudentAssignment
-
-        assigned = StudentAssignment.objects.filter(
-            user=self.request.user, status='active',
-        )
-        direct_ids = assigned.filter(workout__isnull=False).values_list('workout_id', flat=True)
-        program_ids = assigned.filter(program__isnull=False).values_list('program_id', flat=True)
-
-        return Favorite.objects.filter(
-            user=self.request.user,
-        ).filter(
-            Q(workout_id__in=direct_ids) | Q(workout__program_id__in=program_ids),
-        ).select_related('workout').order_by('-created_at')
+        return Favorite.objects.filter(user=self.request.user,
+            workout__in=student_workouts(self.request.user)).select_related('workout').order_by('-created_at')
 
     def perform_create(self, serializer):
-        from apps.assignments.models import StudentAssignment
-        from django.db.models import Q
-
         workout = serializer.validated_data['workout']
-        qs = StudentAssignment.objects.filter(
-            user=self.request.user,
-            status='active',
-        )
-        if workout.program_id:
-            assigned = qs.filter(Q(workout=workout) | Q(program_id=workout.program_id)).exists()
-        else:
-            assigned = qs.filter(workout=workout).exists()
-        if not assigned:
-            raise PermissionDenied('Só é possível favoritar treinos atribuídos a você.')
+        if not student_workouts(self.request.user).filter(pk=workout.pk).exists():
+            raise PermissionDenied('Treino indisponível.')
         serializer.save(user=self.request.user)
 
     def get_permissions(self):
         if self.action in ['list', 'retrieve', 'create', 'destroy']:
-            return [IsAuthenticated(), IsStudentUser()]
+            return [IsAuthenticated(), HasCommercialAccess(), IsStudentUser()]
         return [IsAuthenticated(), IsAdminUser()]

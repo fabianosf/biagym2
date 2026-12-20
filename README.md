@@ -295,3 +295,7 @@ npm run build
 ## Licença
 
 Projeto privado — todos os direitos reservados.
+
+## Mãe Atleta — beta comercial
+A evolução comercial é documentada no [guia de implantação e homologação](docs/MAE_ATLETA_BETA.md).
+Ative `COMMERCIAL_MODE=True` somente após configurar a oferta mensal da Hubla, o SMTP e o ambiente de teste isolado. O painel Comercial reúne a biblioteca de conteúdos, assinantes e avisos. A nova jornada das alunas reúne hábitos, receitas, nutrição, desafios, educação e medidas.
