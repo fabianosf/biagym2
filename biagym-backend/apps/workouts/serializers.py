@@ -15,7 +15,7 @@ class WorkoutSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'program', 'program_title', 'title', 'description', 'instructions',
             'video_url', 'thumbnail_url', 'duration_minutes', 'level',
-            'calories_estimate', 'type', 'equipment',
+            'calories_estimate', 'type', 'muscle', 'equipment',
             'created_by', 'created_by_name', 'is_active', 'order',
             'created_at', 'updated_at',
         ]
@@ -44,7 +44,7 @@ class WorkoutCreateSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'program', 'title', 'description', 'instructions',
             'video_url', 'thumbnail_url', 'duration_minutes', 'level',
-            'calories_estimate', 'type', 'equipment', 'is_active', 'order',
+            'calories_estimate', 'type', 'muscle', 'equipment', 'is_active', 'order',
         ]
         read_only_fields = ['id']
 
@@ -88,7 +88,7 @@ class WorkoutDetailSerializer(serializers.ModelSerializer):
             'id', 'program', 'program_title', 'program_cover', 'title',
             'description', 'instructions',
             'video_url', 'thumbnail_url', 'duration_minutes', 'level',
-            'calories_estimate', 'type', 'equipment',
+            'calories_estimate', 'type', 'muscle', 'equipment',
             'created_by', 'created_by_name', 'is_active', 'order',
             'is_assigned', 'assignment_status',
             'created_at', 'updated_at',
@@ -172,7 +172,7 @@ class WorkoutListSerializer(serializers.ModelSerializer):
         model = Workout
         fields = [
             'id', 'title', 'thumbnail_url', 'video_url', 'program_cover', 'program_title',
-            'duration_minutes', 'level', 'level_display', 'type', 'type_display',
+            'duration_minutes', 'level', 'level_display', 'type', 'type_display', 'muscle',
             'calories_estimate', 'description', 'is_active', 'order',
         ]
 

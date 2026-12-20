@@ -1,3 +1,4 @@
+import {Coaching} from '../Coaching'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { format, formatDistanceToNow, startOfMonth, endOfMonth, eachDayOfInterval, getDay, isSameDay } from 'date-fns'
@@ -403,7 +404,7 @@ export function PlayerScreen() {
     }
   }
   return (
-    <div className="h-full min-h-0 flex flex-col">
+    <div className="h-full min-h-0 overflow-y-auto flex flex-col">
       <div className="flex items-center justify-between px-4 pt-4">
         <Back />
         <p className="font-bold truncate px-3">{data.title}</p>
@@ -423,11 +424,12 @@ export function PlayerScreen() {
           <Heart fill={fav ? 'currentColor' : 'none'} />
         </button>
       </div>
-      <div className="flex-1 min-h-0 flex items-center justify-center px-4 py-3">
+      <div className="flex-1 min-h-[180px] flex items-center justify-center px-4 py-3">
         {hasVideo ? (
           <video
             key={videoKey}
             src={data.video_url!}
+            preload="metadata" poster={data.thumbnail_url || undefined}
             controls
             playsInline
             className="max-w-full max-h-full rounded-2xl object-contain bg-black"
@@ -461,6 +463,7 @@ export function PlayerScreen() {
           <span className="text-[var(--aluno-muted)]"> · {data.duration_minutes} {t.player.min}</span>
         </p>
         <p className="text-[var(--aluno-muted)] text-sm mt-2">{data.description}</p>
+        <Coaching key={data.id} workout={data.id}/>
         <RestTimer key={id} />
         {data.is_completed && (
           <p className="text-sm text-[var(--aluno-muted)] mt-3">{t.player.alreadyDone}</p>
@@ -762,6 +765,7 @@ export function ProfileScreen() {
           <Mini label={t.profile.streak} value={String(streak)} />
         </div>
         <div className="space-y-2 mt-4">
+          <Coaching/>
           <Menu to="/aluno/programas" title={t.profile.programsTitle} sub={t.profile.programsSub} />
           <Menu to="/aluno/historico" title={t.profile.historyTitle} sub={t.profile.historySub} />
           <Menu to="/aluno/configuracoes" title={t.profile.prefsTitle} sub={t.profile.prefsSub} />

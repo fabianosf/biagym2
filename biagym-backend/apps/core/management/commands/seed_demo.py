@@ -49,7 +49,7 @@ class Command(BaseCommand):
         admin = User.objects.filter(role=User.Role.ADMIN, is_active=True).first()
         if not admin:
             raise CommandError('Crie um administrador antes de executar o seed.')
-        urls = []
+        urls = [f'{settings.WEB_ORIGIN}/demo/video{i}.mp4' for i in (1,2)]
         if options['videos']:
             try:
                 with open(options['videos'], encoding='utf-8') as source:
@@ -83,7 +83,7 @@ class Command(BaseCommand):
             for i, ((title, equipment), url) in enumerate(zip(EXERCISES, urls)):
                 workout, _ = Workout.objects.get_or_create(program=program, title='[DEMO] ' + title, defaults={
                     'description': 'Demonstração de movimento. Vídeo ilustrativo.',
-                    'video_url': url, 'duration_minutes': 1, 'equipment': equipment,
+                    'thumbnail_url': None if options['videos'] else url.replace('.mp4', '.jpg'), 'video_url': url, 'duration_minutes': 1, 'equipment': equipment,
                     'created_by': admin, 'type': Workout.Type.GYM, 'is_active': False, 'order': i,
                 })
                 for j, student in enumerate(students):
@@ -91,6 +91,6 @@ class Command(BaseCommand):
                     if i < j % 5:
                         WorkoutProgress.objects.get_or_create(user=student, workout=workout, notes='[DEMO]', defaults={
                             'completed_at': timezone.now() - timedelta(days=i+j),
-                            'duration_seconds': 28, 'rating': 4,
+                            'duration_seconds': 10, 'rating': 4,
                         })
-        self.stdout.write(self.style.SUCCESS('10 perfis fictícios preparados. ' + ('8 treinos de demonstração cadastrados.' if urls else 'Nenhum vídeo cadastrado: forneça --videos.')))
+        self.stdout.write(self.style.SUCCESS('10 perfis fictícios preparados. ' + (f'{len(urls)} treinos de demonstração cadastrados.' if urls else 'Nenhum vídeo cadastrado: forneça --videos.')))

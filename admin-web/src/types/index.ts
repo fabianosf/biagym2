@@ -109,6 +109,7 @@ export interface Workout {
   level: WorkoutLevel
   calories_estimate?: number
   type: WorkoutType
+  muscle?: string
   equipment: string[]
   is_active: boolean
   order: number
@@ -128,6 +129,7 @@ export interface WorkoutFormData {
   level: WorkoutLevel
   calories_estimate?: number
   type: WorkoutType
+  muscle?: string
   equipment: string[]
   is_active: boolean
   order: number

@@ -20,7 +20,7 @@ class WorkoutViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
     search_fields = ['title', 'description']
-    filterset_fields = ['level', 'type', 'program', 'is_active']
+    filterset_fields = ['muscle', 'level', 'type', 'program', 'is_active']
     ordering_fields = ['created_at', 'duration_minutes', 'title']
     ordering = ['order', '-created_at']
 

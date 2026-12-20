@@ -1,3 +1,4 @@
+import {muscles} from '../muscles'
 import { useEffect, useState, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Plus, X } from 'lucide-react'
@@ -62,6 +63,7 @@ export default function WorkoutForm() {
         level: w.level,
         calories_estimate: w.calories_estimate ?? undefined,
         type: w.type,
+        muscle: w.muscle ?? '',
         is_active: w.is_active,
         order: w.order,
       })
@@ -251,6 +253,7 @@ export default function WorkoutForm() {
               </div>
             </div>
 
+            <label>Grupo muscular<Select {...register("muscle")}><option value="">Sem categoria</option>{muscles.map(m=><option key={m}>{m}</option>)}</Select></label>
             {/* Equipment */}
             <div>
               <Label>Equipamentos</Label>

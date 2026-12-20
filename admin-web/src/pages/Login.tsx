@@ -53,6 +53,7 @@ export default function Login() {
         </div>
         <p className={`text-sm ${muted}`}>
           Acesso exclusivo para administradores
+          <Link className="block underline" to="/aluno/recuperar">Esqueci minha senha</Link>
         </p>
         <Link to="/aluno" className="text-sm font-semibold text-[var(--aluno-accent)]">
           Entrar na área do aluno

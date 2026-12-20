@@ -168,6 +168,7 @@ function createApiClient(loginPath: string, clearTokens: () => void): AxiosInsta
     headers: { 'Content-Type': 'application/json' },
     withCredentials: true,
     xsrfCookieName: 'csrftoken',
+    withXSRFToken: true,
     xsrfHeaderName: 'X-CSRFToken',
   })
 

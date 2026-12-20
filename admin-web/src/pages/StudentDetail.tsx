@@ -1,3 +1,4 @@
+import {Coaching} from '../Coaching'
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { ArrowLeft, UserCheck, UserX, Dumbbell, ListChecks, Trash2, Copy, CheckCheck, KeyRound } from 'lucide-react'
@@ -265,6 +266,7 @@ export default function StudentDetail() {
         </Card>
       </div>
 
+      <Coaching key={student.id} student={student.id} phone={student.phone}/>
       {/* Assignments table */}
       <Card className="mt-6" padding="none">
         <div className="p-4 border-b border-gray-100">

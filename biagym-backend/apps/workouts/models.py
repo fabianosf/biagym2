@@ -42,6 +42,7 @@ class Workout(models.Model):
     calories_estimate = models.PositiveIntegerField(blank=True, null=True)
     type = models.CharField(max_length=20, choices=Type.choices, default=Type.HOME, db_index=True)
 
+    muscle = models.CharField(max_length=40, blank=True)
     equipment = models.JSONField(default=list, blank=True)
 
     created_by = models.ForeignKey(

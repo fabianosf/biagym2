@@ -295,3 +295,19 @@ npm run build
 ## Licença
 
 Projeto privado — todos os direitos reservados.
+
+## Mãe Atleta • acompanhamento e operação
+
+Na ficha da aluna, atribua treinos ativos e configure séries, carga, avaliações e metas. Em Mãe Atleta, escolha a modalidade, selecione os treinos, registre as etapas e o profissional responsável. A liberação controla a exibição da orientação no perfil. Os treinos já atribuídos continuam disponíveis separadamente. Para suspender um treino, bloqueie também sua atribuição. A indicação e a revisão são responsabilidade do profissional.
+
+Na área da aluna, abra Perfil para mensagens, metas, evolução, assinatura e privacidade. No player, registre a execução e finalize o treino para contar o dia no desafio semanal. A semana inicia na segunda em São Paulo. O WhatsApp abre uma conversa pelo telefone da aluna. Não há disparos automáticos.
+
+Registre cada ciclo manualmente com valor e vencimento na ficha. Confirme o recebimento após conferir o pagamento. O painel exporta CSV por mês de vencimento. O registro não movimenta dinheiro nem bloqueia o acesso automaticamente.
+
+### Implantação
+
+- No backend, execute `python manage.py migrate` antes de iniciar a nova versão. A imagem Docker já faz isso. Para dados locais, consulte [DEMO.md](biagym-backend/DEMO.md).
+- Defina WEB_ORIGIN com a origem HTTPS do frontend, DEFAULT_FROM_EMAIL, EMAIL_HOST, EMAIL_PORT, EMAIL_USE_TLS, EMAIL_HOST_USER e EMAIL_HOST_PASSWORD no ambiente de produção. Valide a entrega em uma caixa de teste. Links de senha expiram em 30 minutos.
+- O serviço backup do Compose de produção exige DATABASE_URL do PostgreSQL acessível ao pg_dump 17. Salva o banco e o volume de mídia local diariamente em prod_backups, com retenção de cerca de 14 dias. Confira os logs e copie os arquivos para armazenamento externo protegido. Configure cópia separada dos objetos do Supabase.
+- Para simular restauração em ambiente isolado, use `pg_restore --exit-on-error --no-owner -d banco_vazio arquivo.dump` e extraia o par correspondente com `tar -xzf arquivo.tar.gz -C diretorio_vazio`. Confira cadastros, histórico e mídia antes de qualquer troca de ambiente.
+- A administração recebe pedidos de exclusão nas notificações. Verifique identidade e retenção, trate também os arquivos externos e registre o atendimento. A auditoria da ficha cobre as ações de acompanhamento. Valide políticas de privacidade e bases de tratamento antes de usar dados reais.

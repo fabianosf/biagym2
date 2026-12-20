@@ -1,3 +1,4 @@
+import {Recovery} from '../Recovery'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Activity, BarChart3, Dumbbell, Eye, EyeOff, KeyRound, Lock, Mail } from 'lucide-react'
@@ -181,7 +182,7 @@ export function LoginScreen() {
         <Link to="/instalar" className="text-[var(--aluno-accent)] text-sm font-semibold">Instalar no Android ou iPhone</Link>
         <Link to="/login" className="text-[var(--aluno-accent)] text-sm font-semibold">{t.public.trainerLogin}</Link>
         <Link to="/aluno/cadastro" className="text-[var(--aluno-accent)] text-sm font-semibold">{t.public.howToEnter}</Link>
-        <Link to="/aluno/recuperar" className="text-[var(--aluno-accent)] text-sm font-semibold">{t.public.lostCode}</Link>
+        <Link to="/aluno/recuperar" className="text-[var(--aluno-accent)] text-sm font-semibold">Esqueci minha senha ou código</Link>
         <Link to="/aluno/sem-codigo" className={`text-sm ${muted}`}>{t.public.noCodeLink}</Link>
       </form>
     </PublicShell>
@@ -217,6 +218,7 @@ export function ForgotScreen() {
     <PublicShell>
       <div className="min-h-full flex flex-col items-center justify-center px-7 text-center gap-4">
         <AthleteMark className="h-32 w-auto max-h-36" />
+        <Recovery/>
         <h2 className="text-2xl font-bold mt-4">{t.public.forgotTitle}</h2>
         <p className={muted}>{t.public.forgotBody}</p>
         <PrimaryButton

@@ -210,6 +210,7 @@ SPECTACULAR_SETTINGS = {
 # ─── Simple JWT ───────────────────────────────────────────────────────────────
 
 SIMPLE_JWT = {
+    'CHECK_REVOKE_TOKEN': True,
     'ACCESS_TOKEN_LIFETIME': timedelta(
         minutes=config('JWT_ACCESS_TOKEN_LIFETIME', default=60, cast=int)
     ),
@@ -320,3 +321,9 @@ FRONTEND_URL = config('FRONTEND_URL', default='http://localhost:3000')
 
 FILE_UPLOAD_MAX_MEMORY_SIZE = 104857600   # 100 MB
 DATA_UPLOAD_MAX_MEMORY_SIZE = 104857600
+
+WEB_ORIGIN = config('WEB_ORIGIN', default='http://localhost:3000' if DEBUG else '').rstrip('/')
+PASSWORD_RESET_TIMEOUT = 1800
+EMAIL_TIMEOUT = 10
+if not DEBUG and EMAIL_BACKEND == 'django.core.mail.backends.console.EmailBackend':
+    EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'

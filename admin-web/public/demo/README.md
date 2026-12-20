@@ -1,1 +1,1 @@
-Copie os arquivos originais video1.mp4 e video2.mp4 para esta pasta antes do build. A página /aluno/demonstracao reproduz esses arquivos locais.
+Vídeos ilustrativos locais de 10 s em /aluno/demonstracao.

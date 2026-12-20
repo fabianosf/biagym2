@@ -1,3 +1,5 @@
+from apps.core.recovery import Recovery
+from apps.core.coaching import CoachingView, Report
 from django.contrib import admin
 from django.urls import path, include, re_path
 from django.conf import settings
@@ -35,6 +37,10 @@ class DualLogoutView(LogoutView):
 
 
 urlpatterns = [
+    path('api/recovery/', Recovery.as_view()),
+    path('api/coaching/', CoachingView.as_view()),
+    path('api/coaching/<uuid:pk>/', CoachingView.as_view()),
+    path('api/finance/', Report.as_view()),
     path('admin/', admin.site.urls),
 
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),

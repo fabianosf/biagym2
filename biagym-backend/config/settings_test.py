@@ -23,6 +23,7 @@ DATABASES = {
 
 PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
 
+WEB_ORIGIN = "https://app.example.org"
 EMAIL_BACKEND = 'django.core.mail.backends.locmem.EmailBackend'
 
 # Suite hits auth endpoints many times from one IP; keep production rate in settings.py.

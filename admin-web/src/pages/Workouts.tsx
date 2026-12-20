@@ -1,3 +1,4 @@
+import {muscles} from '../muscles'
 import { useEffect, useState, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { Search, Plus, Pencil, Trash2, Clock, Flame, UserPlus } from 'lucide-react'
@@ -73,6 +74,7 @@ export default function Workouts() {
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [levelFilter, setLevelFilter] = useState('')
+  const [muscle,setMuscle]=useState('')
   const [typeFilter, setTypeFilter] = useState('')
   const [deleteId, setDeleteId] = useState<string | null>(null)
 
@@ -82,6 +84,7 @@ export default function Workouts() {
       const data = await workoutService.list({
         search,
         level: levelFilter || undefined,
+        muscle: muscle || undefined,
         type: typeFilter || undefined,
         page_size: 100,
       })
@@ -92,7 +95,7 @@ export default function Workouts() {
     } finally {
       setLoading(false)
     }
-  }, [search, levelFilter, typeFilter])
+  }, [search, levelFilter, typeFilter, muscle])
 
   useEffect(() => { load() }, [load])
 
@@ -164,6 +167,7 @@ export default function Workouts() {
             ))}
           </Select>
         </div>
+        <Select className="w-40" aria-label="Grupo muscular" value={muscle} onChange={e=>setMuscle(e.target.value)}><option value="">Todos os grupos</option>{muscles.map(m=><option key={m}>{m}</option>)}</Select>
         <Link to="/treinos/novo">
           <Button>
             <Plus size={16} /> Novo Treino
@@ -192,7 +196,7 @@ export default function Workouts() {
                   />
                   <div className="min-w-0">
                     <p className="font-medium text-gray-900 truncate">{workout.title}</p>
-                    <p className="text-xs text-gray-500">{TYPE_LABELS[workout.type] ?? workout.type} · {LEVEL_LABELS[workout.level] ?? workout.level}</p>
+                    <p className="text-xs text-gray-500">{workout.muscle && workout.muscle+" · "}{TYPE_LABELS[workout.type] ?? workout.type} · {LEVEL_LABELS[workout.level] ?? workout.level}</p>
                     <p className="text-xs text-gray-500">{workout.duration_minutes} min</p>
                   </div>
                 </div>
@@ -247,7 +251,7 @@ export default function Workouts() {
                   </Td>
                   <Td>
                     <span className="text-xs text-gray-600 font-medium">
-                      {TYPE_LABELS[workout.type] ?? workout.type}
+                      {workout.muscle && workout.muscle+" · "}{TYPE_LABELS[workout.type] ?? workout.type}
                     </span>
                   </Td>
                   <Td>

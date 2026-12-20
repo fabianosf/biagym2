@@ -1,0 +1,53 @@
+.coach {
+  margin: 1rem 0;
+  padding: 1rem;
+  border: 1px solid #94a3b852;
+  border-radius: 1rem;
+  background: var(--aluno-card, white);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.coach details {
+  border-top: 1px solid #94a3b842;
+  margin-top: 0.75rem;
+}
+.coach summary {
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0.75rem 0;
+}
+.coach form {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0.75rem 0;
+}
+.coach :is(input, select, textarea) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  border-radius: 0.6rem;
+  background: white;
+  color: #172033;
+  border: 1px solid #94a3b8;
+  padding: 0.6rem;
+}
+.coach button {
+  background: #be185d;
+  color: white;
+  border-radius: 0.6rem;
+  font-weight: 600;
+  padding: 0.65rem 1rem;
+}
+.coach button:disabled {
+  opacity: 0.6;
+}
+.coach a {
+  color: var(--aluno-accent, #be185d);
+  text-decoration: underline;
+}
+.coach p {
+  margin: 0.45rem 0;
+}
+.coach output {
+  font-weight: bold;
+}
