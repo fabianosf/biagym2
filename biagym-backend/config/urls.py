@@ -5,7 +5,11 @@ from django.conf.urls.static import static
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import ensure_csrf_cookie
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
-from dj_rest_auth.views import LoginView, LogoutView
+from dj_rest_auth.views import LoginView
+from rest_framework.views import APIView
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+from django.contrib.auth import logout as django_logout
 
 from apps.users.throttles import AuthAnonThrottle
 from apps.users.csrf_views import CsrfCookieView
@@ -27,13 +31,16 @@ class ThrottledLoginView(LoginView):
         return response
 
 
-class DualLogoutView(LogoutView):
+class DualLogoutView(APIView):
+    # Even an expired access token must not prevent clearing the browser session.
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
     def post(self, request, *args, **kwargs):
         from rest_framework_simplejwt.tokens import RefreshToken
         from rest_framework_simplejwt.exceptions import TokenError
         from rest_framework.authentication import SessionAuthentication
-        if request.COOKIES.get(STUDENT_REFRESH) or request.COOKIES.get(ADMIN_REFRESH):
-            SessionAuthentication().enforce_csrf(request)
+        SessionAuthentication().enforce_csrf(request)
         for name in (STUDENT_REFRESH, ADMIN_REFRESH):
             raw = request.COOKIES.get(name)
             if raw:
@@ -41,7 +48,8 @@ class DualLogoutView(LogoutView):
                     RefreshToken(raw).blacklist()
                 except TokenError:
                     pass
-        response = super().post(request, *args, **kwargs)
+        django_logout(request._request)
+        response = Response({"detail": "Sessão encerrada."})
         clear_session_cookies(response)
         return response
 

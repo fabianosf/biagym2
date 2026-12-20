@@ -1,3 +1,4 @@
+import { useSignOut } from '../hooks/useSignOut'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getAxiosErrorMessage, studentApi } from '../services/api'
@@ -20,7 +21,7 @@ export function useCommercialConfig() {
 }
 
 export function MembershipPanel({ data, refresh }: { data: Membership; refresh: () => void }) {
-  const logout = useStudentAuthStore(s => s.logout)
+  const { busy, signOut } = useSignOut(useStudentAuthStore(s => s.logout), '/aluno')
   return <div className="px-5 py-8 space-y-5">
     <AthleteMark className="mx-auto h-28" />
     <h1 className="text-2xl font-extrabold">Minha assinatura</h1>
@@ -35,7 +36,7 @@ export function MembershipPanel({ data, refresh }: { data: Membership; refresh: 
     <PrimaryButton onClick={refresh}>Atualizar status do pagamento</PrimaryButton>
     <p className="text-sm text-[var(--aluno-muted)]">Cancelamentos, cobranças, cupons e solicitações de reembolso são tratados na Hubla. A confirmação é sincronizada com o aplicativo.</p>
     <Link className={link} to="/aluno/perfil">Meu perfil</Link>
-    <button className="block font-semibold" onClick={() => void logout()}>Sair</button>
+    <button className="block font-semibold" onClick={signOut} disabled={busy}>Sair</button>
   </div>
 }
 

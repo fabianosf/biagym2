@@ -1,3 +1,4 @@
+import type { AuthUser } from '../types'
 import axios, { type AxiosInstance } from 'axios'
 import { clearAdminTokens, clearStudentTokens } from '../lib/tokenStorage'
 
@@ -115,27 +116,53 @@ function attachReadableError(error: unknown): Promise<never> {
   return Promise.reject(axiosError)
 }
 
-let csrfReady: Promise<void> | null = null
-let refreshInFlight: Promise<unknown> | null = null
-function refreshSession() {
-  if (!refreshInFlight) refreshInFlight = ensureCsrfCookie().then(() => axios.post(
-    `${getApiBaseUrl()}/auth/token/refresh/`, {},
-    { withCredentials: true, xsrfCookieName: "csrftoken", xsrfHeaderName: "X-CSRFToken", timeout: 15000 },
-  )).finally(() => { refreshInFlight = null })
+type SessionInfo = {user: AuthUser | null; can_refresh: boolean; csrf: string}
+let csrfToken = ''
+let pending: Promise<SessionInfo> | undefined
+let sessionProbe: Promise<AuthUser | null> | undefined
+let refreshInFlight: Promise<unknown> | undefined
+
+function readSession() {
+  if (!pending) {
+    pending = axios.get<SessionInfo>(getApiBaseUrl() + '/auth/csrf/', {
+      withCredentials: true, timeout: 15000,
+    }).then(({data}) => {
+      csrfToken = data.csrf
+      return data
+    }).finally(() => { pending = undefined })
+  }
+  return pending
+}
+
+export async function ensureCsrfCookie() {
+  if (!csrfToken) await readSession()
+}
+
+// Read the current cookie after Django rotates it at login. For a different
+// API hostname the browser cannot expose the cookie, so use the masked token.
+function csrfHeaders() {
+  const cookie = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/)?.[1]
+  const sameHost = new URL(getApiBaseUrl(), window.location.origin).hostname === location.hostname
+  return { 'X-CSRFToken': (sameHost && cookie) || csrfToken }
+}
+
+async function refreshSession() {
+  if (!refreshInFlight) refreshInFlight = (async () => {
+    await ensureCsrfCookie()
+    return axios.post(getApiBaseUrl() + '/auth/token/refresh/', {}, {
+      withCredentials: true, headers: csrfHeaders(), timeout: 15000,
+    })
+  })().finally(() => { refreshInFlight = undefined })
   return refreshInFlight
 }
 
-/** Garante cookie csrftoken antes de POSTs autenticados por cookie JWT. */
-export function ensureCsrfCookie(): Promise<void> {
-  if (!csrfReady) {
-    csrfReady = axios
-      .get(`${getApiBaseUrl()}/auth/csrf/`, { withCredentials: true })
-      .then(() => undefined)
-      .catch(() => {
-        csrfReady = null
-      })
-  }
-  return csrfReady ?? Promise.resolve()
+export function currentSession() {
+  if (!sessionProbe) sessionProbe = readSession().then(async info => {
+    if (info.user || !info.can_refresh) return info.user
+    await refreshSession()
+    return (await readSession()).user
+  }).finally(() => { sessionProbe = undefined })
+  return sessionProbe
 }
 
 function requestUrl(config: { url?: string; baseURL?: string } | undefined): string {
@@ -186,20 +213,35 @@ function createApiClient(loginPath: string, clearTokens: () => void): AxiosInsta
     config.withCredentials = true
     const method = (config.method || 'get').toLowerCase()
     if (method !== 'get' && method !== 'head' && method !== 'options') {
+      const target = new URL(config.url || '', window.location.origin)
+      const apiOrigin = new URL(config.baseURL, window.location.origin).origin
+      if (/^(?:https?:)?\/\//i.test(config.url || '') && target.origin !== apiOrigin) {
+        throw new Error('Destino de API inválido.')
+      }
       await ensureCsrfCookie()
+      config.headers.set('X-CSRFToken', csrfHeaders()['X-CSRFToken'])
     }
     return config
   })
 
   client.interceptors.response.use(
-    (response) => response,
+    (response) => {
+      if (/\/(auth\/(login|logout)|users\/(login_with_code|login_with_password|set_password_with_code))\//.test(requestUrl(response.config))) csrfToken = ''
+      return response
+    },
     async (error) => {
       const original = error.config
 
+      if (error.response?.status === 403 && original && !original._csrfRetry &&
+          /csrf/i.test(String(error.response.data?.detail))) {
+        original._csrfRetry = true
+        await readSession()
+        return client(original)
+      }
       if (error.response?.status === 401 && original && !original._retry) {
         const path = requestUrl(original)
         // Probe de sessão: 401 = visitante; guards/stores tratam sem reload.
-        if (path.includes('/auth/logout/') || path.includes('/auth/login/') || path.includes('/auth/token/') || path.includes('/auth/student/')) {
+        if (/\/users\/(login_with_password|login_with_code|set_password_with_code)\//.test(path) || path.includes('/auth/logout/') || path.includes('/auth/login/') || path.includes('/auth/token/') || path.includes('/auth/student/')) {
           return attachReadableError(error)
         }
 

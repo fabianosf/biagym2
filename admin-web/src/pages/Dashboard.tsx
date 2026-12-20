@@ -67,15 +67,15 @@ export default function Dashboard() {
 
   const studentChartData = stats
     ? [
-        { name: 'Ativos', value: stats.active_students, fill: '#22c55e' },
+        { name: 'Ativas', value: stats.active_students, fill: '#22c55e' },
         { name: 'Pendentes', value: stats.pending_students, fill: '#f59e0b' },
-        { name: 'Bloqueados', value: stats.blocked_students, fill: '#ef4444' },
+        { name: 'Bloqueadas', value: stats.blocked_students, fill: '#ef4444' },
       ]
     : []
 
   if (loading) {
     return (
-      <MainLayout title="Dashboard">
+      <MainLayout title="Visão geral">
         <div className="flex items-center justify-center h-64">
           <div className="animate-spin w-10 h-10 border-4 border-primary-600 border-t-transparent rounded-full" />
         </div>
@@ -85,7 +85,7 @@ export default function Dashboard() {
 
   if (!stats) {
     return (
-      <MainLayout title="Dashboard" subtitle="Visão geral do sistema">
+      <MainLayout title="Visão geral" subtitle="Acompanhe sua turma e os treinos">
         <DataLoadError
           message={error ?? 'Não foi possível carregar os dados. Verifique se a API está rodando.'}
           onRetry={reload}
@@ -96,10 +96,10 @@ export default function Dashboard() {
   }
 
   return (
-    <MainLayout title="Dashboard" subtitle="Visão geral do sistema">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <MainLayout title="Visão geral" subtitle="Acompanhe sua turma e os treinos">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
         <StatCard
-          title="Total de Alunos"
+          title="Alunas cadastradas"
           value={stats.total_students}
           icon={Users}
           color="text-primary-600"
@@ -107,7 +107,7 @@ export default function Dashboard() {
           to="/alunos"
         />
         <StatCard
-          title="Alunos Ativos"
+          title="Alunas ativas"
           value={stats.active_students}
           icon={UserCheck}
           color="text-green-600"
@@ -124,7 +124,7 @@ export default function Dashboard() {
           to="/alunos?status=pending"
         />
         <StatCard
-          title="Bloqueados"
+          title="Bloqueadas"
           value={stats.blocked_students}
           icon={UserX}
           color="text-red-600"
@@ -133,7 +133,7 @@ export default function Dashboard() {
         />
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
         <StatCard
           title="Programas"
           value={stats.total_programs}
@@ -173,7 +173,7 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
         <Card>
           <CardHeader>
-            <CardTitle>Status dos Alunos</CardTitle>
+            <CardTitle>Situação das alunas</CardTitle>
           </CardHeader>
           <ResponsiveContainer width="100%" height={200}>
             <BarChart data={studentChartData} barSize={36}>
@@ -232,7 +232,7 @@ export default function Dashboard() {
           </CardHeader>
           <div className="space-y-3">
             {stats.recent_signups.length === 0 && (
-              <p className="text-sm text-gray-400 text-center py-4">Nenhum aluno ainda</p>
+              <p className="text-sm text-gray-400 text-center py-4">Nenhuma aluna cadastrada</p>
             )}
             {stats.recent_signups.map((student) => (
               <Link
@@ -273,7 +273,7 @@ export default function Dashboard() {
             to="/alunos"
             className="flex items-center gap-2 px-4 py-2 bg-primary-50 dark:bg-primary-950/40 text-primary-700 dark:text-primary-300 rounded-lg text-sm font-medium hover:bg-primary-100 dark:hover:bg-primary-950/60 transition-colors"
           >
-            <Users size={16} /> Gerenciar Alunos
+            <Users size={16} /> Gerenciar alunas
           </Link>
           <Link
             to="/codigos"

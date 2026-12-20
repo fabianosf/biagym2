@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Eye, EyeOff, Lock, Mail } from 'lucide-react'
 import { useAdminAuthStore } from '../store/adminAuthStore'
-import { AthleteMark, PrimaryButton, Field, PublicShell } from '../student/ui'
+import { PrimaryButton, Field, LoginShell } from '../student/ui'
 
 export default function Login() {
   const [email, setEmail] = useState('')
@@ -24,21 +24,20 @@ export default function Login() {
   }
 
   return (
-    <PublicShell>
-      <form onSubmit={handleSubmit} className="min-h-full flex flex-col items-center justify-center px-7 gap-4">
-        <AthleteMark className="mb-2 h-36 w-auto max-h-36" />
-        <p className={`text-sm mb-3 ${muted}`}>Painel administrativo</p>
-        {error && <p className="text-red-400 text-sm text-center">{error}</p>}
+    <LoginShell admin>
+      <form onSubmit={handleSubmit} className="login-form">
+        <header><h1>Painel administrativo</h1><p className={muted}>Entre com sua conta de administradora.</p></header>
+        {error && <p role="alert" className="login-error">{error}</p>}
         <Field
           icon={<Mail size={18} />}
-          placeholder="E-mail"
+          label="E-mail" name="email" autoComplete="username" placeholder="seu@email.com"
           value={email}
           onChange={setEmail}
           type="email"
         />
         <Field
           icon={<Lock size={18} />}
-          placeholder="Senha"
+          name="password" label="Senha" autoComplete="current-password" placeholder="Digite sua senha"
           value={password}
           onChange={setPassword}
           type={showPassword ? 'text' : 'password'}
@@ -49,15 +48,10 @@ export default function Login() {
           }
         />
         <div className="w-full pt-2">
-          <PrimaryButton type="submit">{isLoading ? 'Entrando...' : 'Entrar'}</PrimaryButton>
+          <PrimaryButton type="submit" disabled={isLoading}>{isLoading ? 'Entrando...' : 'Entrar'}</PrimaryButton>
         </div>
-        <p className={`text-sm ${muted}`}>
-          Acesso exclusivo para administradores
-        </p>
-        <Link to="/aluno" className="text-sm font-semibold text-[var(--aluno-accent)]">
-          Entrar na área do aluno
-        </Link>
+        <Link className="login-footer" to="/aluno">Acessar a área da aluna</Link>
       </form>
-    </PublicShell>
+    </LoginShell>
   )
 }

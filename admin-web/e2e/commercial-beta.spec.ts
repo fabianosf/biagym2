@@ -39,3 +39,53 @@ test('admin: gestão comercial e filtros', async ({page}) => {
   await expect(page.getByRole('cell',{name:new RegExp(email || 'Mariana','i')})).toBeVisible()
   if(process.env.BETA_SCREENSHOTS) await page.screenshot({path:process.env.BETA_SCREENSHOTS+'/admin.png'})
 })
+
+for (const admin of [true, false]) {
+  test((admin ? 'admin' : 'aluna') + ': sessão, configurações e saída sem 401/403', async ({page, context}) => {
+    const login = admin ? '/login' : '/aluno'
+    const user = admin ? adminEmail : email
+    const secret = admin ? adminPassword : password
+    test.skip(!user || !secret, 'Requires test accounts')
+    const errors: string[] = []
+    page.on('pageerror', e => errors.push(e.message))
+    page.on('response', r => {
+      if (r.url().includes('/api/') && r.status() >= 400) errors.push(r.status()+' '+r.url())
+    })
+    await page.goto(login)
+    await page.locator('input[type=email]').fill(user!)
+    await page.locator('input[type=password]').fill(secret!)
+    await page.getByRole('button',{name:'Entrar',exact:true}).click()
+    await expect(page.getByRole('navigation').first()).toBeVisible()
+    await context.clearCookies({name: admin ? 'biagym-access' : 'biagym-student-access'})
+    await page.goto(admin ? '/configuracoes' : '/aluno/configuracoes')
+    const exit = page.getByRole('button',{name:admin?'Sair':'Sair da conta',exact:true})
+    await expect(exit).toBeVisible()
+    await exit.click()
+    await expect(page.locator('input[type=email]')).toBeVisible()
+    await page.reload()
+    await expect(page.locator('input[type=email]')).toBeVisible()
+    expect((await context.cookies()).filter(c=>c.name.startsWith('biagym-'))).toEqual([])
+    expect(errors).toEqual([])
+  })
+}
+
+test('falha de saída mantém a sessão e permite tentar novamente', async ({page}) => {
+  test.skip(!adminEmail || !adminPassword, 'Requires a test administrator')
+  const errors: string[] = []
+  page.on('pageerror', e => errors.push(e.message))
+  await page.goto('/login')
+  await page.locator('input[type=email]').fill(adminEmail!)
+  await page.locator('input[type=password]').fill(adminPassword!)
+  await page.getByRole('button',{name:'Entrar',exact:true}).click()
+  const exit = page.getByRole('button',{name:'Sair',exact:true})
+  await expect(exit).toBeVisible()
+  await page.route('**/api/auth/logout/', route => route.fulfill({
+    status:403, json:{detail:'Acesso negado.'},
+  }), {times:1})
+  await exit.click()
+  await expect(page.getByText(/Não foi possível confirmar a saída/)).toBeVisible()
+  await expect(exit).toBeEnabled()
+  await exit.click()
+  await expect(page.locator('input[type=email]')).toBeVisible()
+  expect(errors).toEqual([])
+})

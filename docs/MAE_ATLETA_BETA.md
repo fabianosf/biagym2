@@ -111,4 +111,11 @@ PLAYWRIGHT_BASE_URL=http://127.0.0.1:3000 \
   BETA_ADMIN_EMAIL="$TEST_ADMIN_EMAIL" BETA_ADMIN_PASSWORD="$TEST_ADMIN_PASSWORD" \
   npm run test:e2e
 ```
-O ambiente utilizado nesta revisão não forneceu o executável funcional do Chromium (testes de navegador não executados); o fluxo HTTP same-origin e as suítes de backend/frontend foram executados. Os testes Playwright deverão ser homologados antes do lançamento.
+
+### Acesso local e encerramento da sessão
+
+Reinicie Django e Vite juntos após atualizar. No desenvolvimento, prefira VITE_API_URL=/api e VITE_API_PROXY_TARGET=http://127.0.0.1:8000. O proxy do Vite encaminha /api e /media. Para acesso direto em portas distintas, mantenha o mesmo nome de host entre navegador e API. A configuração padrão de desenvolvimento permite localhost:3000 e 127.0.0.1:3000.
+
+O cliente compartilha uma consulta de sessão entre as áreas administrativa e da aluna. Uma visita anônima não exige renovação. O logout exige CSRF mesmo com o token de acesso expirado. Falhas de rede são sinalizadas sem confirmar uma saída que o servidor não processou.
+
+Este projeto não registra /sw.js. Se um registro antigo controlar o localhost, confira a origem antes de usar a opção de removê-lo na tela. Se a página não abrir, verifique Application → Service Workers no DevTools, remova o registro antigo daquela origem e reabra as abas.

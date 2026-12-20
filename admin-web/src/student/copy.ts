@@ -7,7 +7,7 @@ const copy = {
     home: {
       hello: 'Olá',
       fallback: 'Aluna',
-      subtitle: 'Pronta para transformar seu treino em resultados.',
+      subtitle: 'O que você quer fazer hoje?',
       highlights: 'Destaques',
       seeAll: 'Ver todos',
       noWorkouts: 'Seu treinador ainda não atribuiu treinos.',
@@ -57,13 +57,13 @@ const copy = {
       notificationsSub: 'Aviso quando o treinador atribuir um treino ou programa',
       appearance: 'Aparência',
       access: 'Acesso',
-      accessSub: 'Liberado pelo treinador',
+      accessSub: 'Consulte sua assinatura e seu acesso',
       theme: 'Tema',
       themeDark: 'Escuro',
       themeLight: 'Claro',
       language: 'Idioma',
       about: 'Sobre',
-      aboutSub: 'Um treino, um vídeo. Código na primeira vez; depois e-mail e senha.',
+      aboutSub: 'Treinos, hábitos e evolução em um só lugar.',
       logout: 'Sair da conta',
     },
     programs: {
@@ -103,7 +103,7 @@ const copy = {
       favoritesTitle: 'Favoritos',
       favoritesSub: 'Treinos salvos',
       accessTitle: 'Acesso',
-      accessSub: 'Como o código do treinador funciona',
+      accessSub: 'Consulte sua assinatura',
       logout: 'Sair',
     },
     favorites: {

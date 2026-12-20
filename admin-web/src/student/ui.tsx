@@ -95,6 +95,22 @@ function useLockPageScroll(page: string) {
   }, [page])
 }
 
+export function LoginShell({children, admin = false}: {children: React.ReactNode; admin?: boolean}) {
+  const theme = useShellTheme()
+  return <main className="login-page" data-theme={theme} style={shellStyle(theme)}>
+    <section className="login-panel">
+      <div className="login-brand">
+        <div className="flex items-center gap-2"><BrandLogo theme="dark" className="login-logo" /><span className="hidden md:block text-xl font-bold tracking-tight">Mãe Atleta</span></div>
+        <div className="login-copy">
+          <p>{admin ? 'Área da treinadora' : 'Área da aluna'}</p>
+          <h2>{admin ? <>Sua turma,<br/>seu espaço.</> : <>Seu treino,<br/>no seu ritmo.</>}</h2>
+        </div>
+      </div>
+      <div className="login-content"><ThemeToggle />{children}</div>
+    </section>
+  </main>
+}
+
 export function PublicShell({ children }: { children: React.ReactNode }) {
   const { theme, dark } = useAuthTheme()
   const page = dark ? '#281121' : '#F7EFF1'
@@ -309,10 +325,10 @@ export function Field({
   spellCheck?: boolean
 }) {
   return (
-    <label className="w-full flex items-center gap-3 h-[54px] px-4 rounded-2xl border border-[var(--aluno-line)] bg-[var(--aluno-card)]">
+    <label className="w-full block"><span className="block font-semibold text-sm mb-2">{label || placeholder}</span><span className="w-full flex items-center gap-3 h-[52px] px-4 rounded-2xl border border-[var(--aluno-line)] bg-[var(--aluno-card)]">
       <span className="text-[var(--aluno-muted)]" aria-hidden>{icon}</span>
       <input
-        className="flex-1 bg-transparent outline-none text-[var(--aluno-text)] placeholder:text-[var(--aluno-muted)]"
+        required className="min-w-0 flex-1 bg-transparent outline-none text-[var(--aluno-text)] placeholder:text-[var(--aluno-muted)]"
         placeholder={placeholder}
         value={value}
         type={type}
@@ -323,7 +339,7 @@ export function Field({
         aria-label={label || placeholder}
         onChange={(e) => onChange(e.target.value)}
       />
-      {right}
+      {right}</span>
     </label>
   )
 }

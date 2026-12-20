@@ -242,3 +242,21 @@ class CommercialTests(APITestCase):
         self.assertEqual(response.status_code,200)
         self.assertNotIn('access',response.data)
         self.assertNotIn('refresh',response.data)
+
+    def test_guest_session_and_logout_after_expired_access(self):
+        client = APIClient(enforce_csrf_checks=True)
+        info = client.get('/api/auth/csrf/')
+        self.assertIsNone(info.data['user'])
+        self.assertFalse(info.data['can_refresh'])
+        client.post('/api/users/login_with_password/', {
+            'email': self.student.email, 'password': 'studentpass123'}, format='json')
+        refresh = client.cookies['biagym-student-refresh'].value
+        info = client.get('/api/auth/csrf/')
+        self.assertEqual(info.data['user']['role'], 'student')
+        self.assertTrue(info.data['can_refresh'])
+        client.cookies['biagym-student-access'] = 'expired'
+        self.assertEqual(client.post('/api/auth/logout/', {}, format='json').status_code, 403)
+        result = client.post('/api/auth/logout/', {}, format='json', HTTP_X_CSRFTOKEN=info.data['csrf'])
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(result.cookies['biagym-student-refresh'].value, '')
+        self.assertEqual(client.post('/api/auth/token/refresh/', {'refresh': refresh}, format='json').status_code, 401)

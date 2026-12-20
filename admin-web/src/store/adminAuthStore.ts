@@ -48,7 +48,7 @@ export const useAdminAuthStore = create<AdminAuthState>()(
         try {
           const { user } = await adminAuthService.login({
             email: email.trim(),
-            password: password.trim(),
+            password,
           })
           if (user.role !== 'admin') {
             await adminAuthService.logout()

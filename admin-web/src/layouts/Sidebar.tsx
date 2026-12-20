@@ -1,4 +1,5 @@
-import { NavLink, useNavigate } from 'react-router-dom'
+import { useSignOut } from '../hooks/useSignOut'
+import { NavLink } from 'react-router-dom'
 import {
   LayoutDashboard,
   Users,
@@ -27,7 +28,7 @@ interface SidebarProps {
 export function Sidebar({ onNavigate, onClose }: SidebarProps) {
   const [collapsed, setCollapsed] = useState(false)
   const logout = useAdminAuthStore((s: { logout: () => Promise<void> }) => s.logout)
-  const navigate = useNavigate()
+  const { busy, signOut } = useSignOut(logout, '/login', onNavigate)
   const { t } = useTranslation()
 
   const navItems = [
@@ -42,12 +43,6 @@ export function Sidebar({ onNavigate, onClose }: SidebarProps) {
     { to: '/configuracoes', label: t('nav.settings'), icon: Settings },
   ]
 
-  const handleLogout = async () => {
-    await logout()
-    navigate('/login')
-    onNavigate?.()
-  }
-
   const isMobileDrawer = Boolean(onNavigate)
   const closeDrawer = onClose ?? onNavigate
 
@@ -56,7 +51,7 @@ export function Sidebar({ onNavigate, onClose }: SidebarProps) {
       className={clsx(
         'bg-[var(--app-page)] border-r border-gray-200 dark:border-gray-800 flex flex-col transition-all duration-300',
         isMobileDrawer ? 'h-full w-full' : 'h-screen',
-        !isMobileDrawer && (collapsed ? 'w-16' : 'w-60')
+        !isMobileDrawer && (collapsed ? 'w-16' : 'w-64')
       )}
     >
       <div className="flex items-center gap-3 px-4 py-4 border-b border-gray-100 dark:border-gray-800 flex-shrink-0">
@@ -110,7 +105,7 @@ export function Sidebar({ onNavigate, onClose }: SidebarProps) {
 
       <div className="border-t border-gray-100 dark:border-gray-800 p-2 flex-shrink-0 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         <button
-          onClick={handleLogout}
+          onClick={signOut} disabled={busy} aria-label={t("nav.logout")}
           className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-red-50 dark:hover:bg-red-950/30 hover:text-red-500 transition-colors w-full"
         >
           <LogOut size={18} className="flex-shrink-0" />

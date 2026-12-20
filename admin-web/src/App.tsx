@@ -1,7 +1,7 @@
-import { useEffect } from 'react'
+import { LocalWorkerNotice } from './components/LocalWorkerNotice'
+import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom'
 import { clearLegacyTokenStorage } from './lib/tokenStorage'
-import { ensureCsrfCookie } from './services/api'
 import { useAdminAuthStore } from './store/adminAuthStore'
 import { useStudentAuthStore } from './store/studentAuthStore'
 import {
@@ -11,9 +11,7 @@ import {
   PublicAdminRoute,
   PublicStudentRoute,
 } from './routes/AuthGuards'
-import CommercialAdmin from './pages/CommercialAdmin'
 import { EmailScreen, ResetScreen, WellnessScreen, EditProfileScreen, MembershipScreen, useCommercialConfig } from './student/Commercial'
-import Login from './pages/Login'
 import { ForgotScreen, NoCodeScreen, OnboardingScreen, RegisterScreen } from './student/PublicScreens'
 import { Phone } from './student/ui'
 import {
@@ -31,22 +29,25 @@ import {
   WorkoutDetailScreen,
   WorkoutsScreen,
 } from './student/Screens'
-import Dashboard from './pages/Dashboard'
-import Students from './pages/Students'
-import StudentCreate from './pages/StudentCreate'
-import StudentDetail from './pages/StudentDetail'
-import StudentAssign from './pages/StudentAssign'
-import Programs from './pages/Programs'
-import ProgramForm from './pages/ProgramForm'
-import Workouts from './pages/Workouts'
-import WorkoutForm from './pages/WorkoutForm'
-import WorkoutAssign from './pages/WorkoutAssign'
-import ProgramAssign from './pages/ProgramAssign'
-import AccessCodes from './pages/AccessCodes'
-import AccessCodeGenerate from './pages/AccessCodeGenerate'
-import Analytics from './pages/Analytics'
-import BulkAssign from './pages/BulkAssign'
-import Settings from './pages/Settings'
+
+const CommercialAdmin = lazy(() => import('./pages/CommercialAdmin'))
+const Login = lazy(() => import('./pages/Login'))
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const Students = lazy(() => import('./pages/Students'))
+const StudentCreate = lazy(() => import('./pages/StudentCreate'))
+const StudentDetail = lazy(() => import('./pages/StudentDetail'))
+const StudentAssign = lazy(() => import('./pages/StudentAssign'))
+const Programs = lazy(() => import('./pages/Programs'))
+const ProgramForm = lazy(() => import('./pages/ProgramForm'))
+const Workouts = lazy(() => import('./pages/Workouts'))
+const WorkoutForm = lazy(() => import('./pages/WorkoutForm'))
+const WorkoutAssign = lazy(() => import('./pages/WorkoutAssign'))
+const ProgramAssign = lazy(() => import('./pages/ProgramAssign'))
+const AccessCodes = lazy(() => import('./pages/AccessCodes'))
+const AccessCodeGenerate = lazy(() => import('./pages/AccessCodeGenerate'))
+const Analytics = lazy(() => import('./pages/Analytics'))
+const BulkAssign = lazy(() => import('./pages/BulkAssign'))
+const Settings = lazy(() => import('./pages/Settings'))
 
 function RegistrationRoute({ recovery = false }: { recovery?: boolean }) {
   const config = useCommercialConfig()
@@ -69,14 +70,14 @@ export default function App() {
 
   useEffect(() => {
     clearLegacyTokenStorage()
-    void ensureCsrfCookie().finally(() => {
-      void hydrateAdmin()
-      void hydrateStudent()
-    })
+    void hydrateAdmin()
+    void hydrateStudent()
   }, [hydrateAdmin, hydrateStudent])
 
   return (
     <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <LocalWorkerNotice />
+      <Suspense fallback={<div role="status" className="grid min-h-screen place-items-center">Carregando…</div>}>
       <Routes>
         {/* ——— Admin (público) ——— */}
         <Route
@@ -154,6 +155,7 @@ export default function App() {
 
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
+      </Suspense>
     </BrowserRouter>
   )
 }

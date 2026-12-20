@@ -1,3 +1,4 @@
+import { useSignOut } from '../hooks/useSignOut'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { format, formatDistanceToNow, startOfMonth, endOfMonth, eachDayOfInterval, getDay, isSameDay } from 'date-fns'
@@ -54,7 +55,7 @@ export function HomeScreen() {
             <h1 className="text-3xl font-extrabold break-words">{t.home.hello}, {name}</h1>
             <p className="text-[var(--aluno-muted)] text-sm mt-1">{t.home.subtitle}</p>
           </div>
-          <Link to="/aluno/perfil" className="w-14 h-14 rounded-full border-2 border-[var(--aluno-accent)] overflow-hidden bg-[var(--aluno-card)] flex items-center justify-center font-extrabold text-[var(--aluno-accent)]">
+          <Link aria-label="Meu perfil" to="/aluno/perfil" className="w-14 h-14 rounded-full border-2 border-[var(--aluno-accent)] overflow-hidden bg-[var(--aluno-card)] flex items-center justify-center font-extrabold text-[var(--aluno-accent)]">
             {data?.user.avatar_url ? <img src={data.user.avatar_url} alt="" className="w-full h-full object-cover" /> : name.slice(0, 1)}
           </Link>
         </div>
@@ -79,7 +80,7 @@ export function HomeScreen() {
                 <Cover src={next.thumbnail_url} video={next.video_url} className="w-20 h-24 md:w-40 md:h-32 rounded-2xl" />
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-bold">{t.home.continue}</p>
-                  <p className="font-extrabold text-lg md:text-2xl truncate">{next.title}</p>
+                  <p className="font-extrabold text-lg md:text-2xl leading-tight line-clamp-3 break-words">{next.title}</p>
                   <p className="text-xs text-[#F7F7FA]/75">{next.duration_minutes} min</p>
                 </div>
                 <span className="w-9 h-9 rounded-full bg-[#F7F7FA] text-[var(--aluno-plum)] flex items-center justify-center"><Play size={16} /></span>
@@ -90,12 +91,12 @@ export function HomeScreen() {
               <Link to="/aluno/treinos" className="text-[var(--aluno-accent)] text-sm font-bold flex items-center">{t.home.seeAll} <ChevronRight size={16} /></Link>
             </div>
             {data.workouts.length === 0 ? <p className="text-[var(--aluno-muted)] text-sm">{t.home.noWorkouts}</p> : (
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className={data.workouts.length === 1 ? "grid max-w-md" : "grid grid-cols-2 lg:grid-cols-4 gap-3"}>
                 {data.workouts.slice(0, 4).map((w) => (
                   <Link key={w.id} to={`/aluno/treinos/${w.id}`} className="bg-[var(--aluno-card)] border border-[var(--aluno-line)] rounded-2xl overflow-hidden">
                     <Cover src={w.thumbnail_url} video={w.video_url} className="h-28 md:h-36 w-full" />
                     <div className="p-2.5">
-                      <p className="font-extrabold text-sm truncate">{w.title}</p>
+                      <p className="font-extrabold text-sm line-clamp-2 break-words">{w.title}</p>
                       <p className="text-xs text-[var(--aluno-muted)] line-clamp-2 min-h-8">{w.description}</p>
                       <div className="flex items-center gap-1 mt-1 text-xs text-[var(--aluno-muted)]">
                         <Ring percent={w.is_completed ? 100 : 0} />
@@ -151,7 +152,7 @@ export function WorkoutsScreen() {
         </label>
         <div className="flex gap-2 overflow-x-auto py-4">
           {CHIPS.map((key) => (
-            <button key={key} type="button" aria-pressed={type === key} onClick={() => setType(type === key ? '' : key)} className={`px-3 h-9 rounded-full text-sm font-bold whitespace-nowrap ${type === key ? 'bg-[var(--aluno-accent)] text-white' : 'bg-[var(--aluno-card)] text-[var(--aluno-text)]'}`}>{chipLabel(key)}</button>
+            <button key={key} type="button" aria-pressed={type === key} onClick={() => setType(type === key ? '' : key)} className={`px-3 h-9 rounded-full text-sm font-bold whitespace-nowrap ${type === key ? 'bg-[#84294E] text-white' : 'bg-[var(--aluno-card)] text-[var(--aluno-text)]'}`}>{chipLabel(key)}</button>
           ))}
         </div>
         {loading && <p className="text-[var(--aluno-muted)]">{t.workouts.loading}</p>}
@@ -169,7 +170,7 @@ export function WorkoutsScreen() {
               </div>
               <div className="relative w-28 h-20">
                 <Cover src={w.thumbnail_url} video={w.video_url} className="w-full h-full rounded-xl" />
-                <span className="absolute right-1 bottom-1 w-7 h-7 rounded-full bg-[var(--aluno-accent)] text-white flex items-center justify-center"><Play size={14} /></span>
+                <span className="absolute right-1 bottom-1 w-7 h-7 rounded-full bg-[#84294E] text-white flex items-center justify-center"><Play size={14} /></span>
               </div>
             </Link>
           ))}
@@ -284,7 +285,7 @@ export function ProgramDetailScreen() {
                 <p className="text-xs text-[var(--aluno-muted)]">{w.duration_minutes} {t.programs.min}</p>
                 <p className={`text-xs ${w.is_completed ? 'text-emerald-400' : 'text-[var(--aluno-muted)]'}`}>{w.is_completed ? t.programs.completed : t.programs.pending}</p>
               </div>
-              <span className="w-9 h-9 rounded-full bg-[var(--aluno-accent)] text-white flex items-center justify-center"><Play size={16} /></span>
+              <span className="w-9 h-9 rounded-full bg-[#84294E] text-white flex items-center justify-center"><Play size={16} /></span>
             </Link>
           ))}
         </div>
@@ -779,8 +780,7 @@ export function HistoryScreen() {
 export function ProfileScreen() {
   const { t } = useStudentCopy()
   const user = useStudentAuthStore((s) => s.user)
-  const logout = useStudentAuthStore((s) => s.logout)
-  const navigate = useNavigate()
+  const { busy, signOut } = useSignOut(useStudentAuthStore(s => s.logout), '/aluno')
   const [programs, setPrograms] = useState(0)
   const [workouts, setWorkouts] = useState(0)
   const [streak, setStreak] = useState(0)
@@ -816,7 +816,7 @@ export function ProfileScreen() {
           <Menu to="/aluno/editar-perfil" title="Editar perfil" sub="Dados pessoais" />
           <Menu to="/aluno/jornada" title="Minha jornada" sub="Hábitos e medidas" />
         </div>
-        <div className="mt-4"><PrimaryButton onClick={async () => { await logout(); navigate('/aluno') }}>{t.profile.logout}</PrimaryButton></div>
+        <div className="mt-4"><PrimaryButton onClick={signOut} disabled={busy}>{t.profile.logout}</PrimaryButton></div>
       </div>
     </TabsFrame>
   )
@@ -833,8 +833,7 @@ function Menu({ to, title, sub }: { to: string; title: string; sub: string }) {
 
 export function SettingsScreen() {
   const { t } = useStudentCopy()
-  const navigate = useNavigate()
-  const logout = useStudentAuthStore((s) => s.logout)
+  const { busy, signOut } = useSignOut(useStudentAuthStore(s => s.logout), '/aluno')
   const theme = useShellTheme()
   const locale = usePreferencesStore((s) => s.locale)
   const setLocale = usePreferencesStore((s) => s.setLocale)
@@ -848,7 +847,7 @@ export function SettingsScreen() {
       <p className="text-[var(--aluno-accent)] text-sm font-bold mt-4">{t.settings.notifications}</p>
       <div className="flex items-center gap-3 bg-[var(--aluno-card)] border border-[var(--aluno-line)] rounded-2xl p-3">
         <div className="flex-1"><p className="font-bold">{t.settings.notificationsTitle}</p><p className="text-xs text-[var(--aluno-muted)]">{t.settings.notificationsSub}</p></div>
-        <button type="button" aria-pressed={notes} onClick={() => setNotes(!notes)} className={`w-12 h-7 rounded-full shrink-0 ${notes ? 'bg-[var(--aluno-accent)]' : 'bg-[var(--aluno-track)]'}`}><span className={`block w-5 h-5 bg-white rounded-full mt-1 ${notes ? 'ml-6' : 'ml-1'}`} /></button>
+        <button type="button" aria-label={t.settings.notificationsTitle} aria-pressed={notes} onClick={() => setNotes(!notes)} className={`w-12 h-7 rounded-full shrink-0 ${notes ? 'bg-[var(--aluno-accent)]' : 'bg-[var(--aluno-track)]'}`}><span className={`block w-5 h-5 bg-white rounded-full mt-1 ${notes ? 'ml-6' : 'ml-1'}`} /></button>
       </div>
       <p className="text-[var(--aluno-accent)] text-sm font-bold mt-4">{t.settings.appearance}</p>
       <div className="space-y-2">
@@ -856,20 +855,20 @@ export function SettingsScreen() {
         <div className="bg-[var(--aluno-card)] border border-[var(--aluno-line)] rounded-2xl p-3">
           <p className="font-bold">{t.settings.theme}</p>
           <div className="flex gap-2 mt-2">
-            <button type="button" onClick={() => setStudentTheme('dark')} className={`px-3 h-9 rounded-full text-sm font-bold ${theme === 'dark' ? 'bg-[var(--aluno-accent)] text-white' : 'bg-[var(--aluno-bg)] text-[var(--aluno-text)]'}`}>{t.settings.themeDark}</button>
-            <button type="button" onClick={() => setStudentTheme('light')} className={`px-3 h-9 rounded-full text-sm font-bold ${theme === 'light' ? 'bg-[var(--aluno-accent)] text-white' : 'bg-[var(--aluno-bg)] text-[var(--aluno-text)]'}`}>{t.settings.themeLight}</button>
+            <button type="button" onClick={() => setStudentTheme('dark')} className={`px-3 h-9 rounded-full text-sm font-bold ${theme === 'dark' ? 'bg-[#84294E] text-white' : 'bg-[var(--aluno-bg)] text-[var(--aluno-text)]'}`}>{t.settings.themeDark}</button>
+            <button type="button" onClick={() => setStudentTheme('light')} className={`px-3 h-9 rounded-full text-sm font-bold ${theme === 'light' ? 'bg-[#84294E] text-white' : 'bg-[var(--aluno-bg)] text-[var(--aluno-text)]'}`}>{t.settings.themeLight}</button>
           </div>
         </div>
         <div className="bg-[var(--aluno-card)] border border-[var(--aluno-line)] rounded-2xl p-3">
           <p className="font-bold">{t.settings.language}</p>
           <div className="flex gap-2 mt-2">
-            <button type="button" onClick={() => setLocale('pt')} className={`px-3 h-9 rounded-full text-sm font-bold ${locale === 'pt' ? 'bg-[var(--aluno-accent)] text-white' : 'bg-[var(--aluno-bg)] text-[var(--aluno-text)]'}`}>PT</button>
-            <button type="button" onClick={() => setLocale('en')} className={`px-3 h-9 rounded-full text-sm font-bold ${locale === 'en' ? 'bg-[var(--aluno-accent)] text-white' : 'bg-[var(--aluno-bg)] text-[var(--aluno-text)]'}`}>EN</button>
+            <button type="button" onClick={() => setLocale('pt')} className={`px-3 h-9 rounded-full text-sm font-bold ${locale === 'pt' ? 'bg-[#84294E] text-white' : 'bg-[var(--aluno-bg)] text-[var(--aluno-text)]'}`}>PT</button>
+            <button type="button" onClick={() => setLocale('en')} className={`px-3 h-9 rounded-full text-sm font-bold ${locale === 'en' ? 'bg-[#84294E] text-white' : 'bg-[var(--aluno-bg)] text-[var(--aluno-text)]'}`}>EN</button>
           </div>
         </div>
         <div className="bg-[var(--aluno-card)] border border-[var(--aluno-line)] rounded-2xl p-3"><p className="font-bold">{t.settings.about}</p><p className="text-xs text-[var(--aluno-muted)]">{t.settings.aboutSub}</p></div>
       </div>
-      <div className="mt-5"><PrimaryButton onClick={async () => { await logout(); navigate('/aluno') }}>{t.settings.logout}</PrimaryButton></div>
+      <div className="mt-5"><PrimaryButton onClick={signOut} disabled={busy}>{t.settings.logout}</PrimaryButton></div>
     </div>
   )
 }
