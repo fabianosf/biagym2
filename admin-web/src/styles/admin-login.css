@@ -1,0 +1,307 @@
+.ma-login {
+  --l-page: #ffffff;
+  --l-text: #241d29;
+  --l-muted: #706974;
+  --l-stroke: #e8e4e9;
+  --l-accent: #af164e;
+  --l-button: #b51a55;
+  --l-button-hover: #9a1147;
+  --l-soft: #fbedf2;
+  --l-display: Manrope, 'DM Sans', system-ui, sans-serif;
+  --pad: clamp(14px, 1.5vw, 32px);
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: 51% 1fr;
+  padding: var(--pad);
+  background: var(--l-page);
+  color: var(--l-text);
+  font-family: 'DM Sans', system-ui, sans-serif;
+  color-scheme: light;
+}
+.ma-login[data-theme='dark'] {
+  --l-page: #211d27;
+  --l-text: #fcf8fc;
+  --l-muted: #bdb5c3;
+  --l-stroke: #3b3441;
+  --l-accent: #ff93b7;
+  --l-button: #be205c;
+  --l-soft: #432335;
+  color-scheme: dark;
+}
+
+.ma-login-photo {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 26px;
+  color: #fff;
+  background: #371826;
+  padding: clamp(28px, 3.4vw, 74px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 0;
+}
+.ma-login-photo img,
+.ma-login-photo::after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 54% 29%;
+  z-index: -2;
+}
+.ma-login-photo::after {
+  content: '';
+  z-index: -1;
+  background:
+    linear-gradient(15deg, rgba(28, 6, 18, 0.76), transparent 52%),
+    linear-gradient(150deg, #170a144d, transparent 40%);
+}
+.ma-login-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  align-self: flex-start;
+  font: 800 clamp(22px, 1.85vw, 32px) / 1.2 var(--l-display);
+  letter-spacing: -0.055em;
+  white-space: nowrap;
+}
+.ma-login-monogram {
+  display: inline-block;
+  width: 1.96em;
+  aspect-ratio: 1.31;
+  background: url('/logo-branco.jpg') center 54% / 159% auto no-repeat;
+  mix-blend-mode: screen;
+  filter: grayscale(1) invert(1) brightness(2);
+}
+.ma-login-message {
+  font: 700 clamp(56px, 5.7vw, 112px) / 1 var(--l-display);
+  letter-spacing: -0.065em;
+  margin-bottom: 0.12em;
+}
+.ma-login-message em {
+  display: inline-block;
+  font: italic 400 1.19em / 0.98 'Instrument Serif', Georgia, serif;
+  letter-spacing: -0.025em;
+  color: #ffcfdb;
+}
+
+.ma-login-body {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 56px 32px;
+  min-width: 0;
+}
+.ma-login-theme {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  width: 42px;
+  height: 42px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--l-stroke);
+  background: var(--l-page);
+  color: var(--l-text);
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+.ma-login-theme:hover {
+  background: var(--l-soft);
+  color: var(--l-accent);
+}
+.ma-login-form {
+  display: grid;
+  gap: 21px;
+  width: min(100%, 400px);
+  min-width: 0;
+}
+.ma-login-title {
+  margin-bottom: 12px;
+}
+.ma-login-title p {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 0;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.155em;
+  text-transform: uppercase;
+  line-height: 1.6;
+  color: var(--l-accent);
+}
+.ma-login-title p::before {
+  content: '';
+  height: 2px;
+  width: 27px;
+  background: currentColor;
+}
+.ma-login-title h1 {
+  margin: 10px 0 0;
+  font: 750 clamp(36px, 3.4vw, 56px) / 1.1 var(--l-display);
+  letter-spacing: -0.058em;
+}
+.ma-login-field label {
+  display: block;
+  font-size: 14px;
+  font-weight: 650;
+  margin-bottom: 8px;
+}
+.ma-login-control {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  height: 54px;
+  padding: 0 15px;
+  border-radius: 12px;
+  border: 1px solid var(--l-stroke);
+  background: var(--l-page);
+  box-shadow: 0 1px 3px #2d163708;
+  color: var(--l-muted);
+}
+.ma-login-control:focus-within {
+  border-color: var(--l-accent);
+  box-shadow: 0 0 0 3px var(--l-soft);
+}
+.ma-login-control input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--l-text);
+  font: inherit;
+  font-size: 16px;
+}
+.ma-login-control input::placeholder {
+  color: var(--l-muted);
+  font-size: 15px;
+  opacity: 0.8;
+}
+.ma-login-control button {
+  display: inline-grid;
+  place-items: center;
+  height: 44px;
+  padding: 0 10px;
+  margin-right: -10px;
+  background: none;
+  border: 0;
+  color: var(--l-muted);
+  cursor: pointer;
+}
+.ma-login-error {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  color: var(--l-accent);
+  background: var(--l-soft);
+}
+.ma-login-submit {
+  width: 100%;
+  min-height: 52px;
+  margin-top: 6px;
+  padding: 12px 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  border: 0;
+  border-radius: 13px;
+  background: var(--l-button);
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.18s;
+}
+.ma-login-submit svg {
+  transition: transform 0.2s;
+}
+.ma-login-submit:not(:disabled):hover {
+  background: var(--l-button-hover);
+}
+.ma-login-submit:not(:disabled):hover svg {
+  transform: translateX(4px);
+}
+.ma-login-submit:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.ma-login-forgot {
+  margin: -6px 0 0;
+  text-align: right;
+  font-size: 14px;
+}
+.ma-login-forgot a,
+.ma-login-foot a {
+  font-weight: 700;
+  color: var(--l-accent);
+}
+.ma-login-foot {
+  margin-top: 9px;
+  padding-top: 24px;
+  border-top: 1px solid var(--l-stroke);
+  text-align: center;
+  font-size: 14px;
+  color: var(--l-muted);
+}
+.ma-login-foot a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 3px;
+}
+.ma-login a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 780px) {
+  .ma-login {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+    padding: 0;
+  }
+  .ma-login-photo {
+    height: clamp(145px, 29svh, 312px);
+    border-radius: 0 0 24px 24px;
+    padding: max(22px, env(safe-area-inset-top)) 22px 24px;
+  }
+  .ma-login-brand {
+    font-size: 20px;
+    gap: 8px;
+  }
+  .ma-login-photo img {
+    object-position: 50% 26%;
+  }
+  .ma-login-message {
+    display: none;
+  }
+  .ma-login-body {
+    align-content: center;
+    padding: 34px 24px max(32px, env(safe-area-inset-bottom));
+  }
+  .ma-login-theme {
+    position: fixed;
+    top: max(16px, env(safe-area-inset-top));
+    right: 18px;
+    color: #fff;
+    background: #2311226b;
+    border-color: #ffffff45;
+  }
+  .ma-login-form {
+    gap: 18px;
+  }
+  .ma-login-title h1 {
+    font-size: 36px;
+  }
+}

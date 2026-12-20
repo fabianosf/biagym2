@@ -126,6 +126,7 @@ export function useShellTheme(): Theme {
 function shellStyle(theme: Theme): CSSProperties {
   const dark = theme === 'dark'
   return {
+    colorScheme: dark ? 'dark' : 'light',
     ['--aluno-page' as string]: dark ? '#281121' : '#FFFFFF',
     ['--aluno-bg' as string]: dark ? '#281121' : '#FFFFFF',
     ['--aluno-card' as string]: dark ? '#32182A' : '#FFFFFF',
