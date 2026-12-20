@@ -170,6 +170,11 @@ export default function Dashboard() {
         />
       </div>
 
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
+        <StatCard title="Treinos concluídos por aluna ativa" value={stats.active_students ? (stats.total_completions / stats.active_students).toFixed(1) : '—'} icon={TrendingUp} color="text-primary-600" bg="bg-primary-50 dark:bg-primary-950/40" sub="Razão histórica: total de conclusões / alunas ativas atuais" to="/analises" />
+        <StatCard title="Atribuições ativas" value={stats.total_assignments ? Math.round(100 * stats.active_assignments / stats.total_assignments) + '%' : '—'} icon={Target} color="text-indigo-600" bg="bg-indigo-50 dark:bg-indigo-950/40" to="/atribuicoes" />
+        <StatCard title="Conclusões nesta semana" value={stats.completions_this_week} icon={Flame} color="text-orange-600" bg="bg-orange-50 dark:bg-orange-950/40" to="/analises" />
+      </div>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
         <Card>
           <CardHeader>

@@ -13,6 +13,8 @@ import {
   PublicStudentRoute,
 } from './routes/AuthGuards'
 import { EmailScreen, ResetScreen, WellnessScreen, EditProfileScreen, MembershipScreen, useCommercialConfig } from './student/Commercial'
+import InstallScreen from './student/InstallScreen'
+import DemoVideos from './student/DemoVideos'
 import { ForgotScreen, NoCodeScreen, OnboardingScreen, RegisterScreen } from './student/PublicScreens'
 import { Phone } from './student/ui'
 import {
@@ -80,6 +82,8 @@ export default function App() {
       <LocalWorkerNotice />
       <Suspense fallback={<div role="status" className="grid min-h-screen place-items-center">Carregando…</div>}>
       <Routes>
+        <Route path="/aluno/demonstracao" element={<DemoVideos />} />
+        <Route path="/instalar" element={<InstallScreen />} />
         {/* ——— Admin (público) ——— */}
         <Route
           path="/login"

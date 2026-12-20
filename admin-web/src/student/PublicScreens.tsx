@@ -28,6 +28,8 @@ export function OnboardingScreen() {
           <div className="flex flex-col items-center gap-2 text-[var(--aluno-accent)]"><Activity /><span className="text-xs leading-tight break-words text-[var(--aluno-text)]">Foco em mulheres</span></div>
           <div className="flex flex-col items-center gap-2 text-[var(--aluno-accent)]"><BarChart3 /><span className="text-xs leading-tight break-words text-[var(--aluno-text)]">Resultados reais</span></div>
         </div>
+        <Link to="/aluno/demonstracao" className="text-[var(--aluno-accent)] font-semibold">Vídeos de demonstração</Link>
+        <Link to="/instalar" className="text-[var(--aluno-accent)] font-semibold">Instalar no Android ou iPhone</Link>
         <PrimaryButton onClick={() => { localStorage.setItem(SEEN, '1'); navigate('/aluno') }}>{t.public.start}</PrimaryButton>
       </div>
     </PublicShell>
@@ -171,6 +173,7 @@ export function LoginScreen() {
           {config?.commercial_mode && config.checkout_url && <a className="text-center text-sm" href={config.checkout_url} target="_blank" rel="noopener noreferrer">Assinar Mãe Atleta</a>}
           {!config?.commercial_mode && <Link className="text-center text-sm" to="/aluno/cadastro">{t.public.howToEnter}</Link>}
         </> : <button type="button" className="login-secondary" onClick={() => switchMode(mode === 'choose' ? 'code' : 'password')}>{mode === 'choose' ? t.public.back : t.public.usePassword}</button>}
+        <Link to="/instalar" className="text-center text-sm font-semibold">Instalar no Android ou iPhone</Link>
         <Link to="/login" className="login-footer">Acesso da treinadora</Link>
       </form>
     </LoginShell>
