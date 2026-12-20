@@ -27,6 +27,7 @@ export function OnboardingScreen() {
           <div className="flex flex-col items-center gap-2 text-[var(--aluno-accent)]"><Activity /><span className="text-xs leading-tight break-words text-[var(--aluno-text)]">Foco em mulheres</span></div>
           <div className="flex flex-col items-center gap-2 text-[var(--aluno-accent)]"><BarChart3 /><span className="text-xs leading-tight break-words text-[var(--aluno-text)]">Resultados reais</span></div>
         </div>
+        <Link to="/aluno/demonstracao" className="text-[var(--aluno-accent)] font-semibold">Vídeos de demonstração</Link>
         <Link to="/instalar" className="text-[var(--aluno-accent)] font-semibold">Instalar no Android ou iPhone</Link>
         <PrimaryButton onClick={() => { localStorage.setItem(SEEN, '1'); navigate('/aluno') }}>{t.public.start}</PrimaryButton>
       </div>
