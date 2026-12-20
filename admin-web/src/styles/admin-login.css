@@ -32,7 +32,10 @@
 }
 
 .ma-login-photo {
-  position: relative;
+  position: sticky;
+  top: var(--pad);
+  align-self: start;
+  height: calc(100dvh - 2 * var(--pad));
   isolation: isolate;
   overflow: hidden;
   border-radius: 26px;
@@ -96,6 +99,22 @@
   place-items: center;
   padding: 56px 32px;
   min-width: 0;
+  min-height: calc(100dvh - 2 * var(--pad));
+}
+.ma-login-content {
+  width: min(100%, 430px);
+  min-width: 0;
+}
+.ma-login.ma-login-student[data-theme] {
+  --l-page: var(--aluno-bg);
+  --l-text: var(--aluno-text);
+  --l-muted: var(--aluno-muted);
+  --l-stroke: var(--aluno-line);
+  --l-accent: var(--aluno-accent);
+  --l-soft: var(--aluno-card);
+}
+.ma-login-body .ma-athlete-mark {
+  display: none;
 }
 .ma-login-theme {
   position: absolute;
@@ -272,6 +291,8 @@
     padding: 0;
   }
   .ma-login-photo {
+    position: relative;
+    top: 0;
     height: clamp(145px, 29svh, 312px);
     border-radius: 0 0 24px 24px;
     padding: max(22px, env(safe-area-inset-top)) 22px 24px;
@@ -288,6 +309,7 @@
   }
   .ma-login-body {
     align-content: center;
+    min-height: auto;
     padding: 34px 24px max(32px, env(safe-area-inset-bottom));
   }
   .ma-login-theme {

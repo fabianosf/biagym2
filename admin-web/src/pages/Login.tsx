@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, ArrowUpRight, Eye, EyeOff, Lock, Mail, Moon, Sun } from 'lucide-react'
 import { useAdminAuthStore } from '../store/adminAuthStore'
+import { AuthPhoto } from '../components/AuthPhoto'
 import { useAuthTheme } from '../student/ui'
 import '../styles/admin-login.css'
 
@@ -27,17 +28,7 @@ export default function Login() {
 
   return (
     <main className="ma-login" data-theme={theme}>
-      <div className="ma-login-photo">
-        <img src="/images/studio.webp" alt="" />
-        <div className="ma-login-brand" role="img" aria-label="Mãe Atleta">
-          <span className="ma-login-monogram" aria-hidden="true" />
-          <span aria-hidden="true">Mãe Atleta</span>
-        </div>
-        <div className="ma-login-message" aria-hidden="true">
-          Seu ritmo.<br />
-          <em>Sua força.</em>
-        </div>
-      </div>
+      <AuthPhoto />
 
       <div className="ma-login-body">
         <button type="button" onClick={toggle} className="ma-login-theme"

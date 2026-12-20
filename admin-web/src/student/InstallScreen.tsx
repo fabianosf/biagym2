@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AthleteMark, PublicShell } from './ui'
+import { PublicShell } from './ui'
 
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
 let pending: InstallEvent | null = null
@@ -30,8 +30,7 @@ export default function InstallScreen() {
     } catch { /* manual instructions remain available */ }
   }
   const button = 'w-full rounded-2xl border border-[var(--aluno-line)] bg-[var(--aluno-card)] p-4 font-bold text-left'
-  return <PublicShell><div className="px-6 py-10 space-y-4">
-    <AthleteMark className="mx-auto h-28 w-auto" />
+  return <PublicShell><div className="py-6 space-y-4">
     <h1 className="text-2xl font-extrabold text-center">Instale o Mãe Atleta</h1>
     <p className="text-center text-sm">Acesse seus treinos direto da tela inicial, sem lojas de aplicativos.</p>
     {installed ? <p role="status">Aplicativo instalado ou instalação aceita.</p> : <>

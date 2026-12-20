@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { Home, Dumbbell, BarChart3, User, ChevronLeft, Moon, Sun, Bell, Play } from 'lucide-react'
-import { BrandLogo } from '../components/BrandLogo'
+import { AuthPhoto } from '../components/AuthPhoto'
 import { usePreferencesStore, type Theme } from '../store/preferencesStore'
 import { studentContent } from './api'
 import { useStudentCopy } from './copy'
@@ -55,20 +55,6 @@ export function useAuthTheme() {
   return { theme, dark: theme === 'dark', toggle }
 }
 
-export function ThemeToggle() {
-  const { dark, toggle } = useAuthTheme()
-  return (
-    <button
-      type="button"
-      onClick={toggle}
-      aria-label={dark ? 'Usar tema claro' : 'Usar tema escuro'}
-      className="absolute top-[max(1rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] z-10 w-10 h-10 rounded-full border border-[var(--aluno-accent)] text-[var(--aluno-accent)] flex items-center justify-center bg-transparent"
-    >
-      {dark ? <Sun size={18} /> : <Moon size={18} />}
-    </button>
-  )
-}
-
 function useLockPageScroll(page: string) {
   useEffect(() => {
     const html = document.documentElement
@@ -94,16 +80,19 @@ function useLockPageScroll(page: string) {
 }
 
 export function PublicShell({ children }: { children: React.ReactNode }) {
-  const { theme, dark } = useAuthTheme()
-  const page = dark ? '#281121' : '#FFFFFF'
-  useLockPageScroll(page)
+  const { theme, dark, toggle } = useAuthTheme()
+  useLockPageScroll(dark ? '#281121' : '#FFFFFF')
   return (
-    <div className="fixed inset-0 flex justify-center overflow-hidden overscroll-none" style={{ ...shellStyle(theme), backgroundColor: page }}>
-      <div className="w-full max-w-[430px] h-full overflow-y-auto overscroll-none relative shadow-2xl bg-[var(--aluno-bg)] text-[var(--aluno-text)] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
-        <ThemeToggle />
-        {children}
+    <main className="ma-login ma-login-student" data-theme={theme} style={shellStyle(theme)}>
+      <AuthPhoto />
+      <div className="ma-login-body">
+        <button type="button" onClick={toggle} className="ma-login-theme"
+          aria-label={dark ? 'Usar tema claro' : 'Usar tema escuro'}>
+          {dark ? <Sun size={19} /> : <Moon size={19} />}
+        </button>
+        <div className="ma-login-content">{children}</div>
       </div>
-    </div>
+    </main>
   )
 }
 
@@ -150,7 +139,7 @@ export function Phone({ children, pinned = false }: { children: React.ReactNode;
       {/* Full-bleed on real phones; framed column only from md up */}
       <div className="w-full md:max-w-[430px] h-full min-h-0 flex flex-col overflow-hidden overscroll-none relative md:shadow-2xl bg-[var(--aluno-bg)] text-[var(--aluno-text)] pt-[env(safe-area-inset-top)]">
         {pinned ? children : (
-          <div className="flex-1 min-h-0 overflow-y-auto overscroll-none pb-[env(safe-area-inset-bottom)]">
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-none no-scrollbar pb-[env(safe-area-inset-bottom)]">
             {children}
           </div>
         )}
@@ -207,14 +196,21 @@ export function TabBar() {
 export function TabsFrame({ children }: { children: React.ReactNode }) {
   return (
     <Phone pinned>
-      <div className="flex-1 min-h-0 overflow-y-auto">{children}</div>
+      <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar">{children}</div>
       <TabBar />
     </Phone>
   )
 }
 
 export function AthleteMark({ className = '' }: { className?: string }) {
-  return <BrandLogo className={`object-contain max-h-36 ${className || 'h-14 w-auto'}`} />
+  const dark = useShellTheme() === 'dark'
+  return (
+    <img
+      src={dark ? '/logo-escuro.jpg' : '/logo-branco.jpg'}
+      alt="Mãe Atleta"
+      className={`ma-athlete-mark object-contain max-h-36 ${dark ? 'mix-blend-lighten' : 'mix-blend-multiply'} ${className || 'h-14 w-auto'}`}
+    />
+  )
 }
 
 export function Back({ to, variant = 'overlay' }: { to?: string; variant?: 'overlay' | 'plain' }) {

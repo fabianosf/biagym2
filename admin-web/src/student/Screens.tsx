@@ -404,7 +404,7 @@ export function PlayerScreen() {
     }
   }
   return (
-    <div className="h-full min-h-0 overflow-y-auto flex flex-col">
+    <div className="h-full min-h-0 overflow-y-auto no-scrollbar flex flex-col">
       <div className="flex items-center justify-between px-4 pt-4">
         <Back />
         <p className="font-bold truncate px-3">{data.title}</p>

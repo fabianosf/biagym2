@@ -8,7 +8,7 @@ export function AuthLoading({ variant = 'admin' }: { variant?: 'admin' | 'studen
   if (variant === 'student') {
     return (
       <PublicShell>
-        <div className="min-h-full flex items-center justify-center">
+        <div className="flex items-center justify-center py-24">
           <div className="animate-spin w-10 h-10 border-4 border-[var(--aluno-accent)] border-t-transparent rounded-full" aria-label="Carregando" />
         </div>
       </PublicShell>

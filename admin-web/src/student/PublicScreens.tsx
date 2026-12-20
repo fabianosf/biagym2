@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Activity, BarChart3, Dumbbell, Eye, EyeOff, KeyRound, Lock, Mail } from 'lucide-react'
 import { useStudentAuthStore } from '../store/studentAuthStore'
 import { useStudentCopy } from './copy'
-import { AthleteMark, PrimaryButton, Field, PublicShell } from './ui'
+import { PrimaryButton, Field, PublicShell } from './ui'
 
 const SEEN = 'biagym_onboarding_seen'
 const LOGIN_MODE_KEY = 'biagym_login_mode'
@@ -15,10 +15,9 @@ export function OnboardingScreen() {
   const muted = 'text-[var(--aluno-muted)]'
   return (
     <PublicShell>
-      <div className="min-h-full flex flex-col items-center justify-between px-7 py-16 text-center">
+      <div className="flex flex-col items-center gap-8 py-6 text-center">
         <div>
-          <AthleteMark className="mx-auto mb-5 h-36 w-auto max-h-36" />
-          <h2 className="mt-8 text-2xl font-bold">{t.public.onboardingTitle}</h2>
+          <h2 className="text-3xl font-bold">{t.public.onboardingTitle}</h2>
           <p className={`mt-3 leading-6 ${muted}`}>
             {t.public.onboardingBody}
           </p>
@@ -119,8 +118,11 @@ export function LoginScreen() {
 
   return (
     <PublicShell>
-      <form onSubmit={submit} className="min-h-full flex flex-col items-center justify-center px-7 gap-4">
-        <AthleteMark className="mb-2 h-36 w-auto max-h-36" />
+      <form onSubmit={submit} className="flex flex-col items-center gap-4 py-6">
+        <div className="ma-login-title w-full">
+          <p>Área da aluna</p>
+          <h1>{mode === 'choose' ? 'Crie sua senha' : mode === 'code' ? 'Primeiro acesso' : 'Boas-vindas'}</h1>
+        </div>
         {error && <p className="text-[var(--aluno-accent)] text-sm text-center">{error}</p>}
         {mode === 'choose' ? (
           <>
@@ -196,8 +198,7 @@ export function RegisterScreen() {
 
   return (
     <PublicShell>
-      <div className="px-6 py-14 space-y-4 text-center">
-        <AthleteMark className="mx-auto h-32 w-auto max-h-36" />
+      <div className="py-6 space-y-4 text-center">
         <h1 className="text-3xl font-extrabold">{t.public.howTitle}</h1>
         <ol className={`text-sm text-left space-y-3 ${muted}`}>
           <li><span className="text-[var(--aluno-accent)] font-extrabold">1.</span> {t.public.how1}</li>
@@ -216,8 +217,7 @@ export function ForgotScreen() {
   const muted = 'text-[var(--aluno-muted)]'
   return (
     <PublicShell>
-      <div className="min-h-full flex flex-col items-center justify-center px-7 text-center gap-4">
-        <AthleteMark className="h-32 w-auto max-h-36" />
+      <div className="flex flex-col items-center py-6 text-center gap-4">
         <Recovery/>
         <h2 className="text-2xl font-bold mt-4">{t.public.forgotTitle}</h2>
         <p className={muted}>{t.public.forgotBody}</p>
@@ -242,7 +242,7 @@ export function NoCodeScreen() {
   const muted = 'text-[var(--aluno-muted)]'
   return (
     <PublicShell>
-      <div className="min-h-full px-7 py-10 flex flex-col gap-4">
+      <div className="py-6 flex flex-col gap-4">
         <button type="button" className="text-[var(--aluno-accent)] font-semibold text-left" onClick={() => navigate('/aluno')}>← {t.public.back}</button>
         <div className="mx-auto w-20 h-20 rounded-full bg-[var(--aluno-card)] flex items-center justify-center text-[var(--aluno-accent)]"><KeyRound size={36} /></div>
         <h1 className="text-2xl font-extrabold text-center">{t.public.noCodeTitle}</h1>
