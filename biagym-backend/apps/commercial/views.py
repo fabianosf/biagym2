@@ -2,6 +2,7 @@ from datetime import timedelta
 from django.conf import settings
 from django.db import transaction
 from django.db.models import Count, OuterRef, Subquery, Q
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import serializers, viewsets
 from rest_framework.decorators import api_view, permission_classes, throttle_classes, authentication_classes
@@ -156,7 +157,10 @@ class MeasurementSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         if attrs.get('day', timezone.localdate()) > timezone.localdate():
             raise serializers.ValidationError('Use uma data de hoje ou anterior.')
-        if not any(attrs.get(f) is not None for f in ('weight_kg', 'waist_cm', 'hip_cm')):
+        if not any(
+            attrs.get(field, getattr(self.instance, field, None)) is not None
+            for field in ('weight_kg', 'waist_cm', 'hip_cm')
+        ):
             raise serializers.ValidationError('Informe pelo menos uma medida.')
         return attrs
 
@@ -170,7 +174,7 @@ class GoalRequest(serializers.Serializer):
     sessions = serializers.IntegerField(min_value=1, max_value=21)
 
 
-@api_view(['GET', 'POST', 'DELETE'])
+@api_view(['GET', 'POST', 'PATCH', 'DELETE'])
 @permission_classes([IsAuthenticated, IsStudentUser, HasCommercialAccess])
 def wellness(request):
     user = request.user
@@ -199,6 +203,14 @@ def wellness(request):
             WeeklyGoal.objects.update_or_create(user=user, defaults=data.validated_data)
         else:
             raise serializers.ValidationError('Operação inválida.')
+    elif request.method == 'PATCH':
+        pk = serializers.IntegerField(min_value=1).run_validation(request.query_params.get('measurement'))
+        measurement = get_object_or_404(Measurement, user=user, pk=pk)
+        if 'day' in request.data:
+            raise serializers.ValidationError('A data da medida não pode ser alterada.')
+        data = MeasurementSerializer(measurement, data=request.data, partial=True)
+        data.is_valid(raise_exception=True)
+        data.save()
     elif request.method == 'DELETE':
         pk = serializers.IntegerField(min_value=1).run_validation(request.query_params.get('measurement'))
         Measurement.objects.filter(user=user, pk=pk).delete()

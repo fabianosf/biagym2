@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom'
+import { useState } from 'react'
+import { differenceInCalendarDays, format, parseISO, subDays } from 'date-fns'
 import {
   Users,
   Dumbbell,
@@ -62,8 +64,29 @@ function StatCard({ title, value, icon: Icon, color, bg, to, sub }: StatCardProp
 }
 
 export default function Dashboard() {
-  const { stats, loading, error, reload } = useDashboardStats()
+  const [period, setPeriod] = useState(() => ({
+    startDate: format(subDays(new Date(), 13), 'yyyy-MM-dd'),
+    endDate: format(new Date(), 'yyyy-MM-dd'),
+  }))
+  const [startDate, setStartDate] = useState(period.startDate)
+  const [endDate, setEndDate] = useState(period.endDate)
+  const [periodError, setPeriodError] = useState('')
+  const { stats, loading, error, reload } = useDashboardStats(period)
   const chart = useChartTheme()
+
+  const applyPeriod = (event: React.FormEvent) => {
+    event.preventDefault()
+    if (!startDate || !endDate || startDate > endDate) {
+      setPeriodError('Informe uma data inicial anterior ou igual à data final.')
+      return
+    }
+    if (differenceInCalendarDays(parseISO(endDate), parseISO(startDate)) >= 366) {
+      setPeriodError('O período não pode ultrapassar 366 dias.')
+      return
+    }
+    setPeriodError('')
+    setPeriod({ startDate, endDate })
+  }
 
   const studentChartData = stats
     ? [
@@ -173,8 +196,21 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
         <StatCard title="Treinos concluídos por aluna ativa" value={stats.active_students ? (stats.total_completions / stats.active_students).toFixed(1) : '—'} icon={TrendingUp} color="text-primary-600" bg="bg-primary-50 dark:bg-primary-950/40" sub="Razão histórica: total de conclusões / alunas ativas atuais" to="/analises" />
         <StatCard title="Atribuições ativas" value={stats.total_assignments ? Math.round(100 * stats.active_assignments / stats.total_assignments) + '%' : '—'} icon={Target} color="text-indigo-600" bg="bg-indigo-50 dark:bg-indigo-950/40" to="/atribuicoes" />
-        <StatCard title="Conclusões nesta semana" value={stats.completions_this_week} icon={Flame} color="text-orange-600" bg="bg-orange-50 dark:bg-orange-950/40" to="/analises" />
+        <StatCard title="Conclusões no período" value={stats.completions_by_day.reduce((total, day) => total + day.count, 0)} icon={Flame} color="text-orange-600" bg="bg-orange-50 dark:bg-orange-950/40" />
       </div>
+      <form onSubmit={applyPeriod} className="flex flex-wrap items-end gap-3 mb-6">
+        <label className="text-sm font-medium">
+          Data inicial
+          <input type="date" required value={startDate} onChange={(event) => setStartDate(event.target.value)} className="block rounded-lg border px-3 py-2 bg-white text-gray-900 dark:bg-gray-900 dark:text-gray-100 dark:border-gray-700" />
+        </label>
+        <label className="text-sm font-medium">
+          Data final
+          <input type="date" required value={endDate} onChange={(event) => setEndDate(event.target.value)} className="block rounded-lg border px-3 py-2 bg-white text-gray-900 dark:bg-gray-900 dark:text-gray-100 dark:border-gray-700" />
+        </label>
+        <button type="submit" className="rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white">Aplicar período</button>
+        {periodError && <p role="alert" className="w-full text-sm text-red-600">{periodError}</p>}
+        <p className="w-full text-xs text-gray-500">O filtro afeta as conclusões e o gráfico; os demais totais permanecem atuais ou históricos. Máximo de 366 dias.</p>
+      </form>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
         <Card>
           <CardHeader>
@@ -203,7 +239,7 @@ export default function Dashboard() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Completos (14 dias)</CardTitle>
+            <CardTitle>Conclusões por dia</CardTitle>
           </CardHeader>
           <ResponsiveContainer width="100%" height={200}>
             <LineChart data={stats.completions_by_day}>

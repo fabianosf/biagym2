@@ -12,6 +12,8 @@ import { usePreferencesStore } from '../store/preferencesStore'
 import { useStudentAuthStore } from '../store/studentAuthStore'
 import { LEVEL, TYPE, studentContent, type HistoryItem, type StudentProgram, type StudentWorkout, type UserStats, type AppNotification } from './api'
 import { useStudentCopy } from './copy'
+import { StreakAchievements } from './StreakAchievements'
+import { filterWorkouts } from './workoutFilters'
 import { AthleteMark, Back, Cover, EmptyState, PrimaryButton, Ring, StudentBell, TabsFrame, useShellTheme, setStudentTheme } from './ui'
 
 function useLoad<T>(loader: () => Promise<T>, fallback: T, key?: string) {
@@ -137,9 +139,15 @@ export function WorkoutsScreen() {
   const { data, loading, error, reload } = useLoad(() => studentContent.workouts(), [] as StudentWorkout[])
   const [q, setQ] = useState('')
   const [type, setType] = useState('')
-  const rows = [...data]
-    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
-    .filter((w) => (!type || w.type === type) && w.title.toLowerCase().includes(q.toLowerCase()))
+  const [level, setLevel] = useState('')
+  const [duration, setDuration] = useState('')
+  const [durationError, setDurationError] = useState(false)
+  const rows = durationError ? [] : filterWorkouts(data, {
+    search: q,
+    type,
+    level,
+    maxDuration: duration === '' ? null : Number(duration),
+  })
   const chipLabel = (key: string) => (key === 'hiit' ? 'HIIT' : t.workouts[key as 'casa' | 'academia' | 'forca' | 'mobilidade'])
   return (
     <TabsFrame>
@@ -156,6 +164,36 @@ export function WorkoutsScreen() {
           {CHIPS.map((key) => (
             <button key={key} type="button" aria-pressed={type === key} onClick={() => setType(type === key ? '' : key)} className={`px-3 h-9 rounded-full text-sm font-bold whitespace-nowrap ${type === key ? 'bg-[#84294E] text-white' : 'bg-[var(--aluno-card)] text-[var(--aluno-text)]'}`}>{chipLabel(key)}</button>
           ))}
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pb-4 text-sm">
+          <div>
+            <label htmlFor="workout-level" className="font-semibold">{t.workouts.level}</label>
+            <select id="workout-level" value={level} onChange={(event) => setLevel(event.target.value)} className="block w-full mt-1 rounded-xl border border-[var(--aluno-line)] bg-[var(--aluno-card)] text-[var(--aluno-text)] px-3 py-2">
+              <option value="">{t.programs.levels.todos}</option>
+              <option value="iniciante">{t.programs.levels.iniciante}</option>
+              <option value="intermediario">{t.programs.levels.intermediario}</option>
+              <option value="avancado">{t.programs.levels.avancado}</option>
+            </select>
+          </div>
+          <div>
+            <label htmlFor="workout-duration" className="font-semibold">{t.workouts.maxDuration}</label>
+            <input
+              id="workout-duration"
+              type="number"
+              min="1"
+              step="1"
+              value={duration}
+              onChange={(event) => {
+                setDuration(event.target.value)
+                setDurationError(!event.target.validity.valid)
+              }}
+              aria-invalid={durationError}
+              aria-describedby={durationError ? 'duration-error' : undefined}
+              placeholder={t.workouts.anyDuration}
+              className="block w-full mt-1 rounded-xl border border-[var(--aluno-line)] bg-[var(--aluno-card)] text-[var(--aluno-text)] px-3 py-2"
+            />
+          </div>
+          {durationError && <p id="duration-error" role="alert" className="text-red-600 sm:col-span-2">{t.workouts.durationError}</p>}
         </div>
         {loading && <p className="text-[var(--aluno-muted)]">{t.workouts.loading}</p>}
         {error && <LoadError message={t.workouts.error} onRetry={reload} retryLabel={t.common.retry} />}
@@ -179,7 +217,7 @@ export function WorkoutsScreen() {
           {!loading && !error && data.length === 0 && (
             <EmptyState icon={<Dumbbell size={24} />} title={t.workouts.emptyAll} />
           )}
-          {!loading && !error && data.length > 0 && rows.length === 0 && (
+          {!loading && !error && !durationError && data.length > 0 && rows.length === 0 && (
             <EmptyState icon={<Search size={24} />} title={t.workouts.empty} />
           )}
         </div>
@@ -674,6 +712,7 @@ export function ProgressScreen() {
           <Mini label={t.progress.longest} value={String(stats?.longest_streak ?? 0)} />
           <Mini label={t.progress.calories} value={String(stats?.total_calories ?? 0)} />
         </div>
+        {stats && <StreakAchievements longestStreak={stats.longest_streak} labels={t.progress.achievements} />}
         <div className="bg-[var(--aluno-card)] border border-[var(--aluno-line)] rounded-2xl p-3 mt-4">
           <div className="flex justify-between text-sm"><span className="font-bold">{t.progress.calendar}</span><span className="text-[var(--aluno-muted)] capitalize">{format(month, 'MMMM yyyy', { locale: dateLocale })}</span></div>
           <div className="grid grid-cols-7 text-center text-[11px] text-[var(--aluno-muted)] mt-2">

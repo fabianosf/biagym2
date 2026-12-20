@@ -6,6 +6,7 @@ from django_filters.rest_framework import DjangoFilterBackend
 from django.utils import timezone
 from datetime import timedelta
 from django.db.models import Count, Max
+from django.db.models.functions import TruncDate
 from apps.core.media_urls import resolve_media_url
 from apps.commercial.access import HasCommercialAccess, commercial_mode, student_programs, student_workouts
 
@@ -318,10 +319,29 @@ class AdminAnalyticsView(generics.GenericAPIView):
         from apps.workouts.models import Workout
         from apps.progress.models import WorkoutProgress
 
+        class PeriodSerializer(serializers.Serializer):
+            start_date = serializers.DateField(required=False)
+            end_date = serializers.DateField(required=False)
+
+            def validate(self, attrs):
+                start = attrs.get('start_date')
+                end = attrs.get('end_date')
+                if (start is None) != (end is None):
+                    raise serializers.ValidationError('Informe as datas inicial e final.')
+                if start and end:
+                    if start > end:
+                        raise serializers.ValidationError('A data inicial deve ser anterior ou igual à final.')
+                    if (end - start).days >= 366:
+                        raise serializers.ValidationError('O período não pode ultrapassar 366 dias.')
+                return attrs
+
+        period = PeriodSerializer(data=request.query_params)
+        period.is_valid(raise_exception=True)
         now = timezone.now()
         week_start = now - timedelta(days=7)
         month_start = now - timedelta(days=30)
-        fourteen_days_ago = now - timedelta(days=13)
+        end_date = period.validated_data.get('end_date', timezone.localdate(now))
+        start_date = period.validated_data.get('start_date', end_date - timedelta(days=13))
 
         students = User.objects.filter(role=User.Role.STUDENT)
         total_students = students.count()
@@ -367,16 +387,24 @@ class AdminAnalyticsView(generics.GenericAPIView):
                 'count': count,
             })
 
-        # Completions last 14 days
-        completions_by_day = []
-        for i in range(13, -1, -1):
-            day = (now - timedelta(days=i)).date()
-            count = progress_qs.filter(completed_at__date=day).count()
-            completions_by_day.append({
+        daily_counts = {
+            row['day']: row['count']
+            for row in progress_qs.filter(
+                completed_at__date__gte=start_date,
+                completed_at__date__lte=end_date,
+            ).annotate(day=TruncDate('completed_at'))
+            .order_by()
+            .values('day')
+            .annotate(count=Count('id'))
+        }
+        completions_by_day = [
+            {
                 'date': day.isoformat(),
                 'label': day.strftime('%d/%m'),
-                'count': count,
-            })
+                'count': daily_counts.get(day, 0),
+            }
+            for day in (start_date + timedelta(days=i) for i in range((end_date - start_date).days + 1))
+        ]
 
         workouts_by_level = list(
             Workout.objects.filter(is_active=True)

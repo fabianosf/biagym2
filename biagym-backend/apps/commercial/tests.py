@@ -149,6 +149,42 @@ class CommercialTests(APITestCase):
         self.assertTrue(Measurement.objects.filter(pk=own.pk).exists())
         self.assertEqual(self.client.get('/api/commercial/subscribers/').status_code,403)
 
+    def test_edit_past_measurement_preserves_date_and_other_fields(self):
+        self.event()
+        self.client.force_authenticate(self.student)
+        day = timezone.localdate() - timedelta(days=10)
+        measurement = Measurement.objects.create(
+            user=self.student, day=day, weight_kg=70, waist_cm=90,
+        )
+        response = self.client.patch(
+            f'/api/commercial/wellness/?measurement={measurement.pk}',
+            {'weight_kg': '68.50'}, format='json',
+        )
+        self.assertEqual(response.status_code, 200)
+        measurement.refresh_from_db()
+        self.assertEqual(str(measurement.weight_kg), '68.50')
+        self.assertEqual(str(measurement.waist_cm), '90.00')
+        self.assertEqual(measurement.day, day)
+        self.assertEqual(Measurement.objects.filter(user=self.student).count(), 1)
+        self.assertEqual(response.data['measurements'][0]['weight_kg'], '68.50')
+
+    def test_edit_measurement_rejects_foreign_invalid_and_missing_records(self):
+        self.event()
+        self.client.force_authenticate(self.student)
+        other = create_student(email='other@example.com', access_code='OTHERCODE')
+        foreign = Measurement.objects.create(user=other, day=timezone.localdate(), weight_kg=70)
+        own = Measurement.objects.create(user=self.student, day=timezone.localdate(), weight_kg=75)
+        url = '/api/commercial/wellness/'
+        self.assertEqual(self.client.patch(f'{url}?measurement={foreign.pk}', {'weight_kg': 80}, format='json').status_code, 404)
+        self.assertEqual(self.client.patch(f'{url}?measurement=999999', {'weight_kg': 80}, format='json').status_code, 404)
+        self.assertEqual(self.client.patch(f'{url}?measurement={own.pk}', {'day': '2020-01-01'}, format='json').status_code, 400)
+        self.assertEqual(self.client.patch(f'{url}?measurement={own.pk}', {'weight_kg': None}, format='json').status_code, 400)
+        self.assertEqual(self.client.patch(f'{url}?measurement={own.pk}', {'weight_kg': 0}, format='json').status_code, 400)
+        own.refresh_from_db()
+        foreign.refresh_from_db()
+        self.assertEqual(own.weight_kg, 75)
+        self.assertEqual(foreign.weight_kg, 70)
+
     def test_cookie_mutation_requires_csrf(self):
         client=APIClient(enforce_csrf_checks=True)
         logged=client.post('/api/users/login_with_password/',{'email':self.student.email,'password':'studentpass123'},format='json')

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Eye, EyeOff, Lock, Mail } from 'lucide-react'
+import { Eye, EyeOff, Lock, User } from 'lucide-react'
 import { useAdminAuthStore } from '../store/adminAuthStore'
 import { PrimaryButton, Field, LoginShell } from '../student/ui'
 
@@ -30,11 +30,11 @@ export default function Login() {
         <header><h1>Painel administrativo</h1><p className={muted}>Entre com sua conta de administradora.</p></header>
         {error && <p role="alert" className="login-error">{error}</p>}
         <Field
-          icon={<Mail size={18} />}
-          label="E-mail" name="email" autoComplete="username" placeholder="seu@email.com"
+          icon={<User size={18} />}
+          label="Login" name="email" autoComplete="username" placeholder="Usuário ou e-mail"
           value={email}
           onChange={setEmail}
-          type="email"
+          type="text"
         />
         <Field
           icon={<Lock size={18} />}

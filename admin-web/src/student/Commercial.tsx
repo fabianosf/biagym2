@@ -363,6 +363,8 @@ export function WellnessScreen() {
   const [busy, setBusy] = useState(false)
   const [goal, setGoal] = useState('')
   const [measure, setMeasure] = useState({ weight_kg: '', waist_cm: '', hip_cm: '' })
+  const [editing, setEditing] = useState<Measure | null>(null)
+  const [editError, setEditError] = useState('')
   const load = async () => {
     try {
       const [w, c] = await Promise.all([
@@ -497,28 +499,84 @@ export function WellnessScreen() {
             {data?.measurements.map((m) => (
               <div key={m.id} className="border-t border-[var(--aluno-line)] py-3 text-sm">
                 <b>{m.day}</b>
-                <p>
-                  {m.weight_kg ? m.weight_kg + ' kg · ' : ''}
-                  {m.waist_cm ? 'Cintura ' + m.waist_cm + ' cm · ' : ''}
-                  {m.hip_cm ? 'Quadril ' + m.hip_cm + ' cm' : ''}
-                </p>
-                <button
-                  className={link}
-                  disabled={busy}
-                  onClick={async () => {
-                    if (!window.confirm('Excluir esta medida?')) return
-                    try {
-                      const r = await studentApi.delete<Wellness>('/commercial/wellness/', {
-                        params: { measurement: m.id },
-                      })
-                      setData(r.data)
-                    } catch (e) {
-                      setMessage(getAxiosErrorMessage(e))
-                    }
-                  }}
-                >
-                  Excluir
-                </button>
+                {editing?.id === m.id ? (
+                  <form
+                    className="space-y-2 mt-2"
+                    onSubmit={async (event) => {
+                      event.preventDefault()
+                      setBusy(true)
+                      setEditError('')
+                      setMessage('')
+                      try {
+                        const r = await studentApi.patch<Wellness>(
+                          '/commercial/wellness/',
+                          {
+                            weight_kg: editing.weight_kg || null,
+                            waist_cm: editing.waist_cm || null,
+                            hip_cm: editing.hip_cm || null,
+                          },
+                          { params: { measurement: editing.id } },
+                        )
+                        setData(r.data)
+                        setEditing(null)
+                        setMessage('Medida atualizada.')
+                      } catch (error) {
+                        setEditError(getAxiosErrorMessage(error))
+                      } finally {
+                        setBusy(false)
+                      }
+                    }}
+                  >
+                    {(['weight_kg', 'waist_cm', 'hip_cm'] as const).map((key, i) => (
+                      <label className="block" key={key}>
+                        {['Peso (kg)', 'Cintura (cm)', 'Quadril (cm)'][i]}
+                        <input
+                          type="number"
+                          step=".01"
+                          min="1"
+                          max="500"
+                          className={field}
+                          value={editing[key] ?? ''}
+                          onChange={(event) => setEditing({ ...editing, [key]: event.target.value })}
+                        />
+                      </label>
+                    ))}
+                    {editError && <p role="alert">{editError}</p>}
+                    <div className="flex gap-4">
+                      <button type="submit" className={link} disabled={busy}>Salvar alterações</button>
+                      <button type="button" className={link} disabled={busy} onClick={() => setEditing(null)}>Cancelar</button>
+                    </div>
+                  </form>
+                ) : (
+                  <>
+                    <p>
+                      {m.weight_kg ? m.weight_kg + ' kg · ' : ''}
+                      {m.waist_cm ? 'Cintura ' + m.waist_cm + ' cm · ' : ''}
+                      {m.hip_cm ? 'Quadril ' + m.hip_cm + ' cm' : ''}
+                    </p>
+                    <button type="button" className={link} disabled={busy} onClick={() => { setEditing(m); setEditError('') }}>
+                      Editar
+                    </button>{' '}
+                    <button
+                      type="button"
+                      className={link}
+                      disabled={busy}
+                      onClick={async () => {
+                        if (!window.confirm('Excluir esta medida?')) return
+                        try {
+                          const r = await studentApi.delete<Wellness>('/commercial/wellness/', {
+                            params: { measurement: m.id },
+                          })
+                          setData(r.data)
+                        } catch (e) {
+                          setMessage(getAxiosErrorMessage(e))
+                        }
+                      }}
+                    >
+                      Excluir
+                    </button>
+                  </>
+                )}
               </div>
             ))}
           </div>

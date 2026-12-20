@@ -28,6 +28,7 @@ biagym/
 
 ### Admin (`admin-web`)
 - Dashboard e analytics com métricas de alunos, treinos e engajamento
+- No dashboard, filtre as conclusões por data (até 366 dias); os demais totais não são filtrados
 - Gestão de alunos, programas, treinos e códigos de acesso
 - Atribuição individual ou em lote (programas/treinos → alunos)
 - Upload de vídeos e imagens
@@ -37,7 +38,7 @@ biagym/
 ### Aluno (`admin-web` → `/aluno`)
 - Primeiro acesso: e-mail + código do treinador → cria a senha
 - Depois: login com e-mail + senha em `/aluno`
-- Treinos e programas atribuídos, player de vídeo, favoritos, histórico e progresso
+- Treinos e programas atribuídos, busca por tipo, nível e duração, player de vídeo, favoritos, histórico e progresso
 
 ---
 
