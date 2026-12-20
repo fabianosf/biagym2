@@ -358,6 +358,11 @@ export function PlayerScreen() {
     if (!id) return
     studentContent.favorites().then((rows) => setFav(rows.some((w) => w.id === id))).catch(() => null)
   }, [id])
+  const clock = useMemo(() => {
+    const m = Math.floor(elapsedSec / 60)
+    const s = elapsedSec % 60
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+  }, [elapsedSec])
   if (loadError && !data) {
     return (
       <div className="p-6">
@@ -397,11 +402,6 @@ export function PlayerScreen() {
       setBusy(false)
     }
   }
-  const clock = useMemo(() => {
-    const m = Math.floor(elapsedSec / 60)
-    const s = elapsedSec % 60
-    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
-  }, [elapsedSec])
   return (
     <div className="h-full min-h-0 flex flex-col">
       <div className="flex items-center justify-between px-4 pt-4">
@@ -461,6 +461,7 @@ export function PlayerScreen() {
           <span className="text-[var(--aluno-muted)]"> · {data.duration_minutes} {t.player.min}</span>
         </p>
         <p className="text-[var(--aluno-muted)] text-sm mt-2">{data.description}</p>
+        <RestTimer key={id} />
         {data.is_completed && (
           <p className="text-sm text-[var(--aluno-muted)] mt-3">{t.player.alreadyDone}</p>
         )}
@@ -895,4 +896,33 @@ export function NotificationsScreen() {
       </div>
     </div>
   )
+}
+
+function RestTimer() {
+  const [seconds, setSeconds] = useState(60)
+  const [deadline, setDeadline] = useState<number | null>(null)
+  const [remaining, setRemaining] = useState(60)
+  useEffect(() => {
+    if (deadline === null) return
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
+      setRemaining(left)
+      if (left === 0) setDeadline(null)
+    }
+    tick()
+    const timer = window.setInterval(tick, 250)
+    return () => window.clearInterval(timer)
+  }, [deadline])
+  return <section className="mt-3 rounded-xl border p-3">
+    <h3 className="font-semibold text-sm">Descanso entre séries</h3>
+    <div className="flex flex-wrap items-center gap-2 mt-2">
+      {[30, 60, 90, 120].map(n => <button type="button" key={n} disabled={deadline !== null} aria-pressed={seconds === n} onClick={() => { setSeconds(n); setRemaining(n) }} className={'rounded-lg border px-2 py-1 text-sm ' + (seconds === n ? 'font-bold border-current' : '')}>{n}s</button>)}
+      <span role="timer" className="font-bold tabular-nums">{Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}</span>
+      <button type="button" className="underline text-sm" onClick={() => {
+        if (deadline !== null) { setDeadline(null); setRemaining(seconds) }
+        else { setRemaining(seconds); setDeadline(Date.now() + seconds * 1000) }
+      }}>{deadline !== null ? 'Cancelar' : 'Iniciar'}</button>
+    </div>
+    {remaining === 0 && <p role="status" className="text-sm mt-2">Descanso concluído.</p>}
+  </section>
 }
