@@ -12,7 +12,8 @@ import { studentService } from '../services/studentService'
 import { assignmentService } from '../services/assignmentService'
 import { getAxiosErrorMessage } from '../services/api'
 import type { Student, StudentProgress, Assignment } from '../types'
-import { format } from 'date-fns'
+import { format, subDays } from 'date-fns'
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip } from 'recharts'
 import { ptBR } from 'date-fns/locale'
 
 export default function StudentDetail() {
@@ -96,6 +97,12 @@ export default function StudentDetail() {
       </MainLayout>
     )
   }
+
+  const activity = Array.from({ length: 14 }, (_, i) => {
+    const day = subDays(new Date(), 13 - i)
+    const key = format(day, 'yyyy-MM-dd')
+    return { day: format(day, 'dd/MM'), count: (progress?.finished_workouts ?? []).filter(item => format(new Date(item.completed_at), 'yyyy-MM-dd') === key).length }
+  })
 
   const orderedAssignments = [...assignments].sort((a, b) => {
     const left = a.workout_data?.order ?? a.program_data?.order ?? Number.MAX_SAFE_INTEGER
@@ -201,6 +208,18 @@ export default function StudentDetail() {
               icon="📈"
             />
           </div>
+          {progress && <div className="mt-5">
+            <h3 className="text-sm font-semibold mb-2">Atividade registrada nos últimos 14 dias</h3>
+            <ResponsiveContainer width="100%" height={160}>
+              <BarChart data={activity}>
+                <XAxis dataKey="day" tick={{ fontSize: 10 }} />
+                <YAxis allowDecimals={false} width={24} />
+                <Tooltip formatter={(value) => [value, 'Treinos']} />
+                <Bar dataKey="count" fill="#E91E8C" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+            <p className="text-xs text-gray-500">Baseado no histórico retornado pela API.</p>
+          </div>}
           {progress && (progress.finished_workouts ?? []).length === 0 && (
             <p className="text-sm text-gray-400 mt-4">Ela ainda não finalizou treino.</p>
           )}
