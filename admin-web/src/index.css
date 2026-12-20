@@ -141,3 +141,63 @@ html.dark input:autofill {
   box-shadow: 0 0 0 1000px #32182A inset !important;
   -webkit-box-shadow: 0 0 0 1000px #32182A inset !important;
 }
+
+:root { --app-card: #fff; --workspace: #f8f6f7 }
+html.dark { --app-card: #32182a; --workspace: #21101c }
+.admin-workspace { background: var(--workspace); scroll-padding-top: 1rem }
+.admin-workspace .card { box-shadow: 0 3px 14px #46162a06 }
+.admin-workspace th { white-space: nowrap }
+.admin-workspace tbody tr:hover { background: #a82f6208 }
+:where(a,button,input,select,textarea):focus-visible { outline: 3px solid #cb6291; outline-offset: 3px }
+:where(button,a) { touch-action: manipulation }
+button:disabled { cursor: not-allowed }
+.login-page { min-height: 100dvh; display: grid; place-items: center; padding: 4vw; color: var(--aluno-text); background: radial-gradient(ellipse at top left,#c549781a,transparent 65%),var(--aluno-page) }
+.login-panel { width: min(100%, 1020px); display:grid; grid-template-columns: 44% 56%; border-radius: 32px; background:var(--aluno-card); box-shadow: 0 24px 70px #4b143419; overflow:hidden }
+.login-brand { position: relative; isolation:isolate; overflow:hidden; display:flex; flex-direction:column; justify-content:space-between; padding:48px; color:white; background:linear-gradient(155deg,#281121 27%,#622142 72%,#942f59) }
+.login-brand::before,.login-brand::after { content:''; position:absolute; z-index:-1; height:700px; width:390px; transform:rotate(37deg); top:-100px; left:48%; border:1px solid #ffb1cb66; border-radius:50%; box-shadow:0 0 0 38px #f783ac12,0 0 0 80px #f783ac0b }
+.login-brand::after { top:30%; left:65%; transform:rotate(-28deg) }
+.login-brand .login-logo { width:106px; height:106px; object-fit:contain; background:transparent; margin:0 0 0 -20px; border-radius:50%; mix-blend-mode:lighten }
+.login-copy p { font-size:13px; font-weight:600; margin-bottom:14px; color:#ffd0df }
+.login-copy h2 { font-size:clamp(38px,4vw,56px); letter-spacing:-.045em; font-weight:750; line-height:1.06 }
+.login-content { position:relative; display:grid; place-items:center; min-height:640px; padding:70px 40px 54px }
+.login-form { display:flex; flex-direction:column; width:min(100%,380px); min-width:0; gap:18px }
+.login-form h1 { font-size:clamp(25px,3vw,32px); font-weight:750; line-height:1.2; letter-spacing:-.035em }
+.login-form header p { font-size:15px; margin-top:8px; margin-bottom:8px }
+.login-form a,.login-secondary { color:var(--aluno-accent); font-weight:650 }
+.login-form a:hover { text-decoration:underline }
+.login-form label>span:focus-within { border-color:var(--aluno-accent); box-shadow:0 0 0 3px #cb629121 }
+.login-form input { outline:none }
+.login-form button[type=submit] { background:#85254e; border-radius:14px; transition:background .2s }
+.login-form button[type=submit]:hover { background:#6b193c }
+.login-secondary { font-size:14px; min-height:44px; border-radius:14px; border:1px solid var(--aluno-line) }
+.login-footer { border-top:1px solid var(--aluno-line); text-align:center; padding-top:18px; font-size:13px }
+.login-error { border-left:3px solid #cb4972; background:#cb49721a; padding:12px; font-size:14px; overflow-wrap:anywhere }
+@media(max-width:760px) {
+  .login-page { padding:0; background:var(--aluno-card); display:block }
+  .login-panel { display:block; border-radius:0; box-shadow:none }
+  .login-brand { height:152px; padding:0 24px; flex-direction:row; align-items:center; border-radius:0 0 28px 28px }
+  .login-brand .login-logo { width:124px; height:124px; margin:0 0 0 -12px }
+  .login-copy h2 { display:none }
+  .login-copy p { margin:0; font-size:14px }
+  .login-content { min-height:0; padding:44px 24px 32px; grid-template-columns:minmax(0,1fr) }
+  .login-form { gap:15px }
+  .login-form header { padding-right:32px }
+}
+.ma-panel{border:1px solid var(--aluno-line,#dbcfd6);background:var(--aluno-card,var(--app-card));padding:1.1rem;border-radius:20px;overflow-wrap:anywhere;margin-block:1rem}
+.ma-panel :is(h2,h3,summary){font-weight:700}
+.ma-panel summary{cursor:pointer;padding-block:.4rem}
+.ma-field{min-width:0;width:100%;border:1px solid var(--aluno-line,#bfaeb7);border-radius:12px;padding:.7rem;background:var(--aluno-card,var(--app-card));color:inherit}
+.ma-action{border-radius:12px;background:#82254b;color:#fff;font-weight:650;padding:.7rem 1rem;font-size:.9rem}
+.ma-action:disabled{opacity:.55}
+progress,input[type=checkbox]{accent-color:#ab3a68}
+@media(prefers-reduced-motion:no-preference){
+ .ma-panel, .admin-workspace .card{animation:appear .23s ease-out}
+ .ma-action{transition:transform .18s,background .18s}
+ .ma-action:hover{background:#642040;transform:translateY(-1px)}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+}
+@media print{
+ body:has(.report) :is(aside,nav,header,button){display:none!important}
+ body:has(.report) :is(main,div){height:auto!important;overflow:visible!important;display:block}
+ .report .print\:hidden{display:none!important}
+}

@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from django.db import transaction
 from django.db.models import Sum
 from django.utils import timezone
 
@@ -9,13 +10,23 @@ from .models import Favorite, WorkoutProgress
 
 class ProgressService:
     @staticmethod
-    def create_workout_progress(user, workout, duration_seconds, calories=0):
+    @transaction.atomic
+    def create_workout_progress(user, workout, duration_seconds, calories=0, session_id=None):
         """Log a workout session and recompute streak (once)."""
+        user = User.objects.select_for_update().get(pk=user.pk)
+        if session_id:
+            existing = WorkoutProgress.objects.filter(user=user, session_id=session_id).first()
+            if existing:
+                if existing.workout_id != workout.pk:
+                    from rest_framework.exceptions import ValidationError
+                    raise ValidationError('Sessão vinculada a outro treino.')
+                return existing
         already_done = WorkoutProgress.objects.filter(user=user, workout=workout).exists()
 
         progress = WorkoutProgress.objects.create(
             user=user,
             workout=workout,
+            session_id=session_id,
             duration_seconds=max(1, int(duration_seconds or 1)),
             calories=max(0, int(calories or 0)),
         )
@@ -99,19 +110,8 @@ class ProgressService:
 
     @staticmethod
     def assigned_workout_ids(user):
-        from django.db.models import Q
-        from apps.assignments.models import StudentAssignment
-        from apps.workouts.models import Workout
-
-        assigned = StudentAssignment.objects.filter(user=user, status='active')
-        direct_ids = assigned.filter(workout__isnull=False).values_list('workout_id', flat=True)
-        program_ids = assigned.filter(program__isnull=False).values_list('program_id', flat=True)
-        return set(
-            Workout.objects.filter(
-                Q(id__in=direct_ids) | Q(program_id__in=program_ids),
-                is_active=True,
-            ).values_list('id', flat=True)
-        )
+        from apps.commercial.access import student_workouts
+        return set(student_workouts(user).values_list('id', flat=True))
 
     @staticmethod
     def distinct_completed_workout_ids(user, workout_ids=None):
@@ -123,17 +123,10 @@ class ProgressService:
     @staticmethod
     def toggle_favorite(user, workout):
         """Toggle workout favorite status (caller must ensure workout is assigned)."""
-        from django.db.models import Q
-        from apps.assignments.models import StudentAssignment
+        from apps.commercial.access import student_workouts
         from rest_framework.exceptions import PermissionDenied
-
-        qs = StudentAssignment.objects.filter(user=user, status='active')
-        if workout.program_id:
-            assigned = qs.filter(Q(workout=workout) | Q(program_id=workout.program_id)).exists()
-        else:
-            assigned = qs.filter(workout=workout).exists()
-        if not assigned:
-            raise PermissionDenied('Só é possível favoritar treinos atribuídos a você.')
+        if not student_workouts(user).filter(pk=workout.pk).exists():
+            raise PermissionDenied('Só é possível favoritar treinos disponíveis a você.')
 
         favorite = Favorite.objects.filter(user=user, workout=workout).first()
         if favorite:

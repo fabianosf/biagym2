@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Activity, BarChart3, Dumbbell, Eye, EyeOff, KeyRound, Lock, Mail } from 'lucide-react'
 import { useStudentAuthStore } from '../store/studentAuthStore'
+import { useCommercialConfig } from './Commercial'
 import { useStudentCopy } from './copy'
-import { AthleteMark, PrimaryButton, Field, PublicShell } from './ui'
+import { AthleteMark, PrimaryButton, Field, PublicShell, LoginShell } from './ui'
 
 const SEEN = 'biagym_onboarding_seen'
 const LOGIN_MODE_KEY = 'biagym_login_mode'
@@ -37,6 +38,7 @@ export function OnboardingScreen() {
 
 export function LoginScreen() {
   const navigate = useNavigate()
+  const config = useCommercialConfig()
   const { t } = useStudentCopy()
   const login = useStudentAuthStore((s) => s.login)
   const loginWithPassword = useStudentAuthStore((s) => s.loginWithPassword)
@@ -65,9 +67,6 @@ export function LoginScreen() {
   ]
   const passwordReady = rules.every((rule) => rule.ok) && password === confirm && password.length > 0
 
-  useEffect(() => {
-    if (!localStorage.getItem(SEEN)) navigate('/aluno/onboarding', { replace: true })
-  }, [navigate])
 
   const switchMode = (next: 'password' | 'code') => {
     clearError()
@@ -86,7 +85,7 @@ export function LoginScreen() {
     try {
       if (mode === 'password') {
         // iOS autofill sometimes adds a trailing space
-        await loginWithPassword(normalizedEmail, secret.trim())
+        await loginWithPassword(normalizedEmail, secret)
         navigate('/aluno')
         return
       }
@@ -117,10 +116,11 @@ export function LoginScreen() {
   )
 
   return (
-    <PublicShell>
-      <form onSubmit={submit} className="min-h-full flex flex-col items-center justify-center px-7 gap-4">
-        <AthleteMark className="mb-2 h-36 w-auto max-h-36" />
-        {error && <p className="text-[var(--aluno-accent)] text-sm text-center">{error}</p>}
+    <LoginShell>
+      <form onSubmit={submit} className="login-form">
+        <header><h1>{mode === 'choose' ? 'Crie sua senha' : mode === 'code' ? 'Primeiro acesso' : 'Boas-vindas!'}</h1>
+          <p className={muted}>{mode === 'code' ? t.public.codeHint : mode === 'password' ? 'Entre para continuar seus treinos.' : 'Defina uma senha para os próximos acessos.'}</p></header>
+        {error && <p role="alert" className="login-error">{error}</p>}
         {mode === 'choose' ? (
           <>
             <p className={`text-sm text-center ${muted}`}>{t.public.createPasswordFor} {email.trim().toLowerCase()}</p>
@@ -135,12 +135,9 @@ export function LoginScreen() {
           </>
         ) : (
           <>
-            <p className={`text-sm text-center ${muted}`}>
-              {mode === 'code' ? t.public.codeHint : t.public.passwordHint}
-            </p>
             <Field
               icon={<Mail size={18} />}
-              placeholder={t.public.email}
+              label={t.public.email} placeholder="seu@email.com"
               value={email}
               onChange={setEmail}
               type="email"
@@ -151,7 +148,8 @@ export function LoginScreen() {
             />
             <Field
               icon={<Lock size={18} />}
-              placeholder={mode === 'code' ? t.public.accessCode : t.public.password}
+              label={mode === 'code' ? t.public.accessCode : t.public.password}
+              placeholder={mode === 'code' ? 'Digite seu código' : 'Digite sua senha'}
               value={secret}
               onChange={(v) => setSecret(mode === 'code' ? v.toUpperCase() : v)}
               type={show ? 'text' : 'password'}
@@ -163,28 +161,22 @@ export function LoginScreen() {
             />
           </>
         )}
+        {mode === 'password' && <Link className="self-end text-sm font-semibold" to="/aluno/recuperar">Esqueci minha senha</Link>}
         <div className="w-full pt-2">
           <PrimaryButton type="submit" disabled={isLoading || (mode === 'choose' && !passwordReady)}>
             {isLoading ? t.public.entering : mode === 'choose' ? t.public.createPassword : t.public.enter}
           </PrimaryButton>
         </div>
-        <p className={`text-sm ${muted}`}>{t.public.exclusive} <span className="font-brand text-lg text-[var(--aluno-accent)]">Mãe Atleta</span></p>
-        {mode === 'password' && (
-          <button type="button" onClick={() => switchMode('code')} className="text-[var(--aluno-accent)] text-sm font-semibold">{t.public.haveCode}</button>
-        )}
-        {mode === 'code' && (
-          <button type="button" onClick={() => switchMode('password')} className="text-[var(--aluno-accent)] text-sm font-semibold">{t.public.usePassword}</button>
-        )}
-        {mode === 'choose' && (
-          <button type="button" onClick={() => switchMode('code')} className="text-[var(--aluno-accent)] text-sm font-semibold">{t.public.back}</button>
-        )}
-        <Link to="/instalar" className="text-[var(--aluno-accent)] text-sm font-semibold">Instalar no Android ou iPhone</Link>
-        <Link to="/login" className="text-[var(--aluno-accent)] text-sm font-semibold">{t.public.trainerLogin}</Link>
-        <Link to="/aluno/cadastro" className="text-[var(--aluno-accent)] text-sm font-semibold">{t.public.howToEnter}</Link>
-        <Link to="/aluno/recuperar" className="text-[var(--aluno-accent)] text-sm font-semibold">{t.public.lostCode}</Link>
-        <Link to="/aluno/sem-codigo" className={`text-sm ${muted}`}>{t.public.noCodeLink}</Link>
+        {mode === 'password' ? <>
+          {config?.commercial_mode && <p className="text-sm text-center">Primeiro acesso? <Link to="/aluno/cadastro">Criar conta</Link></p>}
+          {!config?.commercial_mode && <button type="button" className="login-secondary" onClick={() => switchMode('code')}>{t.public.haveCode}</button>}
+          {config?.commercial_mode && config.checkout_url && <a className="text-center text-sm" href={config.checkout_url} target="_blank" rel="noopener noreferrer">Assinar Mãe Atleta</a>}
+          {!config?.commercial_mode && <Link className="text-center text-sm" to="/aluno/cadastro">{t.public.howToEnter}</Link>}
+        </> : <button type="button" className="login-secondary" onClick={() => switchMode(mode === 'choose' ? 'code' : 'password')}>{mode === 'choose' ? t.public.back : t.public.usePassword}</button>}
+        <Link to="/instalar" className="text-center text-sm font-semibold">Instalar no Android ou iPhone</Link>
+        <Link to="/login" className="login-footer">Acesso da treinadora</Link>
       </form>
-    </PublicShell>
+    </LoginShell>
   )
 }
 

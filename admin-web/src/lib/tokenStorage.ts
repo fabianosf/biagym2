@@ -12,6 +12,8 @@ const LEGACY_KEYS = [
   STUDENT_REFRESH_KEY,
   'access_token',
   'refresh_token',
+  'biagym-admin-auth',
+  'biagym-student-auth',
 ]
 
 /** Remove JWT antigos do localStorage (migração para cookie httpOnly). */

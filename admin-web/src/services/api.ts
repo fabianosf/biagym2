@@ -1,3 +1,4 @@
+import type { AuthUser } from '../types'
 import axios, { type AxiosInstance } from 'axios'
 import { clearAdminTokens, clearStudentTokens } from '../lib/tokenStorage'
 
@@ -33,7 +34,7 @@ export function getApiBaseUrl(): string {
     const isLocal = hostname === 'localhost' || hostname === '127.0.0.1'
     if (!isLocal && protocol.startsWith('http')) {
       // Produção same-site: API sob /api no mesmo host (Nginx)
-      return `${protocol}//${hostname}/api`
+      return `${window.location.origin}/api`
     }
   }
 
@@ -41,7 +42,7 @@ export function getApiBaseUrl(): string {
     return normalizeApiBaseUrl(fromEnv)
   }
 
-  return 'http://localhost:8000/api'
+  return '/api'
 }
 
 /** Origem da API sem /api — ex.: http://192.168.0.17:8000 */
@@ -115,25 +116,59 @@ function attachReadableError(error: unknown): Promise<never> {
   return Promise.reject(axiosError)
 }
 
-let csrfReady: Promise<void> | null = null
+type SessionInfo = {user: AuthUser | null; can_refresh: boolean; csrf: string}
+let csrfToken = ''
+let pending: Promise<SessionInfo> | undefined
+let sessionProbe: Promise<AuthUser | null> | undefined
+let refreshInFlight: Promise<unknown> | undefined
 
-/** Garante cookie csrftoken antes de POSTs autenticados por cookie JWT. */
-export function ensureCsrfCookie(): Promise<void> {
-  if (!csrfReady) {
-    csrfReady = axios
-      .get(`${getApiBaseUrl()}/auth/csrf/`, { withCredentials: true })
-      .then(() => undefined)
-      .catch(() => {
-        csrfReady = null
-      })
+function readSession() {
+  if (!pending) {
+    pending = axios.get<SessionInfo>(getApiBaseUrl() + '/auth/csrf/', {
+      withCredentials: true, timeout: 15000,
+    }).then(({data}) => {
+      csrfToken = data.csrf
+      return data
+    }).finally(() => { pending = undefined })
   }
-  return csrfReady ?? Promise.resolve()
+  return pending
+}
+
+export async function ensureCsrfCookie() {
+  if (!csrfToken) await readSession()
+}
+
+// Read the current cookie after Django rotates it at login. For a different
+// API hostname the browser cannot expose the cookie, so use the masked token.
+function csrfHeaders() {
+  const cookie = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/)?.[1]
+  const sameHost = new URL(getApiBaseUrl(), window.location.origin).hostname === location.hostname
+  return { 'X-CSRFToken': (sameHost && cookie) || csrfToken }
+}
+
+async function refreshSession() {
+  if (!refreshInFlight) refreshInFlight = (async () => {
+    await ensureCsrfCookie()
+    return axios.post(getApiBaseUrl() + '/auth/token/refresh/', {}, {
+      withCredentials: true, headers: csrfHeaders(), timeout: 15000,
+    })
+  })().finally(() => { refreshInFlight = undefined })
+  return refreshInFlight
+}
+
+export function currentSession() {
+  if (!sessionProbe) sessionProbe = readSession().then(async info => {
+    if (info.user || !info.can_refresh) return info.user
+    await refreshSession()
+    return (await readSession()).user
+  }).finally(() => { sessionProbe = undefined })
+  return sessionProbe
 }
 
 function requestUrl(config: { url?: string; baseURL?: string } | undefined): string {
   if (!config?.url) return ''
   try {
-    return new URL(config.url, config.baseURL || getApiBaseUrl()).pathname
+    return new URL(config.url, new URL(config.baseURL || getApiBaseUrl(), window.location.origin)).pathname
   } catch {
     return config.url
   }
@@ -147,6 +182,7 @@ function isPublicAuthPath(pathname: string): boolean {
     pathname === '/aluno/onboarding' ||
     pathname === '/aluno/cadastro' ||
     pathname === '/aluno/recuperar' ||
+    pathname === '/aluno/redefinir' ||
     pathname === '/aluno/sem-codigo' ||
     pathname === '/aluno/login'
   )
@@ -167,6 +203,7 @@ function createApiClient(loginPath: string, clearTokens: () => void): AxiosInsta
     baseURL: API_BASE_URL,
     headers: { 'Content-Type': 'application/json' },
     withCredentials: true,
+    timeout: 30000,
     xsrfCookieName: 'csrftoken',
     xsrfHeaderName: 'X-CSRFToken',
   })
@@ -176,30 +213,41 @@ function createApiClient(loginPath: string, clearTokens: () => void): AxiosInsta
     config.withCredentials = true
     const method = (config.method || 'get').toLowerCase()
     if (method !== 'get' && method !== 'head' && method !== 'options') {
+      const target = new URL(config.url || '', window.location.origin)
+      const apiOrigin = new URL(config.baseURL, window.location.origin).origin
+      if (/^(?:https?:)?\/\//i.test(config.url || '') && target.origin !== apiOrigin) {
+        throw new Error('Destino de API inválido.')
+      }
       await ensureCsrfCookie()
+      config.headers.set('X-CSRFToken', csrfHeaders()['X-CSRFToken'])
     }
     return config
   })
 
   client.interceptors.response.use(
-    (response) => response,
+    (response) => {
+      if (/\/(auth\/(login|logout)|users\/(login_with_code|login_with_password|set_password_with_code))\//.test(requestUrl(response.config))) csrfToken = ''
+      return response
+    },
     async (error) => {
       const original = error.config
 
+      if (error.response?.status === 403 && original && !original._csrfRetry &&
+          /csrf/i.test(String(error.response.data?.detail))) {
+        original._csrfRetry = true
+        await readSession()
+        return client(original)
+      }
       if (error.response?.status === 401 && original && !original._retry) {
         const path = requestUrl(original)
         // Probe de sessão: 401 = visitante; guards/stores tratam sem reload.
-        if (path.includes('/auth/user/') || path.includes('/auth/logout/')) {
+        if (/\/users\/(login_with_password|login_with_code|set_password_with_code)\//.test(path) || path.includes('/auth/logout/') || path.includes('/auth/login/') || path.includes('/auth/token/') || path.includes('/auth/student/')) {
           return attachReadableError(error)
         }
 
         original._retry = true
         try {
-          await axios.post(
-            `${getApiBaseUrl()}/auth/token/refresh/`,
-            {},
-            { withCredentials: true, xsrfCookieName: 'csrftoken', xsrfHeaderName: 'X-CSRFToken' },
-          )
+          await refreshSession()
           return client(original)
         } catch {
           clearTokens()

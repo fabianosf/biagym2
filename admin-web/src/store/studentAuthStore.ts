@@ -1,5 +1,4 @@
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
 import type { AuthUser } from '../types'
 import { studentAuthService } from '../services/studentAuthService'
 import { getAxiosErrorMessage } from '../services/api'
@@ -24,8 +23,7 @@ function extractError(err: unknown, fallback: string): string {
 }
 
 export const useStudentAuthStore = create<StudentAuthState>()(
-  persist(
-    (set) => ({
+  (set) => ({
       user: null,
       isAuthenticated: false,
       isLoading: false,
@@ -128,19 +126,5 @@ export const useStudentAuthStore = create<StudentAuthState>()(
       },
 
       clearError: () => set({ error: null }),
-    }),
-    {
-      name: 'biagym-student-auth',
-      partialize: (state) => ({
-        user: state.user?.role === 'student' ? state.user : null,
-        isAuthenticated: state.user?.role === 'student' ? state.isAuthenticated : false,
-      }),
-      onRehydrateStorage: () => (state) => {
-        if (state && state.user?.role !== 'student') {
-          state.user = null
-          state.isAuthenticated = false
-        }
-      },
-    }
-  )
+  })
 )

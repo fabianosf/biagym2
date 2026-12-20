@@ -1,4 +1,4 @@
-import { adminApi, ensureCsrfCookie } from './api'
+import { adminApi, ensureCsrfCookie, currentSession } from './api'
 import { clearAdminTokens } from '../lib/tokenStorage'
 import type { LoginCredentials, AuthUser } from '../types'
 
@@ -25,8 +25,8 @@ export const adminAuthService = {
 
   async validateSession(): Promise<AuthUser | null> {
     try {
-      const user = await this.getProfile()
-      if (user.role !== 'admin') {
+      const user = await currentSession()
+      if (user?.role !== 'admin') {
         clearAdminTokens()
         return null
       }

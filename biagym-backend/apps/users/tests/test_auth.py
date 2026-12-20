@@ -164,12 +164,13 @@ class JWTRefreshTests(TestCase):
         data = response.json()
         self.assertIn('access', data)
         self.assertTrue(data['access'])
-        self.assertIn('biagym-access', response.cookies)
+        self.assertNotIn('biagym-access', response.cookies)
 
     def test_refresh_from_cookie_without_body(self):
         response = self.client.post(self.url, {}, format='json')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertIn('access', response.json())
+        self.assertNotIn('access', response.json())
+        self.assertIn('biagym-access', response.cookies)
 
     def test_refresh_invalid_token_returns_401(self):
         response = self.client.post(

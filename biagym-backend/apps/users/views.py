@@ -6,7 +6,9 @@ from django_filters.rest_framework import DjangoFilterBackend
 from django.utils import timezone
 from datetime import timedelta
 from django.db.models import Count, Max
+from django.db.models.functions import TruncDate
 from apps.core.media_urls import resolve_media_url
+from apps.commercial.access import HasCommercialAccess, commercial_mode, student_programs, student_workouts
 
 from .models import User, AccessCode
 from .serializers import (
@@ -54,6 +56,8 @@ class UserViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action in ('login_with_code', 'login_with_password', 'set_password_with_code'):
             return [AllowAny()]
+        if self.action in ('progress', 'assignments'):
+            return [IsAuthenticated(), HasCommercialAccess(), IsOwnerOrAdmin()]
         if self.action == 'issue_code':
             return [IsAuthenticated(), IsAdminUser()]
         if self.action == 'create':
@@ -250,7 +254,7 @@ class AccessCodeViewSet(viewsets.ModelViewSet):
 
 
 class StudentDashboardView(generics.GenericAPIView):
-    permission_classes = [IsAuthenticated, IsStudentUser]
+    permission_classes = [IsAuthenticated, HasCommercialAccess, IsStudentUser]
 
     def get(self, request):
         user = request.user
@@ -259,79 +263,24 @@ class StudentDashboardView(generics.GenericAPIView):
         from apps.notifications.models import Notification
         from apps.progress.models import WorkoutProgress
 
-        assignments = StudentAssignment.objects.filter(
-            user=user,
-            status='active',
-        ).select_related('program', 'workout')
-
-        # --- Programs (deduplicated by program id) ---
         programs_data = []
-        seen_program_ids = set()
-        for a in assignments.filter(program__isnull=False):
-            p = a.program
-            if p and p.id not in seen_program_ids:
-                seen_program_ids.add(p.id)
-                programs_data.append({
-                    'id': str(p.id),
-                    'title': p.title,
-                    'cover_image': resolve_media_url(request, p.cover_image),
-                    'description': p.description,
-                    'duration_weeks': p.duration_weeks,
-                    'level': p.level,
-                    'total_workouts': p.total_workouts,
-                    'is_active': p.is_active,
-                    'is_assigned': True,
-                })
-
-        # --- Workouts (deduplicated by workout id) ---
+        for p in student_programs(user):
+            programs_data.append({
+                'id': str(p.id), 'title': p.title, 'cover_image': resolve_media_url(request, p.cover_image),
+                'description': p.description, 'duration_weeks': p.duration_weeks, 'level': p.level,
+                'total_workouts': p.total_workouts, 'is_active': p.is_active, 'is_assigned': True,
+            })
         workouts_data = []
         seen_workout_ids = set()
-        for a in assignments.filter(workout__isnull=False):
-            w = a.workout
-            if w and w.id not in seen_workout_ids:
-                seen_workout_ids.add(w.id)
-                workouts_data.append({
-                    'id': str(w.id),
-                    'title': w.title,
-                    'thumbnail_url': resolve_media_url(
-                        request,
-                        w.thumbnail_url or (w.program.cover_image if w.program else None),
-                    ),
-                    'duration_minutes': w.duration_minutes,
-                    'level': w.level,
-                    'type': w.type,
-                    'calories_estimate': w.calories_estimate,
-                    'video_url': resolve_media_url(request, w.video_url),
-                    'description': w.description,
-                    'equipment': w.equipment,
-                    'is_assigned': True,
-                })
-
-        from apps.workouts.models import Workout
-        if seen_program_ids:
-            for w in Workout.objects.filter(
-                program_id__in=seen_program_ids,
-                is_active=True,
-            ).select_related('program'):
-                if w.id in seen_workout_ids:
-                    continue
-                seen_workout_ids.add(w.id)
-                workouts_data.append({
-                    'id': str(w.id),
-                    'title': w.title,
-                    'thumbnail_url': resolve_media_url(
-                        request,
-                        w.thumbnail_url or (w.program.cover_image if w.program else None),
-                    ),
-                    'duration_minutes': w.duration_minutes,
-                    'level': w.level,
-                    'type': w.type,
-                    'calories_estimate': w.calories_estimate,
-                    'video_url': resolve_media_url(request, w.video_url),
-                    'description': w.description,
-                    'equipment': w.equipment,
-                    'is_assigned': True,
-                })
+        for w in student_workouts(user).select_related('program'):
+            seen_workout_ids.add(w.pk)
+            workouts_data.append({
+                'id': str(w.id), 'title': w.title,
+                'thumbnail_url': resolve_media_url(request, w.thumbnail_url or (w.program.cover_image if w.program else None)),
+                'duration_minutes': w.duration_minutes, 'level': w.level, 'type': w.type,
+                'calories_estimate': w.calories_estimate, 'video_url': resolve_media_url(request, w.video_url),
+                'description': w.description, 'equipment': w.equipment, 'is_assigned': True,
+            })
 
         completed_ids = {
             str(wid) for wid in WorkoutProgress.objects.filter(
@@ -370,10 +319,29 @@ class AdminAnalyticsView(generics.GenericAPIView):
         from apps.workouts.models import Workout
         from apps.progress.models import WorkoutProgress
 
+        class PeriodSerializer(serializers.Serializer):
+            start_date = serializers.DateField(required=False)
+            end_date = serializers.DateField(required=False)
+
+            def validate(self, attrs):
+                start = attrs.get('start_date')
+                end = attrs.get('end_date')
+                if (start is None) != (end is None):
+                    raise serializers.ValidationError('Informe as datas inicial e final.')
+                if start and end:
+                    if start > end:
+                        raise serializers.ValidationError('A data inicial deve ser anterior ou igual à final.')
+                    if (end - start).days >= 366:
+                        raise serializers.ValidationError('O período não pode ultrapassar 366 dias.')
+                return attrs
+
+        period = PeriodSerializer(data=request.query_params)
+        period.is_valid(raise_exception=True)
         now = timezone.now()
         week_start = now - timedelta(days=7)
         month_start = now - timedelta(days=30)
-        fourteen_days_ago = now - timedelta(days=13)
+        end_date = period.validated_data.get('end_date', timezone.localdate(now))
+        start_date = period.validated_data.get('start_date', end_date - timedelta(days=13))
 
         students = User.objects.filter(role=User.Role.STUDENT)
         total_students = students.count()
@@ -419,16 +387,24 @@ class AdminAnalyticsView(generics.GenericAPIView):
                 'count': count,
             })
 
-        # Completions last 14 days
-        completions_by_day = []
-        for i in range(13, -1, -1):
-            day = (now - timedelta(days=i)).date()
-            count = progress_qs.filter(completed_at__date=day).count()
-            completions_by_day.append({
+        daily_counts = {
+            row['day']: row['count']
+            for row in progress_qs.filter(
+                completed_at__date__gte=start_date,
+                completed_at__date__lte=end_date,
+            ).annotate(day=TruncDate('completed_at'))
+            .order_by()
+            .values('day')
+            .annotate(count=Count('id'))
+        }
+        completions_by_day = [
+            {
                 'date': day.isoformat(),
                 'label': day.strftime('%d/%m'),
-                'count': count,
-            })
+                'count': daily_counts.get(day, 0),
+            }
+            for day in (start_date + timedelta(days=i) for i in range((end_date - start_date).days + 1))
+        ]
 
         workouts_by_level = list(
             Workout.objects.filter(is_active=True)

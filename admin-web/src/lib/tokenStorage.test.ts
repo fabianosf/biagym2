@@ -13,6 +13,14 @@ describe('tokenStorage cookie migration', () => {
     expect(hasStoredSessionTokens()).toBe(false)
   })
 
+  it('removes persisted personal profiles from previous versions', () => {
+    localStorage.setItem('biagym-student-auth', '{"state":{}}')
+    localStorage.setItem('biagym-admin-auth', '{"state":{}}')
+    clearLegacyTokenStorage()
+    expect(localStorage.getItem('biagym-student-auth')).toBeNull()
+    expect(localStorage.getItem('biagym-admin-auth')).toBeNull()
+  })
+
   it('reports no stored session tokens by default', () => {
     expect(hasStoredSessionTokens()).toBe(false)
   })

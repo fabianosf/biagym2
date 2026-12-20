@@ -3,7 +3,7 @@ import uuid
 from pathlib import Path
 
 from django.conf import settings
-from django.http import FileResponse, Http404
+from django.http import Http404
 from django.views.static import serve as django_serve
 from rest_framework import status
 from rest_framework.decorators import api_view, parser_classes, permission_classes
@@ -12,11 +12,13 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.users.permissions import IsAdminUser
+from apps.commercial.access import HasCommercialAccess
+from .media_security import validate_media, is_visible_media, range_response
 
 ALLOWED_IMAGE_TYPES = {'image/jpeg', 'image/png', 'image/webp', 'image/gif'}
 ALLOWED_VIDEO_TYPES = {'video/mp4', 'video/webm', 'video/ogg', 'video/quicktime'}
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
-MAX_VIDEO_BYTES = 50 * 1024 * 1024
+MAX_VIDEO_BYTES = 512 * 1024 * 1024
 
 # Only these relative folders may receive uploads (no absolute / traversal).
 ALLOWED_UPLOAD_FOLDERS = frozenset({'uploads', 'workouts', 'covers', 'avatars'})
@@ -78,10 +80,12 @@ def upload_media(request):
         )
 
     folder = _sanitize_folder(request.data.get('folder', 'uploads'))
-    ext = os.path.splitext(file.name)[1].lower()
-    allowed_exts = ALLOWED_IMAGE_EXTS if is_image else ALLOWED_VIDEO_EXTS
-    if ext not in allowed_exts:
-        ext = '.jpg' if is_image else '.mp4'
+    if file.size <= 0:
+        return Response({'detail': 'Arquivo vazio.'}, status=400)
+    try:
+        ext = validate_media(file, content_type)
+    except ValueError:
+        return Response({'detail': 'O conteúdo do arquivo não corresponde a um formato de mídia permitido.'}, status=400)
 
     relative_path = f'{folder}/{uuid.uuid4().hex}{ext}'
     try:
@@ -102,7 +106,7 @@ def upload_media(request):
 
 
 @api_view(['GET', 'HEAD'])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsAuthenticated, HasCommercialAccess])
 def serve_protected_media(request, path: str):
     """Serve media only to authenticated users (cookies on same-site requests)."""
     try:
@@ -111,7 +115,9 @@ def serve_protected_media(request, path: str):
         raise Http404('Not found') from exc
     if not full.is_file():
         raise Http404('Not found')
-    return FileResponse(open(full, 'rb'), as_attachment=False)
+    if settings.COMMERCIAL_MODE and request.user.role != 'admin' and not is_visible_media(request.user, settings.MEDIA_URL + path):
+        raise Http404('Not found')
+    return range_response(request, full)
 
 
 def serve_media_debug(request, path: str):

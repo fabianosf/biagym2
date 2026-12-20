@@ -22,6 +22,7 @@ class WorkoutProgress(models.Model):
         db_index=True,
     )
 
+    session_id = models.UUIDField(null=True, blank=True)
     completed_at = models.DateTimeField(default=timezone.now, db_index=True)
     duration_seconds = models.PositiveIntegerField()
     calories = models.PositiveIntegerField(default=0)
@@ -44,6 +45,7 @@ class WorkoutProgress(models.Model):
             models.Index(fields=['user', 'completed_at'], name='progress_user_asc_date_idx'),
         ]
         constraints = [
+            UniqueConstraint(fields=['user', 'session_id'], name='unique_workout_completion_session'),
             CheckConstraint(
                 check=Q(duration_seconds__gte=1),
                 name='progress_duration_positive',

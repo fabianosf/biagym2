@@ -1,7 +1,10 @@
-from rest_framework import viewsets
+from rest_framework import serializers, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
+from apps.commercial.access import HasCommercialAccess, student_workouts
+from django.db import transaction
+from apps.commercial.models import WorkoutResume
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter, OrderingFilter
 from django.db.models import Count
@@ -16,8 +19,26 @@ from apps.users.permissions import IsAdminUser, IsStudentUser
 from apps.users.models import User
 
 
+class CompletionInput(serializers.Serializer):
+    duration_seconds = serializers.IntegerField(min_value=1, max_value=86400, required=False)
+    calories = serializers.IntegerField(min_value=0, max_value=10000, required=False)
+    session_id = serializers.UUIDField(required=False)
+
+
+class ResumeInput(serializers.Serializer):
+    session_id = serializers.UUIDField()
+    elapsed_seconds = serializers.IntegerField(min_value=0, max_value=86400)
+    position_seconds = serializers.IntegerField(min_value=0, max_value=86400)
+
+
+class ResumeOutput(serializers.ModelSerializer):
+    class Meta:
+        model = WorkoutResume
+        fields = ['session_id', 'elapsed_seconds', 'position_seconds', 'updated_at']
+
+
 class WorkoutViewSet(viewsets.ModelViewSet):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, HasCommercialAccess]
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
     search_fields = ['title', 'description']
     filterset_fields = ['level', 'type', 'program', 'is_active']
@@ -30,17 +51,7 @@ class WorkoutViewSet(viewsets.ModelViewSet):
         if user.role == User.Role.ADMIN:
             return Workout.objects.all().select_related('program', 'created_by')
 
-        from django.db.models import Q
-        from apps.assignments.models import StudentAssignment
-
-        assigned = StudentAssignment.objects.filter(user=user, status='active')
-        direct_ids = assigned.filter(workout__isnull=False).values_list('workout_id', flat=True)
-        program_ids = assigned.filter(program__isnull=False).values_list('program_id', flat=True)
-
-        return Workout.objects.filter(
-            Q(id__in=direct_ids) | Q(program_id__in=program_ids),
-            is_active=True,
-        ).select_related('program', 'created_by').distinct()
+        return student_workouts(user).select_related('program', 'created_by')
 
     def get_serializer_class(self):
         if self.action in ('create', 'update', 'partial_update'):
@@ -54,9 +65,9 @@ class WorkoutViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action in ['create', 'update', 'partial_update', 'destroy', 'admin_stats']:
             return [IsAuthenticated(), IsAdminUser()]
-        if self.action in ['library', 'complete', 'toggle_favorite', 'favorites']:
-            return [IsAuthenticated(), IsStudentUser()]
-        return [IsAuthenticated()]
+        if self.action in ['library', 'complete', 'toggle_favorite', 'favorites', 'resume']:
+            return [IsAuthenticated(), HasCommercialAccess(), IsStudentUser()]
+        return [IsAuthenticated(), HasCommercialAccess()]
 
     def perform_create(self, serializer):
         title = serializer.validated_data.get('title', '')
@@ -87,12 +98,8 @@ class WorkoutViewSet(viewsets.ModelViewSet):
             queryset = queryset.filter(type=type_param)
 
         from apps.progress.models import Favorite, WorkoutProgress
-        favorite_ids = Favorite.objects.filter(
-            user=request.user,
-        ).values_list('workout_id', flat=True)
-        completed_ids = set(
-            WorkoutProgress.objects.filter(user=request.user).values_list('workout_id', flat=True)
-        )
+        favorite_ids = {str(i) for i in Favorite.objects.filter(user=request.user).values_list('workout_id', flat=True)}
+        completed_ids = {str(i) for i in WorkoutProgress.objects.filter(user=request.user).values_list('workout_id', flat=True)}
 
         serializer = WorkoutListSerializer(
             queryset, many=True, context={'request': request},
@@ -100,8 +107,8 @@ class WorkoutViewSet(viewsets.ModelViewSet):
         workouts_data = serializer.data
 
         for workout in workouts_data:
-            workout['is_favorite'] = workout['id'] in [str(fid) for fid in favorite_ids]
-            workout['is_completed'] = workout['id'] in {str(wid) for wid in completed_ids}
+            workout['is_favorite'] = str(workout['id']) in favorite_ids
+            workout['is_completed'] = str(workout['id']) in completed_ids
 
         return Response({
             'workouts': workouts_data,
@@ -114,15 +121,20 @@ class WorkoutViewSet(viewsets.ModelViewSet):
 
         from apps.progress.services import ProgressService
 
-        duration_seconds = request.data.get('duration_seconds', workout.duration_minutes * 60)
-        calories = request.data.get('calories', workout.calories_estimate or 0)
-
-        progress = ProgressService.create_workout_progress(
-            user=request.user,
-            workout=workout,
-            duration_seconds=duration_seconds,
-            calories=calories,
-        )
+        data = CompletionInput(data=request.data)
+        data.is_valid(raise_exception=True)
+        session_id = data.validated_data.get('session_id')
+        with transaction.atomic():
+            progress = ProgressService.create_workout_progress(
+                user=request.user, workout=workout,
+                duration_seconds=data.validated_data.get('duration_seconds', workout.duration_minutes * 60),
+                calories=data.validated_data.get('calories', workout.calories_estimate or 0),
+                session_id=session_id,
+            )
+            resume = WorkoutResume.objects.filter(user=request.user, workout=workout)
+            if session_id:
+                resume = resume.filter(session_id=session_id)
+            resume.delete()
 
         request.user.refresh_from_db(fields=['current_streak', 'longest_streak'])
 
@@ -131,6 +143,23 @@ class WorkoutViewSet(viewsets.ModelViewSet):
             'progress_id': str(progress.id),
             'current_streak': request.user.current_streak,
         })
+
+    @action(detail=True, methods=['get', 'put'], url_path='resume')
+    def resume(self, request, pk=None):
+        workout = self.get_object()
+        if request.method == 'PUT':
+            from apps.progress.models import WorkoutProgress
+            data = ResumeInput(data=request.data)
+            data.is_valid(raise_exception=True)
+            values = data.validated_data
+            with transaction.atomic():
+                User.objects.select_for_update().get(pk=request.user.pk)
+                if WorkoutProgress.objects.filter(user=request.user, session_id=values['session_id']).exists():
+                    return Response({'detail': 'Sessão já concluída.'}, status=409)
+                row, _ = WorkoutResume.objects.update_or_create(user=request.user, workout=workout, defaults=values)
+        else:
+            row = WorkoutResume.objects.filter(user=request.user, workout=workout).first()
+        return Response({'resume': ResumeOutput(row).data if row else None})
 
     @action(detail=True, methods=['post'], url_path='favorite')
     def toggle_favorite(self, request, pk=None):

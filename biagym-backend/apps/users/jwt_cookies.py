@@ -83,6 +83,8 @@ class DualJWTCookieAuthentication(JWTAuthentication):
                 continue
             try:
                 validated = self.get_validated_token(raw)
+                from rest_framework.authentication import SessionAuthentication
+                SessionAuthentication().enforce_csrf(request)
                 return self.get_user(validated), validated
             except (InvalidToken, TokenError):
                 continue

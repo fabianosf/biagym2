@@ -4,6 +4,7 @@ import { useSupabaseUpload, UploadKind } from '../../hooks/useSupabaseUpload'
 import { isBrokenStorageUrl } from '../../lib/supabase'
 
 interface FileUploadProps {
+  onUploaded?: (file:File) => Promise<void>
   kind: UploadKind
   folder?: string
   value?: string           // current URL (e.g. from edit form)
@@ -14,7 +15,7 @@ interface FileUploadProps {
 }
 
 export function FileUpload({
-  kind,
+  kind, onUploaded,
   folder,
   value,
   onChange,
@@ -31,7 +32,7 @@ export function FileUpload({
 
   const handleFile = async (file: File) => {
     const result = await upload(file)
-    if (result) onChange(result)
+    if (result) { onChange(result); await onUploaded?.(file) }
   }
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -96,7 +97,7 @@ export function FileUpload({
             </p>
             <p className="text-xs text-gray-400 mt-1">
               {isVideo
-                ? 'MP4, WebM ou MOV — até 50 MB'
+                ? 'MP4, WebM ou MOV — até 512 MB'
                 : 'JPG, PNG ou WebP — até 10 MB'}
             </p>
           </div>

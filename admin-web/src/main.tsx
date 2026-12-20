@@ -11,3 +11,10 @@ createRoot(document.getElementById('root')!).render(
     </ToastProvider>
   </StrictMode>
 )
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/mae-worker.js', { scope: '/aluno', updateViaCache: 'none' })
+      .catch(() => console.warn('Modo instalável indisponível neste navegador.'))
+  })
+}

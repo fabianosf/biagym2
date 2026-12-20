@@ -1,4 +1,5 @@
 import socket
+from django.conf import settings
 from urllib.parse import urlparse
 
 
@@ -15,6 +16,8 @@ def _detect_lan_ip() -> str | None:
 
 def get_client_reachable_origin(request) -> str:
     """Origin reachable from phones on the LAN (never localhost when LAN IP exists)."""
+    if settings.COMMERCIAL_MODE and settings.PUBLIC_APP_URL:
+        return settings.PUBLIC_APP_URL.rstrip('/')
     base = request.build_absolute_uri('/').rstrip('/')
     parsed = urlparse(base)
     hostname = parsed.hostname or ''

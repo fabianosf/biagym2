@@ -73,7 +73,10 @@ function list<T>(data: T[] | { results?: T[]; workouts?: T[]; programs?: T[] }):
   return data.results || data.workouts || data.programs || []
 }
 
+export type WorkoutResume = {session_id:string; elapsed_seconds:number; position_seconds:number}
 export const studentContent = {
+  resume: async (id:string) => (await studentApi.get<{resume:WorkoutResume|null}>(`/workouts/${id}/resume/`)).data.resume,
+  saveResume: async (id:string, data:WorkoutResume) => studentApi.put(`/workouts/${id}/resume/`,data),
   dashboard: async () => (await studentApi.get<StudentDash>('/users/dashboard/student/')).data,
   workouts: async () => list<StudentWorkout>((await studentApi.get('/workouts/library/')).data),
   workout: async (id: string) => (await studentApi.get<StudentWorkout>(`/workouts/${id}/`)).data,
@@ -82,8 +85,8 @@ export const studentContent = {
   programWorkouts: async (id: string) => list<StudentWorkout>((await studentApi.get(`/programs/${id}/workouts/`)).data),
   favorites: async () => list<StudentWorkout>((await studentApi.get('/workouts/favorites/')).data),
   toggleFavorite: async (id: string) => (await studentApi.post(`/workouts/${id}/favorite/`)).data as { is_favorite: boolean },
-  complete: async (id: string, durationSeconds: number, calories?: number) =>
-    (await studentApi.post<{ current_streak: number }>(`/workouts/${id}/complete/`, { duration_seconds: durationSeconds, calories })).data,
+  complete: async (id: string, durationSeconds: number, calories?: number, sessionId?: string) =>
+    (await studentApi.post<{ current_streak: number }>(`/workouts/${id}/complete/`, { duration_seconds: durationSeconds, calories, session_id: sessionId })).data,
   stats: async () => (await studentApi.get<UserStats>('/progress/workout-progress/stats/')).data,
   history: async (days: number) => {
     const { data } = await studentApi.get<{ history: Record<string, HistoryItem[]> }>('/progress/workout-progress/history/', { params: { days } })

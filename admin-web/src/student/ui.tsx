@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
-import { Home, Dumbbell, BarChart3, User, ChevronLeft, Moon, Sun, Bell, Play } from 'lucide-react'
+import { Home, Dumbbell, BarChart3, User, ChevronLeft, Moon, Sun, Bell, Play, HeartPulse } from 'lucide-react'
 import { BrandLogo } from '../components/BrandLogo'
 import { usePreferencesStore, type Theme } from '../store/preferencesStore'
 import { studentContent } from './api'
@@ -42,8 +42,10 @@ export function useAuthTheme() {
   const [theme, setTheme] = useState<Theme>(() => readSavedTheme() ?? 'light')
 
   useEffect(() => {
-    const saved = readSavedTheme()
-    if (saved) setTheme(saved)
+    const sync = () => setTheme(readSavedTheme() ?? "light")
+    window.addEventListener("biagym-student-theme", sync)
+    window.addEventListener("storage",sync)
+    return () => {window.removeEventListener("biagym-student-theme",sync);window.removeEventListener("storage",sync)}
   }, [])
 
   const toggle = () => {
@@ -93,13 +95,29 @@ function useLockPageScroll(page: string) {
   }, [page])
 }
 
+export function LoginShell({children, admin = false}: {children: React.ReactNode; admin?: boolean}) {
+  const theme = useShellTheme()
+  return <main className="login-page" data-theme={theme} style={shellStyle(theme)}>
+    <section className="login-panel">
+      <div className="login-brand">
+        <div className="flex items-center gap-2"><BrandLogo theme="dark" className="login-logo" /><span className="hidden md:block text-xl font-bold tracking-tight">Mãe Atleta</span></div>
+        <div className="login-copy">
+          <p>{admin ? 'Área da treinadora' : 'Área da aluna'}</p>
+          <h2>{admin ? <>Sua turma,<br/>seu espaço.</> : <>Seu treino,<br/>no seu ritmo.</>}</h2>
+        </div>
+      </div>
+      <div className="login-content"><ThemeToggle />{children}</div>
+    </section>
+  </main>
+}
+
 export function PublicShell({ children }: { children: React.ReactNode }) {
   const { theme, dark } = useAuthTheme()
-  const page = dark ? '#281121' : '#FFFFFF'
+  const page = dark ? '#281121' : '#F7EFF1'
   useLockPageScroll(page)
   return (
     <div className="fixed inset-0 flex justify-center overflow-hidden overscroll-none" style={{ ...shellStyle(theme), backgroundColor: page }}>
-      <div className="w-full max-w-[430px] h-full overflow-y-auto overscroll-none relative shadow-2xl bg-[var(--aluno-bg)] text-[var(--aluno-text)] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+      <div className="w-full sm:max-w-[520px] h-full overflow-y-auto overscroll-none relative sm:shadow-xl sm:rounded-3xl sm:h-[min(850px,calc(100%_-_3rem))] sm:self-center bg-[var(--aluno-bg)] text-[var(--aluno-text)] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
         <ThemeToggle />
         {children}
       </div>
@@ -126,14 +144,14 @@ export function useShellTheme(): Theme {
 function shellStyle(theme: Theme): CSSProperties {
   const dark = theme === 'dark'
   return {
-    ['--aluno-page' as string]: dark ? '#281121' : '#FFFFFF',
-    ['--aluno-bg' as string]: dark ? '#281121' : '#FFFFFF',
+    ['--aluno-page' as string]: dark ? '#21101C' : '#F9F5F6',
+    ['--aluno-bg' as string]: dark ? '#21101C' : '#F9F5F6',
     ['--aluno-card' as string]: dark ? '#32182A' : '#FFFFFF',
     ['--aluno-text' as string]: dark ? '#F7F7FA' : '#12131A',
-    ['--aluno-muted' as string]: dark ? '#B7B9C4' : '#5C6070',
-    ['--aluno-line' as string]: dark ? '#4A2A3A' : '#D9DAE1',
-    ['--aluno-track' as string]: dark ? '#4A2A3A' : '#D9DAE1',
-    ['--aluno-accent' as string]: dark ? '#C52F68' : '#681C35',
+    ['--aluno-muted' as string]: dark ? '#D1BEC9' : '#74636A',
+    ['--aluno-line' as string]: dark ? '#4A2A3A' : '#E8DCE0',
+    ['--aluno-track' as string]: dark ? '#4A2A3A' : '#E8DCE0',
+    ['--aluno-accent' as string]: dark ? '#E874A2' : '#7E254B',
     ['--aluno-berry' as string]: '#A82F62',
     ['--aluno-raspberry' as string]: '#C52F68',
     ['--aluno-plum' as string]: '#4A234B',
@@ -147,7 +165,7 @@ export function Phone({ children, pinned = false }: { children: React.ReactNode;
   return (
     <div className="fixed inset-0 flex justify-center overflow-hidden overscroll-none bg-[var(--aluno-page)]" style={shellStyle(theme)}>
       {/* Full-bleed on real phones; framed column only from md up */}
-      <div className="w-full md:max-w-[430px] h-full min-h-0 flex flex-col overflow-hidden overscroll-none relative md:shadow-2xl bg-[var(--aluno-bg)] text-[var(--aluno-text)] pt-[env(safe-area-inset-top)]">
+      <div className="w-full md:max-w-[1200px] h-full min-h-0 flex flex-col overflow-hidden overscroll-none relative md:shadow-none bg-[var(--aluno-bg)] text-[var(--aluno-text)] pt-[env(safe-area-inset-top)]">
         {pinned ? children : (
           <div className="flex-1 min-h-0 overflow-y-auto overscroll-none pb-[env(safe-area-inset-bottom)]">
             {children}
@@ -183,37 +201,27 @@ export function StudentBell() {
 
 export function TabBar() {
   const { t } = useStudentCopy()
-  const item = 'flex flex-col items-center gap-1 text-[11px] font-semibold text-[var(--aluno-muted)]'
-  const on = 'text-[var(--aluno-accent)]'
-  return (
-    <nav className="z-20 shrink-0 grid grid-cols-4 border-t border-[var(--aluno-line)] bg-[var(--aluno-bg)] px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-      <NavLink to="/aluno" end className={({ isActive }) => `${item} ${isActive ? on : ''}`}>
-        <Home size={20} /> {t.tabs.home}
-      </NavLink>
-      <NavLink to="/aluno/treinos" className={({ isActive }) => `${item} ${isActive ? on : ''}`}>
-        <Dumbbell size={20} /> {t.tabs.workouts}
-      </NavLink>
-      <NavLink to="/aluno/progresso" className={({ isActive }) => `${item} ${isActive ? on : ''}`}>
-        <BarChart3 size={20} /> {t.tabs.progress}
-      </NavLink>
-      <NavLink to="/aluno/perfil" className={({ isActive }) => `${item} ${isActive ? on : ''}`}>
-        <User size={20} /> {t.tabs.profile}
-      </NavLink>
-    </nav>
-  )
+  const items = [
+    { to: '/aluno', label: t.tabs.home, Icon: Home },
+    { to: '/aluno/treinos', label: t.tabs.workouts, Icon: Dumbbell },
+    { to: '/aluno/jornada', label: 'Jornada', Icon: HeartPulse },
+    { to: '/aluno/progresso', label: t.tabs.progress, Icon: BarChart3 },
+    { to: '/aluno/perfil', label: t.tabs.profile, Icon: User },
+  ]
+  return <nav aria-label="Menu da aluna" className="z-20 shrink-0 grid grid-cols-5 md:flex md:flex-col md:w-56 md:gap-2 md:px-4 md:py-8 border-t md:border-t-0 md:border-r border-[var(--aluno-line)] bg-[var(--aluno-card)] px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+    <div className="hidden md:flex md:justify-center mb-5"><AthleteMark className="h-24 w-32 rounded-xl" /></div>
+    {items.map(({ to, label, Icon }) => <NavLink key={to} to={to} end={to === '/aluno'} className={({isActive}) => 'flex flex-col md:flex-row md:px-3 md:py-3 md:rounded-xl items-center gap-1 md:gap-3 text-[11px] md:text-sm font-semibold '+(isActive?'text-[var(--aluno-accent)] md:bg-[var(--aluno-plum)]/10':'text-[var(--aluno-muted)]')}><Icon size={21} aria-hidden />{label}</NavLink>)}
+  </nav>
 }
-
 export function TabsFrame({ children }: { children: React.ReactNode }) {
-  return (
-    <Phone pinned>
-      <div className="flex-1 min-h-0 overflow-y-auto">{children}</div>
-      <TabBar />
-    </Phone>
-  )
+  return <Phone pinned><div className="flex flex-col-reverse md:flex-row h-full min-h-0">
+    <TabBar />
+    <main className="min-w-0 flex-1 min-h-0 overflow-y-auto md:px-8 md:py-4">{children}</main>
+  </div></Phone>
 }
-
 export function AthleteMark({ className = '' }: { className?: string }) {
-  return <BrandLogo className={`object-contain max-h-36 ${className || 'h-14 w-auto'}`} />
+  const theme = useShellTheme()
+  return <BrandLogo theme={theme} className={`object-contain max-h-36 ${className || 'h-14 w-auto'}`} />
 }
 
 export function Back({ to, variant = 'overlay' }: { to?: string; variant?: 'overlay' | 'plain' }) {
@@ -256,7 +264,7 @@ export function EmptyState({
         <button
           type="button"
           onClick={onAction}
-          className="mt-1 px-4 h-10 rounded-full text-sm font-bold bg-[var(--aluno-accent)] text-[#F7F7FA]"
+          className="mt-1 px-4 h-10 rounded-full text-sm font-bold bg-[#84294E] text-white"
         >
           {actionLabel}
         </button>
@@ -281,7 +289,7 @@ export function PrimaryButton({
       type={type}
       onClick={onClick}
       disabled={disabled}
-      className="w-full h-[52px] rounded-2xl bg-[var(--aluno-accent)] text-[#F7F7FA] font-extrabold text-base disabled:opacity-50 disabled:cursor-not-allowed"
+      className="w-full h-[52px] rounded-2xl bg-[#84294E] text-white font-extrabold text-base disabled:opacity-50 disabled:cursor-not-allowed"
     >
       {children}
     </button>
@@ -317,10 +325,10 @@ export function Field({
   spellCheck?: boolean
 }) {
   return (
-    <label className="w-full flex items-center gap-3 h-[54px] px-4 rounded-2xl border border-[var(--aluno-line)] bg-[var(--aluno-card)]">
+    <label className="w-full block"><span className="block font-semibold text-sm mb-2">{label || placeholder}</span><span className="w-full flex items-center gap-3 h-[52px] px-4 rounded-2xl border border-[var(--aluno-line)] bg-[var(--aluno-card)]">
       <span className="text-[var(--aluno-muted)]" aria-hidden>{icon}</span>
       <input
-        className="flex-1 bg-transparent outline-none text-[var(--aluno-text)] placeholder:text-[var(--aluno-muted)]"
+        required className="min-w-0 flex-1 bg-transparent outline-none text-[var(--aluno-text)] placeholder:text-[var(--aluno-muted)]"
         placeholder={placeholder}
         value={value}
         type={type}
@@ -331,7 +339,7 @@ export function Field({
         aria-label={label || placeholder}
         onChange={(e) => onChange(e.target.value)}
       />
-      {right}
+      {right}</span>
     </label>
   )
 }
@@ -348,29 +356,9 @@ export function Ring({ percent }: { percent: number }) {
   )
 }
 
-export function Cover({ src, video, className }: { src?: string; video?: string; className?: string }) {
-  if (src) return <img src={src} alt="" className={`object-cover ${className || ''}`} />
-  if (video) {
-    const frame = video.includes('#') ? video : `${video}#t=0.5`
-    return (
-      <video
-        src={frame}
-        muted
-        playsInline
-        preload="metadata"
-        onLoadedMetadata={(event) => {
-          event.currentTarget.currentTime = 0.5
-        }}
-        className={`object-cover bg-black ${className || ''}`}
-      />
-    )
-  }
-  return (
-    <div
-      className={`flex items-center justify-center bg-[var(--aluno-plum)]/25 text-[var(--aluno-accent)] border border-[var(--aluno-line)] ${className || ''}`}
-      aria-hidden
-    >
-      <Play size={22} fill="currentColor" className="opacity-80" />
-    </div>
-  )
+export function Cover({ src, className }: { src?: string; video?: string; className?: string }) {
+  const [failed, setFailed] = useState(false)
+  useEffect(() => setFailed(false), [src])
+  if (src && !failed) return <img src={src} alt="" loading="lazy" onError={() => setFailed(true)} className={`object-cover ${className || ''}`} />
+  return <div className={`flex items-center justify-center bg-gradient-to-br from-[#EBD5DE] to-[#C59CAF] text-[#702A4A] ${className || ''}`} aria-hidden><Play size={26} /></div>
 }

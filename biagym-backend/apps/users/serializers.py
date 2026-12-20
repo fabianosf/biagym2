@@ -142,7 +142,7 @@ class UserSerializer(serializers.ModelSerializer):
             'current_streak', 'longest_streak',
             'has_seen_onboarding', 'created_at', 'updated_at',
         ]
-        read_only_fields = ['id', 'role', 'current_streak', 'longest_streak', 'created_at', 'updated_at']
+        read_only_fields = ['id', 'email', 'role', 'status', 'current_streak', 'longest_streak', 'created_at', 'updated_at']
 
     def get_name(self, obj):
         return obj.get_full_name()
@@ -266,7 +266,8 @@ class UserUpdateSerializer(serializers.ModelSerializer):
         request = self.context.get('request')
         if email is not None:
             # Students cannot change their login email (admin can still correct typos)
-            if not request or getattr(request.user, 'role', None) != User.Role.ADMIN:
+            if (not request or getattr(request.user, 'role', None) != User.Role.ADMIN or
+                    getattr(self.instance, 'commercial_subscriptions', None) is not None and self.instance.commercial_subscriptions.exists()):
                 email.read_only = True
             email.validators = [
                 validator for validator in email.validators

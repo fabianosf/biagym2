@@ -13,4 +13,24 @@ class CsrfCookieView(APIView):
     authentication_classes = []
 
     def get(self, request):
-        return Response({'detail': 'ok'})
+        from django.middleware.csrf import get_token
+        from rest_framework.exceptions import AuthenticationFailed
+        from .jwt_cookies import DualJWTCookieAuthentication, ADMIN_REFRESH, STUDENT_REFRESH
+
+
+        try:
+            auth = DualJWTCookieAuthentication().authenticate(request)
+        except AuthenticationFailed:
+            auth = None
+        user = auth[0] if auth else None
+        if user and (user.status != 'active' or user.must_set_password):
+            user = None
+        return Response({
+            'detail': 'ok', 'csrf': get_token(request),
+            'user': {
+                'id': str(user.pk), 'role': user.role, 'status': user.status,
+                'email': user.email, 'first_name': user.first_name, 'last_name': user.last_name,
+                'avatar_url': user.avatar_url, 'created_at': user.created_at,
+            } if user else None,
+            'can_refresh': bool(request.COOKIES.get(ADMIN_REFRESH) or request.COOKIES.get(STUDENT_REFRESH)),
+        })

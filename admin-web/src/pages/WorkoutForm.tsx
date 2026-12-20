@@ -1,3 +1,5 @@
+import {videoCover} from '../lib/videoCover'
+import {useSupabaseUpload} from '../hooks/useSupabaseUpload'
 import { useEffect, useState, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Plus, X } from 'lucide-react'
@@ -21,6 +23,7 @@ export default function WorkoutForm() {
   const isEdit = Boolean(id)
   const navigate = useNavigate()
   const toast = useToast()
+  const coverUpload=useSupabaseUpload('image','covers')
   const savingRef = useRef(false)
   const [programs, setPrograms] = useState<Program[]>([])
   const [equipment, setEquipment] = useState<string[]>([])
@@ -179,11 +182,20 @@ export default function WorkoutForm() {
 
             <FileUpload
               kind="video"
+              onUploaded={async file=>{
+                if(thumbnailUrl)return
+                try{
+                  const image=await videoCover(file)
+                  const url=image&&await coverUpload.upload(image)
+                  if(url){setThumbnailUrl(url);setValue('thumbnail_url',url)}
+                  else toast.info('Escolha uma capa manualmente para este vídeo.')
+                }catch{toast.info('Não foi possível gerar a capa automática.')}
+              }}
               folder="workouts"
               value={videoUrl}
               onChange={(url) => { setVideoUrl(url); setValue('video_url', url) }}
               label="Vídeo do Treino *"
-              hint="MP4, WebM ou MOV — até 50 MB"
+              hint="MP4, WebM ou MOV — até 512 MB"
             />
             {!videoUrl && errors.video_url && (
               <p className="text-xs text-red-500 mt-1">{errors.video_url.message}</p>

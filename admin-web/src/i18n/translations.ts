@@ -2,9 +2,9 @@ export type Locale = 'pt' | 'en'
 
 const pt = {
   nav: {
-    dashboard: 'Dashboard',
+    dashboard: 'Visão geral',
     dashboardShort: 'Início',
-    students: 'Alunos',
+    students: 'Alunas',
     assignments: 'Atribuições',
     programs: 'Programas',
     workouts: 'Treinos',
@@ -15,7 +15,7 @@ const pt = {
     logout: 'Sair',
     collapse: 'Recolher',
     expand: 'Expandir',
-    adminPanel: 'Admin Panel',
+    adminPanel: 'Mãe Atleta',
     search: 'Buscar...',
   },
   settings: {

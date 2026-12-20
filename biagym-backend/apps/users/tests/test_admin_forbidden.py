@@ -1,9 +1,12 @@
+from datetime import datetime, timezone as datetime_timezone
+
 from django.test import TestCase
 from rest_framework import status
 from rest_framework.test import APIClient
 
 from apps.core.tests.auth_helpers import access_token
 from apps.core.tests.factories import create_admin, create_program, create_student, create_workout
+from apps.progress.models import WorkoutProgress
 
 
 def _student_client() -> tuple[APIClient, str]:
@@ -84,3 +87,56 @@ class StudentAdminEndpointsForbiddenTests(TestCase):
     def test_student_cannot_list_access_codes(self):
         response = self.client.get('/api/users/access-codes/')
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+
+class DashboardPeriodTests(TestCase):
+    def setUp(self):
+        admin = create_admin()
+        self.client = APIClient()
+        self.client.force_authenticate(admin)
+        student = create_student()
+        workout = create_workout(admin)
+        for day in (1, 2, 4):
+            WorkoutProgress.objects.create(
+                user=student,
+                workout=workout,
+                completed_at=datetime(2024, 1, day, 15, tzinfo=datetime_timezone.utc),
+                duration_seconds=60,
+            )
+
+    def test_inclusive_period_keeps_historical_totals(self):
+        response = self.client.get('/api/users/dashboard/admin/', {
+            'start_date': '2024-01-02',
+            'end_date': '2024-01-03',
+        })
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data['total_completions'], 3)
+        self.assertEqual(response.data['completions_by_day'], [
+            {'date': '2024-01-02', 'label': '02/01', 'count': 1},
+            {'date': '2024-01-03', 'label': '03/01', 'count': 0},
+        ])
+
+    def test_default_period_preserves_fourteen_day_shape(self):
+        response = self.client.get('/api/users/dashboard/admin/')
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data['completions_by_day']), 14)
+
+    def test_maximum_period_is_inclusive(self):
+        response = self.client.get('/api/users/dashboard/admin/', {
+            'start_date': '2024-01-01',
+            'end_date': '2024-12-31',
+        })
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data['completions_by_day']), 366)
+        self.assertEqual(sum(day['count'] for day in response.data['completions_by_day']), 3)
+
+    def test_invalid_periods_return_errors(self):
+        for params in (
+            {'start_date': '2024-01-01'},
+            {'start_date': 'invalid', 'end_date': '2024-01-02'},
+            {'start_date': '2024-01-02', 'end_date': '2024-01-01'},
+            {'start_date': '2024-01-01', 'end_date': '2025-01-01'},
+        ):
+            with self.subTest(params=params):
+                response = self.client.get('/api/users/dashboard/admin/', params)
+                self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)

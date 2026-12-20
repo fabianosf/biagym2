@@ -32,6 +32,13 @@ services:
       CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
       MEDIA_ROOT: /app/media
       FRONTEND_URL: http://localhost:3000
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
+      SEED_ADMIN2_EMAIL: ${SEED_ADMIN2_EMAIL:-}
+      SEED_ADMIN2_PASSWORD: ${SEED_ADMIN2_PASSWORD:-}
+      SEED_STUDENT_EMAIL: ${SEED_STUDENT_EMAIL:-aluno@teste.com}
+      SEED_STUDENT_PASSWORD: ${SEED_STUDENT_PASSWORD:-}
+      SEED_STUDENT_CODE: ${SEED_STUDENT_CODE:-TESTE001}
     volumes:
       - media_data:/app/media
     depends_on:

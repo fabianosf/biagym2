@@ -2,6 +2,7 @@ from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
+from apps.commercial.access import HasCommercialAccess, commercial_mode, student_workouts, student_programs
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter, OrderingFilter
 
@@ -14,7 +15,7 @@ from apps.users.models import User
 
 
 class ProgramViewSet(viewsets.ModelViewSet):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, HasCommercialAccess]
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
     search_fields = ['title', 'description']
     filterset_fields = ['level', 'is_active']
@@ -27,17 +28,7 @@ class ProgramViewSet(viewsets.ModelViewSet):
         if user.role == User.Role.ADMIN:
             return Program.objects.all().select_related('created_by')
 
-        from apps.assignments.models import StudentAssignment
-        assigned_program_ids = StudentAssignment.objects.filter(
-            user=user,
-            status='active',
-            program__isnull=False,
-        ).values_list('program_id', flat=True)
-
-        return Program.objects.filter(
-            id__in=assigned_program_ids,
-            is_active=True,
-        ).select_related('created_by')
+        return student_programs(user).select_related('created_by')
 
     def get_serializer_class(self):
         if self.action == 'create':
@@ -49,12 +40,12 @@ class ProgramViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action in ['create', 'update', 'partial_update', 'destroy']:
             return [IsAuthenticated(), IsAdminUser()]
-        return [IsAuthenticated()]
+        return [IsAuthenticated(), HasCommercialAccess()]
 
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)
 
-    @action(detail=False, methods=['get'], permission_classes=[IsAuthenticated, IsStudentUser])
+    @action(detail=False, methods=['get'], permission_classes=[IsAuthenticated, HasCommercialAccess, IsStudentUser])
     def student_programs(self, request):
         queryset = self.get_queryset()
         serializer = ProgramDetailSerializer(queryset, many=True, context={'request': request})
@@ -63,11 +54,11 @@ class ProgramViewSet(viewsets.ModelViewSet):
             'total': len(serializer.data),
         })
 
-    @action(detail=True, methods=['get'], permission_classes=[IsAuthenticated])
+    @action(detail=True, methods=['get'], permission_classes=[IsAuthenticated, HasCommercialAccess])
     def workouts(self, request, pk=None):
         program = self.get_object()
 
-        if request.user.role == User.Role.STUDENT:
+        if request.user.role == User.Role.STUDENT and not commercial_mode():
             from apps.assignments.models import StudentAssignment
             if not StudentAssignment.objects.filter(
                 user=request.user,

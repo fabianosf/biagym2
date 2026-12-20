@@ -2,18 +2,15 @@
   "id": "/aluno",
   "name": "Mãe Atleta",
   "short_name": "Mãe Atleta",
+  "lang": "pt-BR",
   "start_url": "/aluno",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#E91E8C",
-  "lang": "pt-BR",
+  "background_color": "#f9f5f6",
+  "theme_color": "#681c35",
   "icons": [
-    {
-      "src": "/app-icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    }
+    {"src": "/mae-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/mae-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "/app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
   ]
 }

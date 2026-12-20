@@ -1,0 +1,9 @@
+[Unit]
+Description=Backup remoto criptografado Mãe Atleta
+After=network-online.target docker.service
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/mae-atleta/backup.env
+ExecStart=/bin/bash /opt/mae-atleta/scripts/backup-externo.sh
+PrivateTmp=true
+UMask=0077
