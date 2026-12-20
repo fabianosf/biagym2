@@ -65,7 +65,7 @@ Em caso de rollback, volte a imagem/código anterior sem reverter migrations des
 - **Painel administrativo:** /login → Comercial → Conteúdos, Assinantes e Notificações. Criar/editar/excluir exercícios, receitas, textos de nutrição, material educativo, desafios e hábitos. É possível publicar/despublicar e enviar vídeos locais (até 50 MB por arquivo). Os módulos Treinos e Programas existentes montam o catálogo de treinamento; publique apenas material aprovado.
 - **Portal:** /aluno → cadastro, verificação por e-mail, senha individual e checkout externo. Quem compra antes de cadastrar recebe link de definição de senha; quem não recebe pode pedir recuperação pelo mesmo e-mail. A administradora consegue ver os registros e o status de acesso sem entrar no banco.
 - **Minha jornada:** checklist dos hábitos publicados no dia, nutrição, receitas, desafios e educação, registro de medidas opcionais por data e histórico, meta semanal configurada pela usuária, sessões concluídas e percentual limitado a 100%. Não há recomendação alimentar automática.
-- **Treinos:** biblioteca/programas publicados, favoritos, conclusão e histórico; player permite pausar e retomar a execução e cronômetro da sessão aberta. Persistência da posição do vídeo entre dispositivos não está incluída nesta beta.
+- **Treinos:** biblioteca/programas publicados, favoritos, conclusão e histórico; player permite pausar e retomar a execução e cronômetro da sessão aberta. A posição é salva no servidor ao pausar e periodicamente durante a sessão.
 - **Notificações:** avisos internos às assinantes com acesso. Push nativo, disparo externo de e-mail e agendamento de campanhas não estão incluídos.
 - **Vídeos:** upload do app no modo comercial usa backend protegido. URLs externas/publicadas previamente no Supabase não se tornam privadas pelo paywall. Migre vídeos premium para mídia local protegida ou storage privado com URLs assinadas antes de lançar; validar seek/range no celular e capacidade. Conteúdos educativos em vídeo devem usar URL de arquivo reproduzível, não página de player externo.
 
@@ -119,3 +119,9 @@ Reinicie Django e Vite juntos após atualizar. No desenvolvimento, prefira VITE_
 O cliente compartilha uma consulta de sessão entre as áreas administrativa e da aluna. Uma visita anônima não exige renovação. O logout exige CSRF mesmo com o token de acesso expirado. Falhas de rede são sinalizadas sem confirmar uma saída que o servidor não processou.
 
 Este projeto não registra /sw.js. Se um registro antigo controlar o localhost, confira a origem antes de usar a opção de removê-lo na tela. Se a página não abrir, verifique Application → Service Workers no DevTools, remova o registro antigo daquela origem e reabra as abas.
+
+## Instalação web
+
+Em produção com HTTPS, abra /aluno e use Instalar aplicativo no navegador compatível ou Compartilhar → Adicionar à Tela de Início no Safari. O worker mae-worker.js atende navegações da aluna com aviso de desconexão e opção de nova tentativa. Não armazena treinos, credenciais ou dados pessoais para uso offline. O worker não é registrado no Vite de desenvolvimento.
+
+O CI utiliza bash ./run_tests.sh e bash scripts/test-browser.sh. Este último requer Python com as dependências do projeto, npm ci em admin-web, Chromium do Playwright e portas 3000 e 8000 livres. Cria banco SQLite temporário com contas fictícias, removido no fim.
