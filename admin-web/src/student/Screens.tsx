@@ -803,6 +803,7 @@ export function SettingsScreen() {
       </div>
       <p className="text-[var(--aluno-accent)] text-sm font-bold mt-4">{t.settings.appearance}</p>
       <div className="space-y-2">
+        <Menu to="/instalar" title="Instalar aplicativo" sub="Android ou iPhone" />
         <Menu to="/aluno/planos" title={t.settings.access} sub={t.settings.accessSub} />
         <div className="bg-[var(--aluno-card)] border border-[var(--aluno-line)] rounded-2xl p-3">
           <p className="font-bold">{t.settings.theme}</p>

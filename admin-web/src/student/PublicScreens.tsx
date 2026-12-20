@@ -27,6 +27,7 @@ export function OnboardingScreen() {
           <div className="flex flex-col items-center gap-2 text-[var(--aluno-accent)]"><Activity /><span className="text-xs leading-tight break-words text-[var(--aluno-text)]">Foco em mulheres</span></div>
           <div className="flex flex-col items-center gap-2 text-[var(--aluno-accent)]"><BarChart3 /><span className="text-xs leading-tight break-words text-[var(--aluno-text)]">Resultados reais</span></div>
         </div>
+        <Link to="/instalar" className="text-[var(--aluno-accent)] font-semibold">Instalar no Android ou iPhone</Link>
         <PrimaryButton onClick={() => { localStorage.setItem(SEEN, '1'); navigate('/aluno') }}>{t.public.start}</PrimaryButton>
       </div>
     </PublicShell>
@@ -176,6 +177,7 @@ export function LoginScreen() {
         {mode === 'choose' && (
           <button type="button" onClick={() => switchMode('code')} className="text-[var(--aluno-accent)] text-sm font-semibold">{t.public.back}</button>
         )}
+        <Link to="/instalar" className="text-[var(--aluno-accent)] text-sm font-semibold">Instalar no Android ou iPhone</Link>
         <Link to="/login" className="text-[var(--aluno-accent)] text-sm font-semibold">{t.public.trainerLogin}</Link>
         <Link to="/aluno/cadastro" className="text-[var(--aluno-accent)] text-sm font-semibold">{t.public.howToEnter}</Link>
         <Link to="/aluno/recuperar" className="text-[var(--aluno-accent)] text-sm font-semibold">{t.public.lostCode}</Link>

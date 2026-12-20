@@ -11,6 +11,7 @@ import {
   PublicAdminRoute,
   PublicStudentRoute,
 } from './routes/AuthGuards'
+import InstallScreen from './student/InstallScreen'
 import Login from './pages/Login'
 import { ForgotScreen, NoCodeScreen, OnboardingScreen, RegisterScreen } from './student/PublicScreens'
 import { Phone } from './student/ui'
@@ -71,6 +72,7 @@ export default function App() {
   return (
     <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <Routes>
+        <Route path="/instalar" element={<InstallScreen />} />
         {/* ——— Admin (público) ——— */}
         <Route
           path="/login"

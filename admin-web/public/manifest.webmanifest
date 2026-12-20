@@ -1,0 +1,19 @@
+{
+  "id": "/aluno",
+  "name": "Mãe Atleta",
+  "short_name": "Mãe Atleta",
+  "start_url": "/aluno",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#E91E8C",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
