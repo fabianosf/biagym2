@@ -17,7 +17,7 @@ const ACCEPT: Record<UploadKind, string> = {
 }
 
 const MAX_SIZE: Record<UploadKind, number> = {
-  video: 50 * 1024 * 1024,
+  video: 512 * 1024 * 1024,
   image: 10 * 1024 * 1024,
 }
 
@@ -39,7 +39,7 @@ async function uploadToBackend(file: File, folder: string): Promise<string> {
   formData.append('folder', folder || 'uploads')
 
   const { data } = await api.post<{ url: string }>('/media/upload/', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 900000, headers: { 'Content-Type': 'multipart/form-data' },
   })
 
   return data.url

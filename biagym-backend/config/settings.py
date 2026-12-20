@@ -339,3 +339,19 @@ SECURE_HSTS_SECONDS = config('HSTS_SECONDS', default=0, cast=int)
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = 'no-referrer'
 X_FRAME_OPTIONS = 'DENY'
+
+import json
+ADMIN_TOTP_KEYS = json.loads(config('ADMIN_TOTP_KEYS', default='{}'))
+VAPID_PUBLIC_KEY = config('VAPID_PUBLIC_KEY', default='')
+VAPID_PRIVATE_KEY = config('VAPID_PRIVATE_KEY', default='')
+VAPID_CONTACT = config('VAPID_CONTACT', default='')
+PRIVACY_CONTACT = config('PRIVACY_CONTACT', default='')
+
+if not isinstance(ADMIN_TOTP_KEYS, dict):
+    raise ValueError('ADMIN_TOTP_KEYS deve ser um objeto JSON.')
+if ADMIN_TOTP_KEYS:
+    import re
+    if any(email != email.lower() or '@' not in email or not isinstance(key, str)
+           or not re.fullmatch('[A-Z2-7]{32}', key) for email, key in ADMIN_TOTP_KEYS.items()
+           ) or len(set(ADMIN_TOTP_KEYS.values())) != len(ADMIN_TOTP_KEYS):
+        raise ValueError('Use e-mails minúsculos e chaves Base32 individuais de 32 caracteres.')

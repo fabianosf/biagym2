@@ -5,6 +5,7 @@ import { useAdminAuthStore } from '../store/adminAuthStore'
 import { PrimaryButton, Field, LoginShell } from '../student/ui'
 
 export default function Login() {
+  const [otp,setOtp] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -16,7 +17,7 @@ export default function Login() {
     e.preventDefault()
     clearError()
     try {
-      await login(email, password)
+      await login(email, password, otp)
       navigate('/')
     } catch {
       // error handled in store
@@ -47,6 +48,7 @@ export default function Login() {
             </button>
           }
         />
+        <details className="w-full text-sm" open={!!error?.includes('autenticador')||undefined}><summary>Usar código de dois fatores</summary><input className="ma-field mt-2" aria-label="Código de autenticação" inputMode="numeric" autoComplete="one-time-code" value={otp} maxLength={6} onChange={e=>setOtp(e.target.value)}/></details>
         <div className="w-full pt-2">
           <PrimaryButton type="submit" disabled={isLoading}>{isLoading ? 'Entrando...' : 'Entrar'}</PrimaryButton>
         </div>

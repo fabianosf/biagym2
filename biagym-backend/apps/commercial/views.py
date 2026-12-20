@@ -27,7 +27,7 @@ def _checkout():
 @permission_classes([AllowAny])
 @authentication_classes([])
 def public_config(request):
-    return Response({'commercial_mode': settings.COMMERCIAL_MODE, 'checkout_url': _checkout()})
+    return Response({'vapid':settings.VAPID_PUBLIC_KEY if settings.VAPID_PRIVATE_KEY and settings.VAPID_CONTACT else '', 'contact':settings.PRIVACY_CONTACT,'commercial_mode': settings.COMMERCIAL_MODE, 'checkout_url': _checkout()})
 
 
 @api_view(['GET'])
@@ -97,8 +97,17 @@ def reset(request):
 class ContentSerializer(serializers.ModelSerializer):
     class Meta:
         model = Content
-        fields = ['id', 'kind', 'title', 'body', 'video_url', 'published', 'updated_at']
+        fields = ['id', 'kind', 'title', 'body', 'video_url', 'published', 'updated_at', 'image', 'category', 'ingredients', 'steps', 'minutes', 'servings', 'target', 'publish_at', 'expires_at', 'sets', 'reps', 'rest', 'workout']
         read_only_fields = ['id', 'updated_at']
+
+    def validate(self, attrs):
+        start, end = [attrs.get(k, getattr(self.instance, k, None)) for k in ('publish_at','expires_at')]
+        if start and end and end <= start:
+            raise serializers.ValidationError('O encerramento deve ocorrer depois da publicação.')
+        return attrs
+
+    def validate_image(self, value):
+        return self.validate_video_url(value)
 
     def validate_video_url(self, value):
         if value and not (value.startswith('https://') or (settings.DEBUG and value.startswith(('http://localhost:', 'http://127.0.0.1:')))):
@@ -133,7 +142,7 @@ class ContentViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         qs = Content.objects.all()
         if self.request.user.role != User.Role.ADMIN:
-            qs = qs.filter(published=True)
+            qs = Content.visible()
         return qs
 
 
@@ -171,7 +180,7 @@ def wellness(request):
         if kind == 'habit':
             data = HabitRequest(data=request.data)
             data.is_valid(raise_exception=True)
-            habit = Content.objects.filter(id=data.validated_data['habit'], kind=Content.Kind.HABIT, published=True).first()
+            habit = Content.visible().filter(id=data.validated_data['habit'], kind=Content.Kind.HABIT, published=True).first()
             if not habit:
                 raise serializers.ValidationError('Hábito indisponível.')
             if data.validated_data['checked']:
@@ -201,6 +210,7 @@ def wellness(request):
     return Response({
         'day': today, 'week_start': week_start, 'sessions': sessions, 'goal': goal,
         'weekly_percent': min(100, round(sessions * 100 / goal)) if goal else None,
+        'habit_history': list(HabitCheck.objects.filter(user=user, day__gte=today-timedelta(days=365)).values('day','habit__title').order_by('-day')),
         'checked_habits': list(HabitCheck.objects.filter(user=user, day=today).values_list('habit_id', flat=True)),
         'measurements': MeasurementSerializer(Measurement.objects.filter(user=user)[:365], many=True).data,
     })
@@ -251,7 +261,11 @@ def subscribers(request):
 @permission_classes([IsAuthenticated, IsStudentUser])
 def privacy_export(request):
     user = request.user
+    from .models import Entry, Ticket, Photo
     return Response({
+        'journal': list(Entry.objects.filter(user=user).values('kind','day','label','value')),
+        'tickets': list(Ticket.objects.filter(user=user).values('question','answer','created')),
+        'photos': list(Photo.objects.filter(user=user).values('id','created')),
         'profile': {'id': str(user.pk), 'email': user.email, 'first_name': user.first_name,
                     'last_name': user.last_name, 'status': user.status},
         'workouts': list(WorkoutProgress.objects.filter(user=user).values(
@@ -280,4 +294,7 @@ def broadcast(request):
     with transaction.atomic():
         Notification.objects.bulk_create(rows, batch_size=500)
         AdminAudit.objects.create(actor=request.user, action='notification.broadcast', target=str(len(rows)))
+        if settings.VAPID_PRIVATE_KEY and settings.VAPID_CONTACT:
+            from .models import PushDevice
+            PushDevice.objects.filter(user__in=users).update(pending_since=timezone.now())
     return Response({'sent': len(rows)})

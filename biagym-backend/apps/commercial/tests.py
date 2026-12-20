@@ -35,6 +35,7 @@ class CommercialTests(APITestCase):
         if kind.startswith('invoice.'):
             event['subscriptions'] = [info]
             event['invoice'] = {'id': invoice, 'subscriptionId': subscription, 'version': version,
+                                'currency':'BRL', 'amount':{'totalCents':12345},
                                 'status': state, 'dueDate': due.isoformat(), 'saleDate': sale.isoformat()}
         else:
             event['subscription'] = {**info, 'version': version, 'status': state,
@@ -260,3 +261,97 @@ class CommercialTests(APITestCase):
         self.assertEqual(result.status_code, 200)
         self.assertEqual(result.cookies['biagym-student-refresh'].value, '')
         self.assertEqual(client.post('/api/auth/token/refresh/', {'refresh': refresh}, format='json').status_code, 401)
+
+    def test_recipe_favorite_and_scheduled_visibility(self):
+        self.event()
+        self.client.force_authenticate(self.student)
+        recipe = Content.objects.create(kind='recipe', title='Teste', ingredients='A\nB', published=True)
+        hidden = Content.objects.create(kind='recipe',title='Futura',published=True,publish_at=self.now+timedelta(days=1))
+        self.assertEqual(len(self.client.get('/api/commercial/content/').data),1)
+        url='/api/commercial/journal/'
+        for _ in range(2):
+            self.assertEqual(len(self.client.post(url,{'kind':'favorite','content':recipe.pk},format='json').data),1)
+        self.assertEqual(self.client.post(url,{'kind':'favorite','content':hidden.pk},format='json').status_code,400)
+        self.assertEqual(self.client.post(url,{'kind':'shopping','value':'A'},format='json').status_code,200)
+        self.assertEqual(self.client.post(url,{'kind':'calendar','workout':str(create_workout(self.admin).pk),
+            'day':str(timezone.localdate())},format='json').status_code,200)
+        other=create_student(email='other@example.com',access_code='OTHERCODE')
+        self.event(purchaser=other.email,invoice='other',subscription='other')
+        self.client.force_authenticate(other)
+        self.assertEqual(self.client.get(url).data,[])
+
+    def test_finance_and_xlsx(self):
+        self.event()
+        url='/api/commercial/finance/'
+        self.client.force_authenticate(self.student)
+        self.assertEqual(self.client.get(url).status_code,403)
+        self.client.force_authenticate(self.admin)
+        self.assertEqual(self.client.get(url).data['monthly'][0]['total'],12345)
+        from openpyxl import load_workbook
+        from io import BytesIO
+        book=load_workbook(BytesIO(self.client.get(url+'?export=xlsx').content))
+        self.assertEqual(book.active['E2'].value,123.45)
+
+    def test_private_photo_and_closure(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from PIL import Image
+        from io import BytesIO
+        file=BytesIO()
+        Image.new('RGB',(10,10)).save(file,'JPEG')
+        self.client.force_authenticate(self.student)
+        url='/api/commercial/photos/'
+        r=self.client.post(url,{'file':SimpleUploadedFile('test.jpg',file.getvalue()),'consent':'yes'},format='multipart')
+        self.assertEqual(r.status_code,200)
+        path=url+str(r.data[0]['id'])+'/'
+        self.assertEqual(self.client.get(path).status_code,200)
+        self.client.force_authenticate(self.admin)
+        self.assertEqual(self.client.get(path).status_code,403)
+        self.client.force_authenticate(create_student(email='other@example.com',access_code='OTHERCODE'))
+        self.assertEqual(self.client.get(path).status_code,404)
+        self.client.force_authenticate(self.student)
+        self.assertEqual(self.client.post('/api/commercial/close/',{'confirm':'EXCLUIR','password':'studentpass123'},format='json').status_code,200)
+        self.student.refresh_from_db()
+        self.assertFalse(self.student.is_active)
+        self.assertNotEqual(self.student.email,'student@example.com')
+
+    def test_editorial_restrictions_and_support(self):
+        self.client.force_authenticate(self.admin)
+        self.assertEqual(self.client.post('/api/commercial/team/',{'email':self.student.email,'role':'Nutricionista'},format='json').status_code,200)
+        self.client.force_authenticate(self.student)
+        url='/api/commercial/editorial/'
+        self.assertEqual(self.client.post(url,{'kind':'exercise','title':'X'},format='json').status_code,403)
+        self.assertEqual(self.client.post(url,{'kind':'recipe','title':'X'},format='json').status_code,200)
+        self.assertEqual(self.client.get('/api/commercial/subscribers/').status_code,403)
+        url='/api/commercial/tickets/'
+        r=self.client.post(url,{'message':'Ajuda'},format='json')
+        self.client.force_authenticate(self.admin)
+        self.assertEqual(self.client.post(url,{'id':r.data[0]['id'],'message':'Resposta'},format='json').data[0]['answer'],'Resposta')
+
+    def test_admin_otp_replay(self):
+        import pyotp
+        secret=pyotp.random_base32()
+        with self.settings(ADMIN_TOTP_KEYS={self.admin.email:secret}):
+            body={'email':self.admin.email,'password':'adminpass123'}
+            def login():
+                return APIClient().post('/api/auth/login/',body,format='json').status_code
+            self.assertEqual(login(),400)
+            body['otp']=pyotp.TOTP(secret).now()
+            self.assertEqual(login(),200)
+            self.assertEqual(login(),400)
+
+    @override_settings(VAPID_PRIVATE_KEY='test-only', VAPID_CONTACT='mailto:admin@example.com')
+    def test_push_coalesces_announcements(self):
+        from unittest.mock import patch
+        from django.core.management import call_command
+        from .models import PushDevice
+        self.event()
+        PushDevice.objects.create(user=self.student, endpoint='https://fcm.googleapis.com/test', keys={})
+        self.client.force_authenticate(self.admin)
+        with patch('apps.commercial.management.commands.send_push.webpush') as send:
+            for i in range(2):
+                response = self.client.post('/api/commercial/broadcast/', {'title':'Aviso','message':str(i)})
+                self.assertEqual(response.status_code, 200)
+            send.assert_not_called()
+            call_command('send_push')
+            call_command('send_push')
+            send.assert_called_once()

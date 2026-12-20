@@ -1,3 +1,4 @@
+import {Banner} from './Tools'
 import { useSignOut } from '../hooks/useSignOut'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -59,6 +60,7 @@ export function HomeScreen() {
             {data?.user.avatar_url ? <img src={data.user.avatar_url} alt="" className="w-full h-full object-cover" /> : name.slice(0, 1)}
           </Link>
         </div>
+        <Banner/>
         <div className="mt-6 grid grid-cols-2 lg:grid-cols-4 gap-3">
           {[[HeartPulse, 'Hábitos', 'habit'], [Salad, 'Receitas', 'recipe'], [BookOpen, 'Aprenda', 'education'], [Trophy, 'Desafios', 'challenge']].map(([Icon,label,key]) => {
             const TileIcon = Icon as typeof HeartPulse
@@ -321,6 +323,7 @@ export function WorkoutDetailScreen() {
           </p>
         </div>
       </div>
+      <div className="mx-4 flex flex-wrap gap-3 mt-4"><Link className="ma-action" to="/aluno/jornada?area=calendar">Planejar treino</Link><Link className="ma-action" to="/aluno/jornada?area=exercise">Exercícios e cargas</Link></div>
       {gear.length > 0 && (
         <div className="mx-4 mt-4 bg-[var(--aluno-card)] border border-[var(--aluno-line)] rounded-2xl p-4">
           <p className="font-extrabold mb-3">{t.workout.gear}</p>
@@ -467,7 +470,7 @@ export function PlayerScreen() {
         {!resumeReady ? <div><p role="status">{error || "Carregando progresso…"}</p>{error && <button className="underline" onClick={()=>{setError("");setResumeAttempt(n=>n+1)}}>Tentar novamente</button>}</div> : hasVideo ? (
           <video
             key={videoKey}
-            ref={videoRef}
+            ref={videoRef} poster={data.thumbnail_url}
             onPlay={() => setPaused(false)}
             onPause={() => {setPaused(true); saveResume()}}
             onLoadedMetadata={e=>{e.currentTarget.currentTime=Math.min(position.current,Math.max(0,e.currentTarget.duration-1))}}
@@ -510,6 +513,7 @@ export function PlayerScreen() {
           <p className="text-sm text-[var(--aluno-muted)] mt-3">{t.player.alreadyDone}</p>
         )}
         <div className="mt-4">
+          {hasVideo&&<div className="flex justify-center gap-6 py-3">{[-10,10].map(n=><button key={n} onClick={()=>{const v=videoRef.current;if(v)v.currentTime=Math.max(0,Math.min(v.duration||0,v.currentTime+n))}}>{n>0?'+':''}{n} s</button>)}<button onClick={()=>void videoRef.current?.requestFullscreen?.().catch(()=>setError('Tela cheia indisponível.'))}>Tela cheia</button></div>}
           <button className="mb-3 w-full border border-[var(--aluno-line)] rounded-xl p-3 font-bold" disabled={!resumeReady || busy} onClick={() => { if (hasVideo && videoRef.current) { if (paused) void videoRef.current.play().catch(() => setError(t.player.error)); else videoRef.current.pause() } else {if(!paused) saveResume();setPaused(p => !p)} }}>{paused ? "Iniciar / retomar treino" : "Pausar treino"}</button>
           {restored && <p className="text-sm mb-2 text-[var(--aluno-muted)]">Seu progresso foi recuperado.</p>}
           <PrimaryButton onClick={finish} disabled={busy || !resumeReady}>
@@ -813,6 +817,7 @@ export function ProfileScreen() {
           <Menu to="/aluno/configuracoes" title={t.profile.prefsTitle} sub={t.profile.prefsSub} />
           <Menu to="/aluno/favoritos" title={t.profile.favoritesTitle} sub={t.profile.favoritesSub} />
           <Menu to="/aluno/planos" title="Minha assinatura" sub="Status e renovação" />
+          <Menu to="/aluno/conta" title="Conta e suporte" sub="Atendimento, privacidade e notificações" />
           <Menu to="/aluno/editar-perfil" title="Editar perfil" sub="Dados pessoais" />
           <Menu to="/aluno/jornada" title="Minha jornada" sub="Hábitos e medidas" />
         </div>

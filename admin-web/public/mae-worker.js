@@ -16,3 +16,13 @@ self.addEventListener('fetch', event => {
     {status:503, headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}}
   )))
 })
+
+self.addEventListener('push', event => {
+  event.waitUntil(self.registration.showNotification('Mãe Atleta', {
+    body: 'Há um novo aviso para você.', icon: '/mae-192.png', tag: 'mae-avisos'
+  }))
+})
+self.addEventListener('notificationclick', event => {
+  event.notification.close()
+  event.waitUntil(self.clients.openWindow('/aluno/notificacoes'))
+})

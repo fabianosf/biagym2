@@ -183,3 +183,21 @@ button:disabled { cursor: not-allowed }
   .login-form { gap:15px }
   .login-form header { padding-right:32px }
 }
+.ma-panel{border:1px solid var(--aluno-line,#dbcfd6);background:var(--aluno-card,var(--app-card));padding:1.1rem;border-radius:20px;overflow-wrap:anywhere;margin-block:1rem}
+.ma-panel :is(h2,h3,summary){font-weight:700}
+.ma-panel summary{cursor:pointer;padding-block:.4rem}
+.ma-field{min-width:0;width:100%;border:1px solid var(--aluno-line,#bfaeb7);border-radius:12px;padding:.7rem;background:var(--aluno-card,var(--app-card));color:inherit}
+.ma-action{border-radius:12px;background:#82254b;color:#fff;font-weight:650;padding:.7rem 1rem;font-size:.9rem}
+.ma-action:disabled{opacity:.55}
+progress,input[type=checkbox]{accent-color:#ab3a68}
+@media(prefers-reduced-motion:no-preference){
+ .ma-panel, .admin-workspace .card{animation:appear .23s ease-out}
+ .ma-action{transition:transform .18s,background .18s}
+ .ma-action:hover{background:#642040;transform:translateY(-1px)}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+}
+@media print{
+ body:has(.report) :is(aside,nav,header,button){display:none!important}
+ body:has(.report) :is(main,div){height:auto!important;overflow:visible!important;display:block}
+ .report .print\:hidden{display:none!important}
+}

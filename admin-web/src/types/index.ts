@@ -1,6 +1,7 @@
 // ─── Auth ────────────────────────────────────────────────────────────────────
 
 export interface LoginCredentials {
+  otp?: string
   email: string
   password: string
 }

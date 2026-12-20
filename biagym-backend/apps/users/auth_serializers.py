@@ -8,6 +8,8 @@ from .serializers import assert_account_active
 class StatusAwareLoginSerializer(DjRestAuthLoginSerializer):
     """dj-rest-auth login that also enforces User.status (not only is_active)."""
 
+    otp = serializers.CharField(required=False, allow_blank=True, max_length=6)
+
     def validate(self, attrs):
         attrs = super().validate(attrs)
         user = attrs['user']
@@ -22,4 +24,20 @@ class StatusAwareLoginSerializer(DjRestAuthLoginSerializer):
             raise serializers.ValidationError(
                 'Crie sua senha com o código do treinador.'
             )
+        from django.conf import settings
+        if user.role == User.Role.ADMIN and settings.ADMIN_TOTP_KEYS:
+            from apps.commercial.models import OtpUse
+            from django.db import transaction
+            import pyotp, time
+            secret = settings.ADMIN_TOTP_KEYS.get(user.email.lower())
+            step = int(time.time()) // 30
+            code = attrs.get('otp', '')
+            if not secret or not code.isascii() or not pyotp.TOTP(secret).verify(code, for_time=step*30):
+                raise serializers.ValidationError({'otp':'Informe o código atual do autenticador.'})
+            with transaction.atomic():
+                used, _ = OtpUse.objects.select_for_update().get_or_create(user=user)
+                if used.step >= step:
+                    raise serializers.ValidationError({'otp':'Aguarde o próximo código.'})
+                used.step = step
+                used.save()
         return attrs

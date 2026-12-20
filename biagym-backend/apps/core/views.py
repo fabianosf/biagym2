@@ -18,7 +18,7 @@ from .media_security import validate_media, is_visible_media, range_response
 ALLOWED_IMAGE_TYPES = {'image/jpeg', 'image/png', 'image/webp', 'image/gif'}
 ALLOWED_VIDEO_TYPES = {'video/mp4', 'video/webm', 'video/ogg', 'video/quicktime'}
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
-MAX_VIDEO_BYTES = 50 * 1024 * 1024
+MAX_VIDEO_BYTES = 512 * 1024 * 1024
 
 # Only these relative folders may receive uploads (no absolute / traversal).
 ALLOWED_UPLOAD_FOLDERS = frozenset({'uploads', 'workouts', 'covers', 'avatars'})

@@ -1,3 +1,4 @@
+import {Account,Policy} from './student/Tools'
 import { LocalWorkerNotice } from './components/LocalWorkerNotice'
 import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom'
@@ -92,6 +93,8 @@ export default function App() {
         {/* ——— Aluno (público) ——— */}
         <Route path="/aluno/onboarding" element={<PublicStudentRoute><OnboardingScreen /></PublicStudentRoute>} />
         <Route path="/aluno/login" element={<Navigate to="/aluno" replace />} />
+        <Route path="/aluno/termos" element={<Policy/>}/>
+        <Route path="/aluno/conta" element={<StudentRoute allowUnpaid><Account/></StudentRoute>}/>
         <Route path="/aluno/cadastro" element={<PublicStudentRoute><RegistrationRoute /></PublicStudentRoute>} />
         <Route path="/aluno/recuperar" element={<PublicStudentRoute><RegistrationRoute recovery /></PublicStudentRoute>} />
         <Route path="/aluno/sem-codigo" element={<PublicStudentRoute><NoCodeScreen /></PublicStudentRoute>} />

@@ -49,8 +49,8 @@ def is_visible_media(user, media_url):
     return (
         student_workouts(user).filter(match('video_url') | match('thumbnail_url')).exists()
         or student_programs(user).filter(match('cover_image')).exists()
-        or Content.objects.filter(match('video_url'), published=True).exists()
-        or bool(user.avatar_url and user.avatar_url.endswith(media_url))
+        or Content.visible().filter(match('video_url') | match('image')).exists()
+        or bool(media_url.startswith("/media/avatars/") and user.avatar_url and user.avatar_url.endswith(media_url))
     )
 
 

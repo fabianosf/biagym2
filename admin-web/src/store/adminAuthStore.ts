@@ -11,7 +11,7 @@ interface AdminAuthState {
   error: string | null
 
   hydrateSession: () => Promise<void>
-  login: (email: string, password: string) => Promise<void>
+  login: (email: string, password: string, otp?: string) => Promise<void>
   logout: () => Promise<void>
   setUser: (user: AuthUser) => void
   clearError: () => void
@@ -43,11 +43,11 @@ export const useAdminAuthStore = create<AdminAuthState>()(
         }
       },
 
-      login: async (email, password) => {
+      login: async (email, password, otp) => {
         set({ isLoading: true, error: null })
         try {
           const { user } = await adminAuthService.login({
-            email: email.trim(),
+            email: email.trim(), otp,
             password,
           })
           if (user.role !== 'admin') {

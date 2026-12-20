@@ -120,7 +120,15 @@ def process(payload, key):
             raise serializers.ValidationError('Reembolso não confirmado.')
         if current and ver <= current.version:
             return 'stale'
-        paid_at = paid_until = None
+        paid_at = current.paid_at if current else None
+        paid_until = None
+        amount = object_value(entity.get('amount') or {})
+        cents = amount.get('totalCents', current.amount_cents if current else None)
+        currency = entity.get('currency', current.currency if current else '')
+        if cents is not None and (type(cents) is not int or not 0 <= cents < 2**63):
+            raise serializers.ValidationError('Valor inválido.')
+        if not isinstance(currency, str) or len(currency) > 3:
+            raise serializers.ValidationError('Moeda inválida.')
         if kind == 'invoice.payment_succeeded':
             paid_at = date(entity.get('saleDate'))
             due = date(entity.get('dueDate'))
@@ -136,7 +144,7 @@ def process(payload, key):
             state = 'failed' if kind == 'invoice.payment_failed' else 'expired'
         Invoice.objects.update_or_create(external_id=invoice_id, defaults={
             'subscription': sub, 'version': ver, 'status': state,
-            'paid_at': paid_at, 'paid_until': paid_until,
+            'paid_at': paid_at, 'paid_until': paid_until, 'amount_cents': cents, 'currency': currency.upper(),
         })
         if kind == 'invoice.payment_succeeded' and (created or user.must_set_password):
             transaction.on_commit(lambda: send_password_link(user))
