@@ -1,4 +1,4 @@
-import { studentApi, ensureCsrfCookie } from './api'
+import { studentApi, ensureCsrfCookie, readSession } from './api'
 import { clearStudentTokens } from '../lib/tokenStorage'
 import type { AuthUser } from '../types'
 
@@ -53,8 +53,8 @@ export const studentAuthService = {
 
   async validateSession(): Promise<AuthUser | null> {
     try {
-      const user = await this.getProfile()
-      if (user.role !== 'student') {
+      const user = await readSession()
+      if (user?.role !== 'student') {
         clearStudentTokens()
         return null
       }

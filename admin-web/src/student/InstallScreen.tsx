@@ -5,7 +5,8 @@ import { PublicShell } from './ui'
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
 let pending: InstallEvent | null = null
 window.addEventListener('beforeinstallprompt', (event) => {
-  event.preventDefault()
+  // Keep the native install UI available outside the dedicated install page.
+  if (window.location.pathname === '/instalar') event.preventDefault()
   pending = event as InstallEvent
 })
 window.addEventListener('appinstalled', () => { pending = null })

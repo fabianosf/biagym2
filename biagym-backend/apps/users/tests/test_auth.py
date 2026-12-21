@@ -39,6 +39,25 @@ class AdminJWTLoginTests(TestCase):
 
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertNotIn('access', response.json())
+        self.assertIn('Esqueci minha senha', response.json()['non_field_errors'][0])
+
+    def test_guest_session_does_not_expose_profile(self):
+        response = self.client.get('/api/auth/session/')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {'user': None})
+        self.assertIn('no-store', response['Cache-Control'])
+        self.assertEqual(self.client.get('/api/auth/user/').status_code, 401)
+
+    def test_admin_email_case_and_exact_password_on_session_restore(self):
+        self.admin.set_password(' test pass 123 ')
+        self.admin.save(update_fields=['password'])
+        response = self.client.post(
+            self.url, {'email': 'ADMIN@Test.com', 'password': ' test pass 123 '}, format='json',
+        )
+        self.assertEqual(response.status_code, 200)
+        session = self.client.get('/api/auth/session/')
+        self.assertEqual(session.json()['user'], response.json()['user'])
+        self.assertIn('no-store', session['Cache-Control'])
 
 
 class StudentCodeLoginTests(TestCase):

@@ -6,6 +6,10 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import ensure_csrf_cookie
+from django.views.decorators.cache import never_cache
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+from rest_framework.views import APIView
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 from dj_rest_auth.views import LoginView, LogoutView
 
@@ -14,6 +18,16 @@ from apps.users.csrf_views import CsrfCookieView
 from apps.core.views import serve_protected_media
 from apps.users.jwt_cookies import clear_student_cookies, clear_session_cookies
 from apps.users.jwt_refresh import DualCookieTokenRefreshView
+from apps.users.serializers import UserSerializer
+
+
+@method_decorator(never_cache, name='dispatch')
+class SessionView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        user = request.user
+        return Response({'user': UserSerializer(user).data if user.is_authenticated else None})
 
 
 @method_decorator(ensure_csrf_cookie, name='dispatch')
@@ -48,6 +62,7 @@ urlpatterns = [
     path('api/redoc/', SpectacularRedocView.as_view(url_name='schema'), name='redoc'),
 
     path('api/auth/csrf/', CsrfCookieView.as_view(), name='csrf-cookie'),
+    path('api/auth/session/', SessionView.as_view(), name='auth-session'),
     path('api/auth/login/', ThrottledLoginView.as_view(), name='rest_login'),
     path('api/auth/logout/', DualLogoutView.as_view(), name='rest_logout'),
     path('api/auth/token/refresh/', DualCookieTokenRefreshView.as_view(), name='token_refresh'),

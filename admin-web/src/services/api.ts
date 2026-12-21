@@ -1,5 +1,6 @@
 import axios, { type AxiosInstance } from 'axios'
 import { clearAdminTokens, clearStudentTokens } from '../lib/tokenStorage'
+import type { AuthUser } from '../types'
 
 function normalizeApiBaseUrl(url: string): string {
   const trimmed = url.replace(/\/$/, '')
@@ -116,6 +117,17 @@ function attachReadableError(error: unknown): Promise<never> {
 }
 
 let csrfReady: Promise<void> | null = null
+let sessionRequest: Promise<AuthUser | null> | null = null
+
+// Both stores hydrate together. Share only the in-flight request, never a past session.
+export function readSession(): Promise<AuthUser | null> {
+  if (!sessionRequest) {
+    sessionRequest = axios.get<{ user: AuthUser | null }>(`${getApiBaseUrl()}/auth/session/`, {
+      withCredentials: true,
+    }).then(({ data }) => data.user).finally(() => { sessionRequest = null })
+  }
+  return sessionRequest
+}
 
 /** Garante cookie csrftoken antes de POSTs autenticados por cookie JWT. */
 export function ensureCsrfCookie(): Promise<void> {
