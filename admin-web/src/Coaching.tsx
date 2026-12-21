@@ -235,7 +235,7 @@ export function Coaching({
       <p>
         Desafio semanal · {days} de {goal} dias com treino
       </p>
-      <progress className="w-full accent-pink-600" max={goal} value={days} />
+      <progress aria-label="Dias de treino na semana" className="coach-progress" max={goal || 1} value={days} />
       <div>
         {data.medals.map((m) => (
           <strong className="mr-3" key={m}>

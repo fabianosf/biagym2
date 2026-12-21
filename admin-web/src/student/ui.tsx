@@ -116,7 +116,7 @@ function shellStyle(theme: Theme): CSSProperties {
   const dark = theme === 'dark'
   return {
     colorScheme: dark ? 'dark' : 'light',
-    ['--aluno-page' as string]: dark ? '#281121' : '#FFFFFF',
+    ['--aluno-page' as string]: dark ? '#1A0C16' : '#F4EAEE',
     ['--aluno-bg' as string]: dark ? '#281121' : '#FFFFFF',
     ['--aluno-card' as string]: dark ? '#32182A' : '#FFFFFF',
     ['--aluno-text' as string]: dark ? '#F7F7FA' : '#12131A',
@@ -132,12 +132,16 @@ function shellStyle(theme: Theme): CSSProperties {
 
 export function Phone({ children, pinned = false }: { children: React.ReactNode; pinned?: boolean }) {
   const theme = useShellTheme()
-  const page = theme === 'dark' ? '#281121' : '#FFFFFF'
+  const page = theme === 'dark' ? '#1A0C16' : '#F4EAEE'
   useLockPageScroll(page)
   return (
     <div className="fixed inset-0 flex justify-center overflow-hidden overscroll-none bg-[var(--aluno-page)]" style={shellStyle(theme)}>
-      {/* Full-bleed on real phones; framed column only from md up */}
-      <div className="w-full md:max-w-[430px] h-full min-h-0 flex flex-col overflow-hidden overscroll-none relative md:shadow-2xl bg-[var(--aluno-bg)] text-[var(--aluno-text)] pt-[env(safe-area-inset-top)]">
+      <div className={`w-full h-full min-h-0 flex flex-col overflow-hidden relative text-[var(--aluno-text)] pt-[env(safe-area-inset-top)] ${pinned ? 'md:flex-col-reverse bg-[var(--aluno-surface)]' : 'md:max-w-[430px] md:shadow-xl bg-[var(--aluno-bg)]'}`}
+        style={pinned ? {
+          '--aluno-surface': theme === 'dark' ? '#23101D' : '#FAF7F8',
+          '--aluno-accent': theme === 'dark' ? '#FF99BE' : '#781F43',
+          '--aluno-line': theme === 'dark' ? '#573348' : '#E9DFE4',
+        } as CSSProperties : undefined}>
         {pinned ? children : (
           <div className="flex-1 min-h-0 overflow-y-auto overscroll-none no-scrollbar pb-[env(safe-area-inset-bottom)]">
             {children}
@@ -148,23 +152,24 @@ export function Phone({ children, pinned = false }: { children: React.ReactNode;
   )
 }
 
-export function StudentBell() {
+export function StudentBell({ unread }: { unread?: number } = {}) {
   const { t } = useStudentCopy()
   const notify = usePreferencesStore((s) => s.notifyNewWorkouts)
   const [count, setCount] = useState(0)
   useEffect(() => {
-    if (notify === false) {
+    if (notify === false || unread !== undefined) {
       setCount(0)
       return
     }
     studentContent.dashboard().then((d) => setCount(d.unread_notifications || 0)).catch(() => setCount(0))
-  }, [notify])
+  }, [notify, unread])
+  const total = unread ?? count
   return (
-    <Link to="/aluno/notificacoes" className="relative text-[var(--aluno-accent)]" aria-label={t.notifications.title}>
-      <Bell />
-      {notify !== false && count > 0 && (
-        <span className="absolute -top-1.5 -right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--aluno-berry)] text-[#F7F7FA] text-[10px] font-extrabold flex items-center justify-center">
-          {count > 9 ? '9+' : count}
+    <Link to="/aluno/notificacoes" className="relative grid place-items-center shrink-0 w-11 h-11 rounded-full bg-[var(--aluno-card)] border border-[var(--aluno-line)] text-[var(--aluno-accent)] hover:border-current" aria-label={t.notifications.title}>
+      <Bell size={20} />
+      {notify !== false && total > 0 && (
+        <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--aluno-berry)] text-[#F7F7FA] text-[10px] font-extrabold flex items-center justify-center">
+          {total > 9 ? '9+' : total}
         </span>
       )}
     </Link>
@@ -173,22 +178,27 @@ export function StudentBell() {
 
 export function TabBar() {
   const { t } = useStudentCopy()
-  const item = 'flex flex-col items-center gap-1 text-[11px] font-semibold text-[var(--aluno-muted)]'
-  const on = 'text-[var(--aluno-accent)]'
+  const items = [
+    { to: '/aluno', label: t.tabs.home, Icon: Home },
+    { to: '/aluno/treinos', label: t.tabs.workouts, Icon: Dumbbell },
+    { to: '/aluno/progresso', label: t.tabs.progress, Icon: BarChart3 },
+    { to: '/aluno/perfil', label: t.tabs.profile, Icon: User },
+  ]
   return (
-    <nav className="z-20 shrink-0 grid grid-cols-4 border-t border-[var(--aluno-line)] bg-[var(--aluno-bg)] px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-      <NavLink to="/aluno" end className={({ isActive }) => `${item} ${isActive ? on : ''}`}>
-        <Home size={20} /> {t.tabs.home}
-      </NavLink>
-      <NavLink to="/aluno/treinos" className={({ isActive }) => `${item} ${isActive ? on : ''}`}>
-        <Dumbbell size={20} /> {t.tabs.workouts}
-      </NavLink>
-      <NavLink to="/aluno/progresso" className={({ isActive }) => `${item} ${isActive ? on : ''}`}>
-        <BarChart3 size={20} /> {t.tabs.progress}
-      </NavLink>
-      <NavLink to="/aluno/perfil" className={({ isActive }) => `${item} ${isActive ? on : ''}`}>
-        <User size={20} /> {t.tabs.profile}
-      </NavLink>
+    <nav className="shrink-0 border-t md:border-t-0 md:border-b border-[var(--aluno-line)] bg-[var(--aluno-card)]">
+      <div className="mx-auto max-w-5xl grid grid-cols-4 md:flex items-center gap-1 px-2 md:px-8 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:py-2">
+        <div className="hidden md:flex items-center mr-auto font-extrabold text-[var(--aluno-accent)]">
+          <AthleteMark className="h-12 w-12" /> Mãe Atleta
+        </div>
+        {items.map(({ to, label, Icon }) => (
+          <NavLink key={to} to={to} end className={({ isActive }) =>
+            `flex flex-col md:flex-row justify-center items-center gap-1 md:gap-2 py-2 md:px-4 md:py-3 rounded-xl text-[11px] min-[375px]:text-xs md:text-sm font-bold transition-colors ${
+              isActive ? 'text-[var(--aluno-accent)] bg-[var(--aluno-page)]' : 'text-[var(--aluno-muted)] hover:text-[var(--aluno-accent)]'
+            }`}>
+            <Icon size={20} aria-hidden />{label}
+          </NavLink>
+        ))}
+      </div>
     </nav>
   )
 }
@@ -196,7 +206,9 @@ export function TabBar() {
 export function TabsFrame({ children }: { children: React.ReactNode }) {
   return (
     <Phone pinned>
-      <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar">{children}</div>
+      <main className="flex-1 min-h-0 overflow-y-auto">
+        <div className="max-w-5xl mx-auto md:px-4 md:pt-2 break-words [&_a]:transition-colors [&_a:hover]:border-[var(--aluno-accent)] [&_:focus-visible]:outline-[var(--aluno-accent)]">{children}</div>
+      </main>
       <TabBar />
     </Phone>
   )
@@ -253,7 +265,7 @@ export function EmptyState({
         <button
           type="button"
           onClick={onAction}
-          className="mt-1 px-4 h-10 rounded-full text-sm font-bold bg-[var(--aluno-accent)] text-[#F7F7FA]"
+          className="mt-1 px-4 h-11 rounded-full text-sm font-bold bg-[var(--aluno-berry)] text-white hover:bg-[var(--aluno-plum)]"
         >
           {actionLabel}
         </button>
@@ -346,12 +358,15 @@ export function Ring({ percent }: { percent: number }) {
 }
 
 export function Cover({ src, video, className }: { src?: string; video?: string; className?: string }) {
-  if (src) return <img src={src} alt="" className={`object-cover ${className || ''}`} />
-  if (video) {
+  const [failedImage, setFailedImage] = useState<string>()
+  const [failedVideo, setFailedVideo] = useState<string>()
+  if (src && src !== failedImage) return <img src={src} alt="" onError={() => setFailedImage(src)} className={`object-cover ${className || ''}`} />
+  if (video && video !== failedVideo) {
     const frame = video.includes('#') ? video : `${video}#t=0.5`
     return (
       <video
         src={frame}
+        onError={() => setFailedVideo(video)}
         muted
         playsInline
         preload="metadata"

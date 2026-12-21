@@ -1,53 +1,113 @@
 .coach {
-  margin: 1rem 0;
+  margin: 1rem 0 0;
   padding: 1rem;
-  border: 1px solid #94a3b852;
+  border: 1px solid var(--aluno-line, #d9dae1);
   border-radius: 1rem;
   background: var(--aluno-card, white);
+  color: var(--aluno-text, #12131a);
   font-size: 0.9rem;
   overflow-wrap: anywhere;
 }
+.profile-coaching .coach {
+  margin: 0;
+}
+.coach h2 {
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+.coach-progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 0.5rem;
+  margin-top: 0.5rem;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--aluno-track, #d9dae1);
+  accent-color: var(--aluno-accent, #681c35);
+}
+.coach-progress::-webkit-progress-bar {
+  background: var(--aluno-track, #d9dae1);
+  border-radius: 999px;
+}
+.coach-progress::-webkit-progress-value {
+  background: var(--aluno-accent, #681c35);
+  border-radius: 999px;
+}
 .coach details {
-  border-top: 1px solid #94a3b842;
-  margin-top: 0.75rem;
+  margin-top: 0.65rem;
+  border: 1px solid var(--aluno-line, #d9dae1);
+  border-radius: 0.9rem;
+  background: var(--aluno-bg, #fff);
+  padding: 0 0.85rem;
 }
 .coach summary {
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
-  padding: 0.75rem 0;
+  padding: 0.85rem 0;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.coach summary::-webkit-details-marker {
+  display: none;
+}
+.coach summary::after {
+  content: '';
+  width: 0.45rem;
+  height: 0.45rem;
+  flex-shrink: 0;
+  border-right: 2px solid var(--aluno-muted, #5c6070);
+  border-bottom: 2px solid var(--aluno-muted, #5c6070);
+  transform: rotate(45deg);
+  margin-top: -0.2rem;
+}
+.coach details[open] summary::after {
+  transform: rotate(-135deg);
+  margin-top: 0.2rem;
 }
 .coach form {
   display: grid;
   gap: 0.65rem;
-  margin: 0.75rem 0;
+  margin: 0 0 0.85rem;
 }
 .coach :is(input, select, textarea) {
   display: block;
   width: 100%;
   min-width: 0;
-  border-radius: 0.6rem;
-  background: white;
-  color: #172033;
-  border: 1px solid #94a3b8;
-  padding: 0.6rem;
+  border-radius: 0.75rem;
+  background: var(--aluno-card, white);
+  color: var(--aluno-text, #12131a);
+  border: 1px solid var(--aluno-line, #d9dae1);
+  padding: 0.65rem 0.75rem;
 }
 .coach button {
-  background: #be185d;
-  color: white;
-  border-radius: 0.6rem;
-  font-weight: 600;
-  padding: 0.65rem 1rem;
+  background: var(--aluno-berry, #681c35);
+  color: #f7f7fa;
+  border-radius: 0.75rem;
+  font-weight: 700;
+  padding: 0.7rem 1rem;
+}
+.coach button:hover:not(:disabled) {
+  background: var(--aluno-plum, #4a234b);
 }
 .coach button:disabled {
   opacity: 0.6;
 }
 .coach a {
-  color: var(--aluno-accent, #be185d);
-  text-decoration: underline;
+  color: var(--aluno-accent, #681c35);
+  font-weight: 700;
 }
 .coach p {
   margin: 0.45rem 0;
+  color: var(--aluno-muted, #5c6070);
 }
 .coach output {
-  font-weight: bold;
+  display: block;
+  margin-top: 0.5rem;
+  font-weight: 700;
+  color: var(--aluno-accent, #681c35);
 }

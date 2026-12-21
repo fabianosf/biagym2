@@ -25,6 +25,15 @@ class MediaUrlUnitTests(TestCase):
         resolved = resolve_media_url(self._request('192.168.0.17:8000'), '/media/workouts/video.mp4')
         self.assertEqual(resolved, 'http://192.168.0.17:8000/media/workouts/video.mp4')
 
+    def test_bundled_demo_media_uses_web_origin(self):
+        request = self._request('192.168.0.17:8000')
+        with self.settings(WEB_ORIGIN='https://app.example.org'):
+            for path in ('/demo/video1.jpg', '/demo/video1.mp4?v=2#t=0.5'):
+                for prefix in ('', 'http://localhost:3000'):
+                    self.assertEqual(resolve_media_url(request, prefix + path), 'https://app.example.org' + path)
+            external = 'https://cdn.example.org/demo/video1.mp4'
+            self.assertEqual(resolve_media_url(request, external), external)
+
     def test_resolve_localhost_upload_to_lan_host(self):
         resolved = resolve_media_url(
             self._request('192.168.0.17:8000'),
@@ -83,6 +92,7 @@ class StudentDashboardMediaUrlTests(TestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         workouts = response.json()['workouts']
         self.assertEqual(len(workouts), 1)
+        self.assertEqual(workouts[0]['order'], self.workout.order)
         video_url = workouts[0]['video_url']
         self.assertTrue(video_url.startswith('http://192.168.0.17:8000/'))
         self.assertIn('dash.mp4', video_url)

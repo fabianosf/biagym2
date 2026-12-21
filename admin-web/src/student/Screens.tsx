@@ -9,9 +9,9 @@ import {
 import { getAxiosErrorMessage } from '../services/api'
 import { usePreferencesStore } from '../store/preferencesStore'
 import { useStudentAuthStore } from '../store/studentAuthStore'
-import { LEVEL, TYPE, studentContent, type HistoryItem, type StudentProgram, type StudentWorkout, type UserStats, type AppNotification } from './api'
+import { TYPE, studentContent, type HistoryItem, type StudentProgram, type StudentWorkout, type UserStats, type AppNotification } from './api'
 import { useStudentCopy } from './copy'
-import { AthleteMark, Back, Cover, EmptyState, PrimaryButton, Ring, StudentBell, TabsFrame, useShellTheme, setStudentTheme } from './ui'
+import { AthleteMark, Back, Cover, EmptyState, PrimaryButton, StudentBell, TabsFrame, useShellTheme, setStudentTheme } from './ui'
 
 function useLoad<T>(loader: () => Promise<T>, fallback: T) {
   const [data, setData] = useState<T>(fallback)
@@ -45,16 +45,18 @@ export function HomeScreen() {
   const user = useStudentAuthStore((s) => s.user)
   const { data, loading, error, reload } = useLoad(() => studentContent.dashboard(), null)
   const name = user?.first_name || data?.user.first_name || t.home.fallback
-  const next = data?.workouts.find((w) => !w.is_completed)
+  const workouts = [...(data?.workouts ?? [])].sort(byWorkoutOrder)
+  const next = workouts.find((w) => !w.is_completed)
   return (
     <TabsFrame>
-      <div className="px-4 pt-6 pb-4">
+      <div className="px-4 pt-6 pb-8">
         <div className="flex items-center gap-3">
           <div className="flex-1 min-w-0">
             <h1 className="text-3xl font-extrabold break-words">{t.home.hello}, {name}</h1>
             <p className="text-[var(--aluno-muted)] text-sm mt-1">{t.home.subtitle}</p>
           </div>
-          <Link to="/aluno/perfil" className="w-14 h-14 rounded-full border-2 border-[var(--aluno-accent)] overflow-hidden bg-[var(--aluno-card)] flex items-center justify-center font-extrabold text-[var(--aluno-accent)]">
+          <StudentBell unread={data?.unread_notifications ?? 0} />
+          <Link aria-label={t.tabs.profile} to="/aluno/perfil" className="w-11 h-11 shrink-0 rounded-full overflow-hidden bg-[var(--aluno-page)] flex items-center justify-center font-extrabold text-[var(--aluno-accent)]">
             {data?.user.avatar_url ? <img src={data.user.avatar_url} alt="" className="w-full h-full object-cover" /> : name.slice(0, 1)}
           </Link>
         </div>
@@ -66,14 +68,14 @@ export function HomeScreen() {
               <p className="mt-6 text-sm text-[var(--aluno-muted)]">{t.home.allDone}</p>
             )}
             {next && (
-              <Link to={`/aluno/treinos/${next.id}`} className="mt-6 flex items-center gap-3 bg-[var(--aluno-plum)] text-[#F7F7FA] rounded-2xl p-3">
-                <Cover src={next.thumbnail_url} video={next.video_url} className="w-16 h-14 rounded-xl" />
+              <Link to={`/aluno/treinos/${next.id}`} className="group mt-6 flex items-center gap-3 md:gap-6 bg-gradient-to-r from-[#492043] to-[#892D52] text-white rounded-2xl p-4 md:p-5">
+                <Cover src={next.thumbnail_url} video={next.video_url} className="w-16 h-16 md:w-44 md:h-24 shrink-0 rounded-xl" />
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs font-bold">{t.home.continue}</p>
-                  <p className="font-extrabold truncate">{next.title}</p>
-                  <p className="text-xs text-[#F7F7FA]/75">{next.duration_minutes} min</p>
+                  <p className="text-sm font-semibold text-pink-100">{t.home.continue}</p>
+                  <p className="font-extrabold md:text-2xl line-clamp-2">{next.title}</p>
+                  <p className="text-sm text-white/85">{next.duration_minutes} min</p>
                 </div>
-                <span className="w-9 h-9 rounded-full bg-[#F7F7FA] text-[var(--aluno-plum)] flex items-center justify-center"><Play size={16} /></span>
+                <span className="w-10 h-10 md:w-12 md:h-12 shrink-0 rounded-full bg-white group-hover:bg-pink-100 text-[var(--aluno-plum)] grid place-items-center"><Play size={18} fill="currentColor" /></span>
               </Link>
             )}
             <div className="flex items-center justify-between mt-6 mb-3">
@@ -81,17 +83,16 @@ export function HomeScreen() {
               <Link to="/aluno/treinos" className="text-[var(--aluno-accent)] text-sm font-bold flex items-center">{t.home.seeAll} <ChevronRight size={16} /></Link>
             </div>
             {data.workouts.length === 0 ? <p className="text-[var(--aluno-muted)] text-sm">{t.home.noWorkouts}</p> : (
-              <div className="grid grid-cols-2 gap-3">
-                {data.workouts.slice(0, 4).map((w) => (
-                  <Link key={w.id} to={`/aluno/treinos/${w.id}`} className="bg-[var(--aluno-card)] border border-[var(--aluno-line)] rounded-2xl overflow-hidden">
-                    <Cover src={w.thumbnail_url} video={w.video_url} className="h-28 w-full" />
-                    <div className="p-2.5">
-                      <p className="font-extrabold text-sm truncate">{w.title}</p>
-                      <p className="text-xs text-[var(--aluno-muted)] line-clamp-2 min-h-8">{w.description}</p>
-                      <div className="flex items-center gap-1 mt-1 text-xs text-[var(--aluno-muted)]">
-                        <Ring percent={w.is_completed ? 100 : 0} />
-                        <span className="text-[var(--aluno-accent)] font-bold">{w.is_completed ? 100 : 0}%</span>
-                        <Clock size={12} /> {w.duration_minutes} min
+              <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-3 md:gap-4">
+                {workouts.slice(0, 4).map((w) => (
+                  <Link key={w.id} to={`/aluno/treinos/${w.id}`} className="flex flex-col only:col-span-full max-w-sm bg-[var(--aluno-card)] border border-[var(--aluno-line)] rounded-2xl overflow-hidden">
+                    <Cover src={w.thumbnail_url} video={w.video_url} className="aspect-video w-full" />
+                    <div className="p-3 md:p-4 flex flex-col flex-1">
+                      <p className="font-extrabold text-sm md:text-base line-clamp-2">{w.title}</p>
+                      <p className="text-xs md:text-sm mt-1 text-[var(--aluno-muted)] line-clamp-2 mb-3">{w.description}</p>
+                      <div className="flex flex-wrap items-center gap-1 mt-auto text-xs md:text-sm text-[var(--aluno-muted)]">
+                        <Clock size={14} /> {w.duration_minutes} min
+                        {w.is_completed && <span className="ml-auto font-bold text-[var(--aluno-accent)]">{t.workouts.done}</span>}
                       </div>
                     </div>
                   </Link>
@@ -105,9 +106,10 @@ export function HomeScreen() {
             <div className="flex gap-3 overflow-x-auto pb-2">
               {data.programs.length === 0 && <p className="text-[var(--aluno-muted)] text-sm">{t.home.noPrograms}</p>}
               {data.programs.map((p) => (
-                <Link key={p.id} to={`/aluno/programas/${p.id}`} className="min-w-[150px] bg-[var(--aluno-card)] border border-[var(--aluno-line)] rounded-2xl overflow-hidden">
-                  <Cover src={p.cover_image} className="h-20 w-full" />
-                  <p className="p-2 text-sm font-bold truncate">{p.title}</p>
+                <Link key={p.id} to={`/aluno/programas/${p.id}`} className="flex items-center gap-3 w-64 max-w-full shrink-0 p-3 bg-[var(--aluno-card)] border border-[var(--aluno-line)] rounded-2xl">
+                  <Cover src={p.cover_image} className="h-14 w-16 shrink-0 rounded-xl" />
+                  <p className="flex-1 min-w-0 text-sm font-bold line-clamp-2">{p.title}</p>
+                  <ChevronRight size={16} />
                 </Link>
               ))}
             </div>
@@ -118,49 +120,59 @@ export function HomeScreen() {
   )
 }
 
-const CHIPS = ['casa', 'academia', 'hiit', 'forca', 'mobilidade'] as const
+function byWorkoutOrder(a: StudentWorkout, b: StudentWorkout) {
+  return (a.order ?? 0) - (b.order ?? 0)
+}
+
+function searchKey(text: string) {
+  return text.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+}
 
 export function WorkoutsScreen() {
   const { t } = useStudentCopy()
   const { data, loading, error, reload } = useLoad(() => studentContent.workouts(), [] as StudentWorkout[])
   const [q, setQ] = useState('')
   const [type, setType] = useState('')
-  const rows = [...data]
-    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
-    .filter((w) => (!type || w.type === type) && w.title.toLowerCase().includes(q.toLowerCase()))
-  const chipLabel = (key: string) => (key === 'hiit' ? 'HIIT' : t.workouts[key as 'casa' | 'academia' | 'forca' | 'mobilidade'])
+  const query = searchKey(q)
+  const types = Object.keys(TYPE).filter((key) => data.some((w) => w.type === key))
+  const rows = data.filter((w) => (!type || w.type === type) && searchKey(w.title).includes(query)).sort(byWorkoutOrder)
+  const chipLabel = (key: string) => {
+    if (!key) return t.programs.levels.todos
+    if (key === 'casa' || key === 'academia' || key === 'forca' || key === 'mobilidade') return t.workouts[key]
+    return TYPE[key] || key
+  }
   return (
     <TabsFrame>
-      <div className="px-4 pt-6">
+      <div className="px-4 pt-6 pb-6">
         <div className="flex items-center justify-between">
           <h1 className="text-3xl font-extrabold">{t.workouts.title}</h1>
           <StudentBell />
         </div>
-        <label className="mt-4 flex items-center gap-2 h-11 px-3 rounded-xl bg-[var(--aluno-card)] border border-[var(--aluno-line)] text-[var(--aluno-muted)]">
+        <label className="mt-4 flex items-center gap-2 h-12 px-3 rounded-xl bg-[var(--aluno-card)] border border-[var(--aluno-line)] focus-within:border-[var(--aluno-accent)] text-[var(--aluno-muted)]">
           <Search size={16} aria-hidden />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.workouts.search} aria-label={t.workouts.search} className="bg-transparent flex-1 outline-none text-[var(--aluno-text)] placeholder:text-[var(--aluno-muted)]" />
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.workouts.search} aria-label={t.workouts.search} className="bg-transparent flex-1 min-w-0 outline-none text-[var(--aluno-text)] placeholder:text-[var(--aluno-muted)]" />
         </label>
-        <div className="flex gap-2 overflow-x-auto py-4">
-          {CHIPS.map((key) => (
-            <button key={key} type="button" onClick={() => setType(type === key ? '' : key)} className={`px-3 h-9 rounded-full text-sm font-bold whitespace-nowrap ${type === key ? 'bg-[var(--aluno-accent)] text-white' : 'bg-[var(--aluno-card)] text-[var(--aluno-text)]'}`}>{chipLabel(key)}</button>
+        <div className="flex gap-2 flex-wrap py-4">
+          {types.length > 0 && ['', ...types].map((key) => (
+            <button key={key} type="button" aria-pressed={type === key} onClick={() => setType(type === key ? '' : key)} className={`px-4 h-10 rounded-full text-sm font-bold border ${type === key ? 'bg-[var(--aluno-berry)] text-white border-transparent' : 'bg-[var(--aluno-card)] border-[var(--aluno-line)] hover:border-[var(--aluno-accent)]'}`}>{chipLabel(key)}</button>
           ))}
         </div>
         {loading && <p className="text-[var(--aluno-muted)]">{t.workouts.loading}</p>}
         {error && <LoadError message={t.workouts.error} onRetry={reload} retryLabel={t.common.retry} />}
-        <div className="space-y-3 pb-4">
+        <div className="grid md:grid-cols-2 gap-3 pb-4 [&>div]:col-span-full">
           {rows.map((w) => (
-            <Link key={w.id} to={`/aluno/treinos/${w.id}`} className="flex gap-3 bg-[var(--aluno-card)] border border-[var(--aluno-line)] rounded-2xl p-3">
-              <div className="flex-1">
+            <Link key={w.id} to={`/aluno/treinos/${w.id}`} className="flex items-center gap-3 bg-[var(--aluno-card)] border border-[var(--aluno-line)] rounded-2xl p-3">
+              <div className="flex-1 min-w-0">
                 <p className="font-extrabold">{w.title}</p>
-                <p className="text-xs text-[var(--aluno-muted)] mt-1">{TYPE[w.type || ''] || w.type} · {LEVEL[w.level] || w.level}</p>
-                <p className="text-xs text-[var(--aluno-accent)] mt-2 flex items-center gap-2">
+                <p className="text-sm text-[var(--aluno-muted)] mt-1">{w.type && `${chipLabel(w.type)} · `}{programLevel(w.level, t.programs.levels)}</p>
+                <p className="text-sm text-[var(--aluno-accent)] mt-2 flex flex-wrap items-center gap-2">
                   <Clock size={12} /> {w.duration_minutes} min
-                  {w.is_completed && <span className="font-bold text-[var(--aluno-berry)]">{t.workouts.done}</span>}
+                  {w.is_completed && <span className="font-bold">{t.workouts.done}</span>}
                 </p>
               </div>
-              <div className="relative w-28 h-20">
+              <div className="relative w-24 sm:w-32 h-20 shrink-0">
                 <Cover src={w.thumbnail_url} video={w.video_url} className="w-full h-full rounded-xl" />
-                <span className="absolute right-1 bottom-1 w-7 h-7 rounded-full bg-[var(--aluno-accent)] text-white flex items-center justify-center"><Play size={14} /></span>
+                <span className="absolute right-1 bottom-1 w-7 h-7 rounded-full bg-[var(--aluno-berry)] text-white flex items-center justify-center"><Play size={14} /></span>
               </div>
             </Link>
           ))}
@@ -168,7 +180,7 @@ export function WorkoutsScreen() {
             <EmptyState icon={<Dumbbell size={24} />} title={t.workouts.emptyAll} />
           )}
           {!loading && !error && data.length > 0 && rows.length === 0 && (
-            <EmptyState icon={<Search size={24} />} title={t.workouts.empty} />
+            <EmptyState icon={<Search size={24} />} title={t.workouts.empty} actionLabel={t.home.seeAll} onAction={() => { setQ(''); setType('') }} />
           )}
         </div>
       </div>
@@ -576,6 +588,7 @@ function Row({ icon, label }: { icon: React.ReactNode; label: string }) {
 
 export function ProgressScreen() {
   const { t, locale } = useStudentCopy()
+  const navigate = useNavigate()
   const dateLocale = locale === 'en' ? enUS : ptBR
   const [stats, setStats] = useState<UserStats | null>(null)
   const [history, setHistory] = useState<Record<string, HistoryItem[]>>({})
@@ -605,15 +618,19 @@ export function ProgressScreen() {
   const recent = Object.values(history).flat().sort((a, b) => (a.completed_at < b.completed_at ? 1 : -1)).slice(0, 8)
   return (
     <TabsFrame>
-      <div className="px-4 pt-5 pb-4">
-        <div className="flex justify-between items-center"><AthleteMark className="h-14 w-auto" /><StudentBell /></div>
-        <h1 className="text-3xl font-extrabold mt-2">{t.progress.title}</h1>
+      <div className="px-4 pt-5 pb-8">
+        <div className="flex justify-between items-center">
+          <h1 className="text-3xl font-extrabold">{t.progress.title}</h1>
+          <StudentBell />
+        </div>
         {loading && <p className="text-[var(--aluno-muted)] mt-4">{t.progress.loading}</p>}
         {error && <LoadError message={error} onRetry={() => setTick((n) => n + 1)} retryLabel={t.common.retry} />}
         {!loading && !error && (
           <>
-        <p className="text-[var(--aluno-raspberry)] text-sm mt-1"><Flame size={14} className="inline" /> {stats?.current_streak ?? 0} {(stats?.current_streak ?? 0) === 1 ? t.progress.streakOne : t.progress.streak}</p>
-        <div className="relative mx-auto my-4 w-44 h-44">
+        <div className="grid md:grid-cols-2 gap-4 mt-5">
+        <section className="rounded-2xl bg-[var(--aluno-card)] border border-[var(--aluno-line)] p-3 flex flex-col justify-center">
+        <p className="text-[var(--aluno-accent)] text-center font-semibold text-sm"><Flame size={16} className="inline" /> {stats?.current_streak ?? 0} {(stats?.current_streak ?? 0) === 1 ? t.progress.streakOne : t.progress.streak}</p>
+        <div className="relative mx-auto my-2 w-36 h-36 md:w-44 md:h-44">
           <svg viewBox="0 0 180 180" className="w-full h-full">
             <circle cx="90" cy="90" r="70" stroke="var(--aluno-track)" strokeWidth="14" fill="none" />
             <circle cx="90" cy="90" r="70" stroke="var(--aluno-accent)" strokeWidth="14" fill="none" strokeDasharray={2 * Math.PI * 70} strokeDashoffset={(2 * Math.PI * 70) * (1 - pct / 100)} strokeLinecap="round" transform="rotate(-90 90 90)" />
@@ -625,21 +642,23 @@ export function ProgressScreen() {
           <Mini label={t.progress.longest} value={String(stats?.longest_streak ?? 0)} />
           <Mini label={t.progress.calories} value={String(stats?.total_calories ?? 0)} />
         </div>
-        <div className="bg-[var(--aluno-card)] border border-[var(--aluno-line)] rounded-2xl p-3 mt-4">
-          <div className="flex justify-between text-sm"><span className="font-bold">{t.progress.calendar}</span><span className="text-[var(--aluno-muted)] capitalize">{format(month, 'MMMM yyyy', { locale: dateLocale })}</span></div>
-          <div className="grid grid-cols-7 text-center text-[11px] text-[var(--aluno-muted)] mt-2">
+        </section>
+        <section className="bg-[var(--aluno-card)] border border-[var(--aluno-line)] rounded-2xl p-4 md:p-5">
+          <div className="flex flex-wrap justify-between gap-1 text-sm"><h2 className="font-bold">{t.progress.calendar}</h2><span className="text-[var(--aluno-muted)] capitalize">{format(month, 'MMMM yyyy', { locale: dateLocale })}</span></div>
+          <div className="grid grid-cols-7 text-center text-sm gap-y-2 text-[var(--aluno-muted)] mt-4">
             {t.weekdays.map((d) => <span key={d}>{d}</span>)}
             {Array.from({ length: lead }).map((_, i) => <span key={`e${i}`} />)}
             {days.map((day) => {
               const key = format(day, 'yyyy-MM-dd')
               const on = trained.has(key)
-              return <span key={key} className={`py-1 rounded-full ${on ? 'text-[var(--aluno-accent)] bg-[var(--aluno-accent)]/15' : ''} ${isSameDay(day, new Date()) ? 'ring-1 ring-[var(--aluno-accent)]' : ''}`}>{format(day, 'd')}</span>
+              return <span key={key} aria-current={isSameDay(day, month) ? 'date' : undefined} aria-label={on ? `${key} · ${t.workouts.done}` : key} className={`mx-auto grid place-items-center w-8 h-8 rounded-full aria-[current=date]:ring-2 ring-[var(--aluno-accent)] ${on ? 'font-bold text-white bg-[var(--aluno-berry)]' : ''}`}>{format(day, 'd')}</span>
             })}
           </div>
+        </section>
         </div>
-        <h2 className="font-extrabold mt-5 mb-2">{t.progress.recent}</h2>
+        <h2 className="text-lg font-extrabold mt-5 mb-2">{t.progress.recent}</h2>
         {recent.length === 0 ? (
-          <EmptyState icon={<Dumbbell size={24} />} title={t.progress.empty} />
+          <EmptyState icon={<Dumbbell size={24} />} title={t.progress.empty} actionLabel={t.tabs.workouts} onAction={() => navigate('/aluno/treinos')} />
         ) : (
           <div className="space-y-2">
             {recent.map((item) => (
@@ -665,7 +684,7 @@ export function ProgressScreen() {
 }
 
 function Mini({ label, value }: { label: string; value: string }) {
-  return <div className="bg-[var(--aluno-card)] border border-[var(--aluno-line)] rounded-xl p-2"><p className="text-[11px] text-[var(--aluno-muted)]">{label}</p><p className="font-extrabold">{value}</p></div>
+  return <div className="flex flex-col justify-between text-center bg-[var(--aluno-surface)] rounded-xl px-1 py-3"><p className="text-xs text-[var(--aluno-muted)]">{label}</p><p className="font-extrabold text-xl text-[var(--aluno-accent)]">{value}</p></div>
 }
 
 export function FavoritesScreen() {
@@ -752,27 +771,39 @@ export function ProfileScreen() {
   const status = user?.status === 'active' ? t.profile.active : user?.status === 'pending' ? t.profile.pending : t.profile.account
   return (
     <TabsFrame>
-      <div className="px-4 pt-4 pb-6">
-        <div className="flex justify-between"><Link to="/aluno/configuracoes"><Settings className="text-[var(--aluno-accent)]" /></Link><StudentBell /></div>
-        <div className="mx-auto mt-2 w-28 h-28 rounded-full border-[3px] border-[var(--aluno-accent)] overflow-hidden bg-[var(--aluno-card)] flex items-center justify-center text-3xl font-extrabold text-[var(--aluno-accent)]">
-          {user?.avatar_url ? <img src={user.avatar_url} alt="" className="w-full h-full object-cover" /> : name.slice(0, 1)}
+      <div className="px-4 pt-6 pb-6">
+        <div className="flex gap-3 items-center mb-5">
+          <h1 className="flex-1 text-3xl font-extrabold">{t.tabs.profile}</h1>
+          <Link to="/aluno/configuracoes" aria-label={t.settings.title} className="w-11 h-11 rounded-full border border-[var(--aluno-line)] bg-[var(--aluno-card)] grid place-items-center"><Settings className="text-[var(--aluno-accent)]" size={20} /></Link>
+          <StudentBell />
         </div>
-        <h1 className="text-center text-3xl font-extrabold mt-3">{name}</h1>
-        <p className="mx-auto mt-2 w-fit px-3 py-1 rounded-full border border-[var(--aluno-accent)] text-[var(--aluno-accent)] text-sm flex items-center gap-1"><Shield size={14} /> {status}</p>
-        <div className="grid grid-cols-3 gap-2 mt-4">
-          <Mini label={t.profile.programs} value={String(programs)} />
-          <Mini label={t.profile.workouts} value={String(workouts)} />
-          <Mini label={t.profile.streak} value={String(streak)} />
+        <div className="grid md:grid-cols-[2fr_3fr] md:grid-rows-[auto_1fr] gap-4 items-start">
+          <section className="min-w-0 rounded-2xl p-4 border border-[var(--aluno-line)] bg-[var(--aluno-card)]">
+            <div className="flex items-center gap-4 md:flex-col md:text-center">
+              <div className="shrink-0 w-16 h-16 md:w-20 md:h-20 rounded-full overflow-hidden bg-[var(--aluno-page)] grid place-items-center text-3xl font-extrabold text-[var(--aluno-accent)]">
+                {user?.avatar_url ? <img src={user.avatar_url} alt="" className="w-full h-full object-cover" /> : name.slice(0, 1)}
+              </div>
+              <div className="min-w-0 max-w-full">
+                <h2 className="text-2xl font-extrabold">{name}</h2>
+                <p className="mt-1 md:justify-center text-[var(--aluno-accent)] text-sm flex items-center gap-1"><Shield size={14} /> {status}</p>
+              </div>
+            </div>
+            <div className="grid grid-cols-3 gap-2 mt-4">
+              <Mini label={t.profile.programs} value={String(programs)} />
+              <Mini label={t.profile.workouts} value={String(workouts)} />
+              <Mini label={t.profile.streak} value={String(streak)} />
+            </div>
+          </section>
+          <div className="profile-coaching md:col-start-2 md:row-span-2 min-w-0"><Coaching /></div>
+          <div className="space-y-2">
+            <Menu to="/aluno/programas" title={t.profile.programsTitle} sub={t.profile.programsSub} />
+            <Menu to="/aluno/historico" title={t.profile.historyTitle} sub={t.profile.historySub} />
+            <Menu to="/aluno/configuracoes" title={t.profile.prefsTitle} sub={t.profile.prefsSub} />
+            <Menu to="/aluno/favoritos" title={t.profile.favoritesTitle} sub={t.profile.favoritesSub} />
+            <Menu to="/aluno/planos" title={t.profile.accessTitle} sub={t.profile.accessSub} />
+            <button type="button" className="w-full py-3 rounded-xl font-bold text-[var(--aluno-accent)] hover:underline" onClick={async () => { await logout(); navigate('/aluno') }}>{t.profile.logout}</button>
+          </div>
         </div>
-        <div className="space-y-2 mt-4">
-          <Coaching/>
-          <Menu to="/aluno/programas" title={t.profile.programsTitle} sub={t.profile.programsSub} />
-          <Menu to="/aluno/historico" title={t.profile.historyTitle} sub={t.profile.historySub} />
-          <Menu to="/aluno/configuracoes" title={t.profile.prefsTitle} sub={t.profile.prefsSub} />
-          <Menu to="/aluno/favoritos" title={t.profile.favoritesTitle} sub={t.profile.favoritesSub} />
-          <Menu to="/aluno/planos" title={t.profile.accessTitle} sub={t.profile.accessSub} />
-        </div>
-        <div className="mt-4"><PrimaryButton onClick={async () => { await logout(); navigate('/aluno') }}>{t.profile.logout}</PrimaryButton></div>
       </div>
     </TabsFrame>
   )

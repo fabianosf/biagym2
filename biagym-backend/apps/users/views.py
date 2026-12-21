@@ -292,6 +292,7 @@ class StudentDashboardView(generics.GenericAPIView):
                 seen_workout_ids.add(w.id)
                 workouts_data.append({
                     'id': str(w.id),
+                    'order': w.order,
                     'title': w.title,
                     'thumbnail_url': resolve_media_url(
                         request,
@@ -318,6 +319,7 @@ class StudentDashboardView(generics.GenericAPIView):
                 seen_workout_ids.add(w.id)
                 workouts_data.append({
                     'id': str(w.id),
+                    'order': w.order,
                     'title': w.title,
                     'thumbnail_url': resolve_media_url(
                         request,

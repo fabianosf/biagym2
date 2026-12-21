@@ -1,6 +1,8 @@
 import socket
 from urllib.parse import urlparse
 
+from django.conf import settings
+
 
 def _detect_lan_ip() -> str | None:
     try:
@@ -41,12 +43,17 @@ def resolve_media_url(request, url: str | None) -> str | None:
     if not url:
         return None
 
-    origin = get_client_reachable_origin(request)
+    # Bundled demo clips and posters are served by the web app, not Django.
+    parsed = urlparse(url)
+    if parsed.path.startswith('/demo/') and (
+        url.startswith('/demo/') or parsed.hostname in ('localhost', '127.0.0.1')
+    ):
+        return settings.WEB_ORIGIN + parsed._replace(scheme='', netloc='').geturl()
 
+    origin = get_client_reachable_origin(request)
     if url.startswith('/'):
         return f'{origin}{url}'
 
-    parsed = urlparse(url)
     if parsed.scheme and parsed.netloc:
         if parsed.hostname in ('localhost', '127.0.0.1'):
             path = parsed.path or ''
