@@ -1,3 +1,4 @@
+from apps.billing.access import PaidContent
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -14,7 +15,7 @@ from apps.users.permissions import IsAdminUser
 from apps.users.models import User
 
 
-class StudentAssignmentViewSet(viewsets.ModelViewSet):
+class StudentAssignmentViewSet(PaidContent, viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):

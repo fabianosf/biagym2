@@ -1,3 +1,4 @@
+import {CheckoutLink} from '../Billing'
 import {Recovery} from '../Recovery'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -28,6 +29,7 @@ export function OnboardingScreen() {
           <div className="flex flex-col items-center gap-2 text-[var(--aluno-accent)]"><BarChart3 /><span className="text-xs leading-tight break-words text-[var(--aluno-text)]">Resultados reais</span></div>
         </div>
         <Link to="/aluno/demonstracao" className="text-[var(--aluno-accent)] font-semibold">Vídeos de demonstração</Link>
+        <CheckoutLink />
         <Link to="/instalar" className="text-[var(--aluno-accent)] font-semibold">Instalar no Android ou iPhone</Link>
         <PrimaryButton onClick={() => { localStorage.setItem(SEEN, '1'); navigate('/aluno') }}>{t.public.start}</PrimaryButton>
       </div>
@@ -181,6 +183,7 @@ export function LoginScreen() {
         {mode === 'choose' && (
           <button type="button" onClick={() => switchMode('code')} className="text-[var(--aluno-accent)] text-sm font-semibold">{t.public.back}</button>
         )}
+        <CheckoutLink />
         <Link to="/instalar" className="text-[var(--aluno-accent)] text-sm font-semibold">Instalar no Android ou iPhone</Link>
         <Link to="/login" className="text-[var(--aluno-accent)] text-sm font-semibold">{t.public.trainerLogin}</Link>
         <Link to="/aluno/cadastro" className="text-[var(--aluno-accent)] text-sm font-semibold">{t.public.howToEnter}</Link>
@@ -200,6 +203,7 @@ export function RegisterScreen() {
     <PublicShell>
       <div className="py-6 space-y-4 text-center">
         <h1 className="text-3xl font-extrabold">{t.public.howTitle}</h1>
+        <CheckoutLink />
         <ol className={`text-sm text-left space-y-3 ${muted}`}>
           <li><span className="text-[var(--aluno-accent)] font-extrabold">1.</span> {t.public.how1}</li>
           <li><span className="text-[var(--aluno-accent)] font-extrabold">2.</span> {t.public.how2}</li>
@@ -247,6 +251,8 @@ export function NoCodeScreen() {
         <div className="mx-auto w-20 h-20 rounded-full bg-[var(--aluno-card)] flex items-center justify-center text-[var(--aluno-accent)]"><KeyRound size={36} /></div>
         <h1 className="text-2xl font-extrabold text-center">{t.public.noCodeTitle}</h1>
         <p className={`text-center ${muted}`}>{t.public.noCodeBody}</p>
+        <CheckoutLink />
+        <Link to="/aluno/recuperar" className="text-center underline">Receber link para criar senha</Link>
         <PrimaryButton onClick={() => navigate('/aluno')}>{t.public.noCodeCta}</PrimaryButton>
       </div>
     </PublicShell>

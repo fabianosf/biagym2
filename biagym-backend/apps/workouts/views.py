@@ -1,3 +1,4 @@
+from apps.billing.access import PaidContent
 from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -16,7 +17,7 @@ from apps.users.permissions import IsAdminUser, IsStudentUser
 from apps.users.models import User
 
 
-class WorkoutViewSet(viewsets.ModelViewSet):
+class WorkoutViewSet(PaidContent, viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
     search_fields = ['title', 'description']

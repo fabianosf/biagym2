@@ -89,6 +89,7 @@ INSTALLED_APPS = [
     'apps.progress',
     'apps.notifications',
     'apps.core',
+    'apps.billing',
 ]
 
 MIDDLEWARE = [
@@ -327,3 +328,26 @@ PASSWORD_RESET_TIMEOUT = 1800
 EMAIL_TIMEOUT = 10
 if not DEBUG and EMAIL_BACKEND == 'django.core.mail.backends.console.EmailBackend':
     EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+
+# Require a deliberate cut-over. Use separate databases for sandbox and live.
+HUBLA_ENABLED = config('HUBLA_ENABLED', default=False, cast=bool)
+HUBLA_SANDBOX = config('HUBLA_SANDBOX', default=True, cast=bool)
+HUBLA_WEBHOOK_TOKEN = config('HUBLA_WEBHOOK_TOKEN', default='')
+HUBLA_PRODUCT_IDS = {v.strip() for v in config('HUBLA_PRODUCT_IDS', default='').split(',') if v.strip()}
+HUBLA_PROGRAM_IDS = [v.strip() for v in config('HUBLA_PROGRAM_IDS', default='').split(',') if v.strip()]
+HUBLA_CHECKOUT_URL = config('HUBLA_CHECKOUT_URL', default='')
+HUBLA_PORTAL_URL = config('HUBLA_PORTAL_URL', default='')
+if HUBLA_ENABLED:
+    from urllib.parse import urlsplit
+    from uuid import UUID
+    if not HUBLA_WEBHOOK_TOKEN or not HUBLA_PRODUCT_IDS:
+        raise ValueError('Configure o token e o produto mensal da Hubla.')
+    HUBLA_PROGRAM_IDS = [UUID(v) for v in HUBLA_PROGRAM_IDS]
+    for link in [HUBLA_CHECKOUT_URL] + ([HUBLA_PORTAL_URL] if HUBLA_PORTAL_URL else []):
+        parsed = urlsplit(link)
+        if (parsed.scheme != 'https' or parsed.username is not None or not parsed.hostname
+                or not (parsed.hostname == 'hubla.com.br' or parsed.hostname.endswith('.hubla.com.br')
+                        or parsed.hostname == 'hub.la' or parsed.hostname.endswith('.hub.la'))):
+            raise ValueError('Informe o endereço HTTPS oficial da Hubla.')
+    if not DEBUG and not WEB_ORIGIN.startswith('https://'):
+        raise ValueError('Configure WEB_ORIGIN em HTTPS para o primeiro acesso.')

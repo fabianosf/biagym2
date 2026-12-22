@@ -432,7 +432,7 @@ export function Coaching({
         {!data.measurements.length && <p>Sem avaliações registradas.</p>}
       </details>
       <details>
-        <summary>Assinatura {recent && '· ' + recent.status}</summary>
+        <summary>Cobranças manuais {recent && '· ' + recent.status}</summary>
         {student &&
           action(
             'invoice',

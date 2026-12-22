@@ -51,6 +51,7 @@ class DualLogoutView(LogoutView):
 
 
 urlpatterns = [
+    path('api/billing/', include('apps.billing.urls')),
     path('api/recovery/', Recovery.as_view()),
     path('api/coaching/', CoachingView.as_view()),
     path('api/coaching/<uuid:pk>/', CoachingView.as_view()),
@@ -76,9 +77,9 @@ urlpatterns = [
     path('api/media/', include('apps.core.urls')),
 ]
 
-if settings.DEBUG:
+if settings.DEBUG and not settings.HUBLA_ENABLED:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
-elif settings.SERVE_MEDIA:
+elif settings.SERVE_MEDIA or settings.HUBLA_ENABLED:
     # Authenticated media (browser sends session cookies on same-site <video>/<img>).
     urlpatterns += [
         re_path(r'^media/(?P<path>.*)$', serve_protected_media),

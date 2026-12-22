@@ -21,3 +21,6 @@ env/
 .cursor/
 
 cloudflared.exe
+
+admin-web/test-results/
+admin-web/playwright-report/

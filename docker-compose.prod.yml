@@ -32,6 +32,21 @@ services:
     network_mode: host
     restart: unless-stopped
 
+  reminders:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file: .env.production
+    environment:
+      DEBUG: "False"
+    depends_on:
+      - api
+    network_mode: host
+    user: biagym
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["while true; do python manage.py remind_subscriptions && sleep 3600 || sleep 60; done"]
+    restart: unless-stopped
+
   web:
     build:
       context: .

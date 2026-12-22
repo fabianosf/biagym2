@@ -5,6 +5,7 @@ from pathlib import Path
 from django.conf import settings
 from django.http import FileResponse, Http404
 from django.views.static import serve as django_serve
+from apps.billing.access import require_subscription
 from rest_framework import status
 from rest_framework.decorators import api_view, parser_classes, permission_classes
 from rest_framework.parsers import FormParser, MultiPartParser
@@ -105,6 +106,7 @@ def upload_media(request):
 @permission_classes([IsAuthenticated])
 def serve_protected_media(request, path: str):
     """Serve media only to authenticated users (cookies on same-site requests)."""
+    require_subscription(request.user)
     try:
         full = _safe_media_path(path)
     except ValueError as exc:

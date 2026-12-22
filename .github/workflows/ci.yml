@@ -23,6 +23,8 @@ jobs:
           . venv/bin/activate
           pip install -r requirements.txt
       - name: Run tests
+        env:
+          SECRET_KEY: ci-only-secret-for-isolated-django-tests-no-production-use
         run: ./run_tests.sh
 
   frontend:
@@ -43,3 +45,13 @@ jobs:
         run: npx tsc --noEmit
       - name: Unit tests
         run: npm test
+      - name: Production build
+        run: npm run build
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Checkout and access lifecycle with simulated Hubla events
+        run: |
+          pip install -r ../biagym-backend/requirements.txt
+          npx playwright install --with-deps chromium
+          bash ../scripts/test-hubla.sh

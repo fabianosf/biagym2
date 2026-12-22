@@ -91,7 +91,7 @@ export function Report() {
         </p>
       ))}
       <h2 className="font-bold text-lg">
-        Assinaturas · {new Set(list.map((b) => b.student)).size} alunas
+        Cobranças manuais · {new Set(list.map((b) => b.student)).size} alunas
       </h2>
       <p>
         Recebido {total('Pago')} · A vencer {total('Em aberto')} · Em atraso{' '}

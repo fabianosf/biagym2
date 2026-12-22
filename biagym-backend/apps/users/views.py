@@ -1,3 +1,4 @@
+from apps.billing.access import PaidContent, require_subscription
 from rest_framework import viewsets, status, generics, serializers
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -54,6 +55,8 @@ class UserViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action in ('login_with_code', 'login_with_password', 'set_password_with_code'):
             return [AllowAny()]
+        if self.action in ('progress', 'assignments'):
+            return [IsAuthenticated(), IsOwnerOrAdmin()]
         if self.action == 'issue_code':
             return [IsAuthenticated(), IsAdminUser()]
         if self.action == 'create':
@@ -71,6 +74,11 @@ class UserViewSet(viewsets.ModelViewSet):
                 from rest_framework.exceptions import PermissionDenied
                 raise PermissionDenied('Você não tem permissão para acessar este perfil.')
         return obj
+
+    def perform_destroy(self, instance):
+        if instance.commercial_subscriptions.exists():
+            raise serializers.ValidationError({"detail": "Conta vinculada à Hubla. Bloqueie o acesso e confira as assinaturas antes de tratar a exclusão."})
+        super().perform_destroy(instance)
 
     def retrieve(self, request, *args, **kwargs):
         return super().retrieve(request, *args, **kwargs)
@@ -108,6 +116,7 @@ class UserViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=['get'], permission_classes=[IsAuthenticated, IsOwnerOrAdmin])
     def progress(self, request, pk=None):
+        require_subscription(request.user)
         user = self.get_object()
 
         from apps.progress.models import WorkoutProgress
@@ -204,6 +213,7 @@ class UserViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=['get'], permission_classes=[IsAuthenticated, IsOwnerOrAdmin])
     def assignments(self, request, pk=None):
+        require_subscription(request.user)
         user = self.get_object()
 
         from apps.assignments.models import StudentAssignment
@@ -249,7 +259,7 @@ class AccessCodeViewSet(viewsets.ModelViewSet):
         return Response({'detail': 'Código invalidado com sucesso.'})
 
 
-class StudentDashboardView(generics.GenericAPIView):
+class StudentDashboardView(PaidContent, generics.GenericAPIView):
     permission_classes = [IsAuthenticated, IsStudentUser]
 
     def get(self, request):

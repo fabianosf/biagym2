@@ -54,7 +54,7 @@ class Recovery(APIView):
         form = ResetRequest(data=request.data)
         form.is_valid(raise_exception=True)
         user = users.filter(email__iexact=form.validated_data["email"]).first()
-        if user and user.has_usable_password():
+        if user and (user.has_usable_password() or (settings.HUBLA_ENABLED and user.must_set_password and user.commercial_subscriptions.filter(invoices__paid_at__isnull=False, sandbox=settings.HUBLA_SANDBOX).exists())):
             link = f"{settings.WEB_ORIGIN}/aluno/recuperar#uid={user.pk}&token={tokens.make_token(user)}"
             try:
                 send_mail(

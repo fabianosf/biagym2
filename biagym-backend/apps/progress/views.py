@@ -1,3 +1,4 @@
+from apps.billing.access import PaidContent
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -11,7 +12,7 @@ from apps.users.permissions import IsAdminUser, IsStudentUser
 from apps.users.models import User
 
 
-class WorkoutProgressViewSet(viewsets.ModelViewSet):
+class WorkoutProgressViewSet(PaidContent, viewsets.ModelViewSet):
     serializer_class = WorkoutProgressSerializer
     permission_classes = [IsAuthenticated]
 
@@ -74,7 +75,7 @@ class WorkoutProgressViewSet(viewsets.ModelViewSet):
         })
 
 
-class FavoriteViewSet(viewsets.ModelViewSet):
+class FavoriteViewSet(PaidContent, viewsets.ModelViewSet):
     serializer_class = FavoriteSerializer
     permission_classes = [IsAuthenticated, IsStudentUser]
 

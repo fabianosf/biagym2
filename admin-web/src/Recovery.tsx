@@ -19,7 +19,7 @@ export function Recovery() {
       show(
         token
           ? 'Senha alterada. Entre com a nova senha.'
-          : 'Se a conta estiver ativa e tiver senha, enviaremos um link por e-mail.',
+          : 'Se o e-mail estiver habilitado, enviaremos um link por e-mail.',
       )
     } catch (err) {
       show(

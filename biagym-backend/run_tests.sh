@@ -8,6 +8,7 @@ python manage.py test \
   apps.assignments.tests \
   apps.workouts.tests \
   apps.core.tests \
+  apps.billing.tests \
   apps.programs.tests \
   apps.progress.tests \
   apps.notifications.tests \

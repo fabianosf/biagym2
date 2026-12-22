@@ -1,0 +1,78 @@
+import { test, expect } from '@playwright/test'
+const token = process.env.HUBLA_WEBHOOK_TOKEN
+test.use({
+  launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH },
+})
+test('assinatura, liberação, painel e reembolso', async ({ page, request }) => {
+  test.skip(
+    !token || process.env.PLAYWRIGHT_BASE_URL !== 'http://127.0.0.1:3097',
+    'Execute scripts/test-hubla.sh',
+  )
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/aluno', { waitUntil: 'commit' })
+  await page.waitForURL('**/aluno/onboarding')
+  await page.getByRole('button', { name: 'Começar' }).click()
+  await expect(
+    page.getByRole('link', { name: 'Testar assinatura' }),
+  ).toHaveAttribute('href', 'https://pay.hubla.com.br/example')
+  await page.locator('input[type=email]').fill('student@test.com')
+  await page.locator('input[type=password]').fill('studentpass123')
+  await page.locator('button[type=submit]').click()
+  await expect(page.getByText('Acesso inativo')).toBeVisible()
+  const now = new Date().toISOString()
+  async function webhook(version: number) {
+    const response = await request.post('/api/billing/hubla/webhook/', {
+      headers: {
+        'x-hubla-token': token!,
+        'x-hubla-sandbox': 'true',
+        'x-hubla-idempotency': 'event-' + version,
+      },
+      data: {
+        type: version === 1 ? 'invoice.payment_succeeded' : 'invoice.refunded',
+        version: '2.0.0',
+        event: {
+          product: { id: 'example' },
+          subscriptions: [
+            { id: 'sub', type: 'recurring', billingCycleMonths: 1 },
+          ],
+          user: { email: 'student@test.com' },
+          invoice: {
+            id: 'inv',
+            version,
+            subscriptionId: 'sub',
+            status: version === 1 ? 'paid' : 'refunded',
+            saleDate: now,
+            dueDate: now,
+            currency: 'BRL',
+            amount: { totalCents: 8990 },
+          },
+        },
+      },
+    })
+    expect(response.ok()).toBeTruthy()
+  }
+  await webhook(1)
+  await page.getByText('Atualizar assinatura').click()
+  await expect(page.getByText('Acesso ativo')).toBeVisible()
+  await expect(page.getByText('BRL 89,90')).toBeVisible()
+  const dashboard = page.waitForResponse(
+    (r) =>
+      r.url().endsWith('/api/users/dashboard/student/') && r.status() === 200,
+  )
+  await page.getByText('Voltar aos treinos').click()
+  await expect(page).toHaveURL(/\/aluno$/)
+  await dashboard
+  await webhook(2)
+  await page.goto('/aluno', { waitUntil: 'commit' })
+  await expect(page.getByText('Reembolsada')).toBeVisible()
+  await page.getByText('Sair da conta').click()
+  await expect(
+    page.getByRole('link', { name: 'Testar assinatura' }),
+  ).toBeVisible()
+  await page.goto('/login')
+  await page.locator('input[type=email]').fill('admin@test.com')
+  await page.locator('input[type=password]').fill('adminpass123')
+  await page.locator('button[type=submit]').click()
+  await expect(page.getByText('Pagamentos · Hubla')).toBeVisible()
+  await expect(page.getByText(/Reembolsada \(1\)/)).toBeVisible()
+})

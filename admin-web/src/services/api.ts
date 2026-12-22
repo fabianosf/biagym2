@@ -174,6 +174,8 @@ function shouldHardRedirectToLogin(loginPath: string): boolean {
   return false
 }
 
+let redirectingToPlans = false
+
 function createApiClient(loginPath: string, clearTokens: () => void): AxiosInstance {
   const client = axios.create({
     baseURL: API_BASE_URL,
@@ -198,6 +200,10 @@ function createApiClient(loginPath: string, clearTokens: () => void): AxiosInsta
     (response) => response,
     async (error) => {
       const original = error.config
+      if (!redirectingToPlans && loginPath === '/aluno' && error.response?.status === 403 && error.response?.data?.code === 'subscription_required' && window.location.pathname.startsWith('/aluno') && window.location.pathname !== '/aluno/planos') {
+        redirectingToPlans = true
+        window.location.replace('/aluno/planos')
+      }
 
       if (error.response?.status === 401 && original && !original._retry) {
         const path = requestUrl(original)

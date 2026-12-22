@@ -108,6 +108,8 @@ class CoachingView(APIView):
 
     def get(self, request, pk=None):
         user = self.subject(request, pk)
+        from apps.billing.access import require_subscription
+        require_subscription(request.user)
         profile = Coaching.objects.filter(student=user).first() or Coaching(
             student=user
         )
@@ -188,6 +190,9 @@ class CoachingView(APIView):
         else:
             actions.update(session=Exercise, privacy=s.Serializer, export=s.Serializer)
         kind = request.data.get("kind")
+        if kind not in ("privacy", "export"):
+            from apps.billing.access import require_subscription
+            require_subscription(request.user)
         if not isinstance(kind, str) or kind not in actions:
             raise PermissionDenied()
         form = actions[kind](data=request.data)

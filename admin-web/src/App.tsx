@@ -1,3 +1,4 @@
+import {Subscription} from './Billing'
 import { useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom'
 import { clearLegacyTokenStorage } from './lib/tokenStorage'
@@ -104,7 +105,7 @@ export default function App() {
         <Route path="/aluno/favoritos" element={<StudentRoute><Phone><FavoritesScreen /></Phone></StudentRoute>} />
         <Route path="/aluno/historico" element={<StudentRoute><Phone><HistoryScreen /></Phone></StudentRoute>} />
         <Route path="/aluno/configuracoes" element={<StudentRoute><Phone><SettingsScreen /></Phone></StudentRoute>} />
-        <Route path="/aluno/planos" element={<StudentRoute><Phone><PlansScreen /></Phone></StudentRoute>} />
+        <Route path="/aluno/planos" element={<StudentRoute><Phone><Subscription><PlansScreen /></Subscription></Phone></StudentRoute>} />
         <Route path="/aluno/notificacoes" element={<StudentRoute><Phone><NotificationsScreen /></Phone></StudentRoute>} />
 
         {/* ——— Admin (autenticado, MainLayout nas páginas) ——— */}
