@@ -183,13 +183,13 @@ export function LoginScreen() {
         {mode === 'choose' && (
           <button type="button" onClick={() => switchMode('code')} className="text-[var(--aluno-accent)] text-sm font-semibold">{t.public.back}</button>
         )}
-        <CheckoutLink />
         <Link to="/instalar" className="text-[var(--aluno-accent)] text-sm font-semibold">Instalar no Android ou iPhone</Link>
         <Link to="/login" className="text-[var(--aluno-accent)] text-sm font-semibold">{t.public.trainerLogin}</Link>
         <Link to="/aluno/cadastro" className="text-[var(--aluno-accent)] text-sm font-semibold">{t.public.howToEnter}</Link>
         <Link to="/aluno/recuperar" className="text-[var(--aluno-accent)] text-sm font-semibold">Esqueci minha senha ou código</Link>
         <Link to="/aluno/sem-codigo" className={`text-sm ${muted}`}>{t.public.noCodeLink}</Link>
       </form>
+      <CheckoutLink />
     </PublicShell>
   )
 }

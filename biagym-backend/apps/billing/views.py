@@ -8,12 +8,13 @@ from rest_framework.decorators import api_view, permission_classes, authenticati
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from apps.users.permissions import IsAdminUser, IsStudentUser
-from .access import valid_invoices
+from .access import valid_invoices, courtesy
+from .welcome import whatsapp_available
 from .models import Invoice, WebhookReceipt
 
 
 def config():
-    return {'enabled': settings.HUBLA_ENABLED, 'sandbox': settings.HUBLA_SANDBOX,
+    return {'whatsapp': whatsapp_available(), 'enabled': settings.HUBLA_ENABLED, 'sandbox': settings.HUBLA_SANDBOX,
             'checkout': settings.HUBLA_CHECKOUT_URL if settings.HUBLA_ENABLED else '',
             'portal': settings.HUBLA_PORTAL_URL if settings.HUBLA_ENABLED else ''}
 
@@ -40,8 +41,9 @@ FIELDS = ('date', 'status', 'currency', 'amount_cents', 'paid_until', 'due_at')
 def membership(request):
     current = valid_invoices().filter(subscription__user=request.user).select_related(
         'subscription').order_by('-paid_until').first()
+    grant = courtesy(request.user)
     history = invoices().filter(subscription__user=request.user)
-    return Response({**config(), 'active': bool(current), 'paid_until': current.paid_until if current else None,
+    return Response({**config(), 'active': bool(current or grant), 'courtesy_until': grant.until if grant else None, 'paid_until': current.paid_until if current else None,
                      'auto_renew': current.subscription.auto_renew if current else False,
                      'invoices': list(history.values(*FIELDS))})
 

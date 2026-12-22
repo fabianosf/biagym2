@@ -8,7 +8,9 @@ from rest_framework import serializers as s
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from apps.users.models import User
+from apps.users.models import User, AccessCode
+from django.utils import timezone
+from apps.billing.access import valid_invoices, courtesy
 from apps.users.throttles import AuthAnonThrottle
 
 
@@ -43,6 +45,9 @@ class Recovery(APIView):
                 )
                 if not reset.is_valid():
                     raise s.ValidationError(reset.errors)
+                if user.must_set_password and user.role == 'student':
+                    user.access_code = None
+                    AccessCode.objects.filter(user=user, is_used=False).update(is_used=True, used_at=timezone.now())
                 user.must_set_password = False
                 reset.save()
             return Response({"ok": True})
@@ -54,7 +59,7 @@ class Recovery(APIView):
         form = ResetRequest(data=request.data)
         form.is_valid(raise_exception=True)
         user = users.filter(email__iexact=form.validated_data["email"]).first()
-        if user and (user.has_usable_password() or (settings.HUBLA_ENABLED and user.must_set_password and user.commercial_subscriptions.filter(invoices__paid_at__isnull=False, sandbox=settings.HUBLA_SANDBOX).exists())):
+        if user and (user.has_usable_password() or (settings.HUBLA_ENABLED and user.must_set_password and (valid_invoices().filter(subscription__user=user).exists() or courtesy(user)))):
             link = f"{settings.WEB_ORIGIN}/aluno/recuperar#uid={user.pk}&token={tokens.make_token(user)}"
             try:
                 send_mail(

@@ -16,7 +16,7 @@ def valid_invoices():
 
 def require_subscription(user):
     if settings.HUBLA_ENABLED and user.is_authenticated and user.role != 'admin':
-        if not valid_invoices().filter(subscription__user=user).exists():
+        if not valid_invoices().filter(subscription__user=user).exists() and not courtesy(user):
             raise PermissionDenied({'detail': 'Assinatura mensal necessária.', 'code': 'subscription_required'})
 
 
@@ -24,3 +24,10 @@ class PaidContent:
     def check_permissions(self, request):
         super().check_permissions(request)
         require_subscription(request.user)
+
+
+def courtesy(user):
+    if user.role != 'student' or not user.is_active or user.status != 'active':
+        return None
+    return user.courtesies.filter(sandbox=settings.HUBLA_SANDBOX, revoked_at=None,
+                                   until__gt=timezone.now()).order_by('-until').first()

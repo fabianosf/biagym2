@@ -32,3 +32,34 @@ class WebhookReceipt(models.Model):
     key = models.CharField(max_length=128, unique=True)
     kind = models.CharField(max_length=80)
     received_at = models.DateTimeField(auto_now_add=True)
+
+
+class Courtesy(models.Model):
+    student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='courtesies')
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+    until = models.DateTimeField(db_index=True)
+    revoked_at = models.DateTimeField(null=True)
+    revoked_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='+')
+    sandbox = models.BooleanField()
+
+
+class WhatsAppOptIn(models.Model):
+    fingerprint = models.CharField(max_length=64, unique=True)
+    accepted_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True)
+    wording = models.CharField(max_length=32, default='welcome-v1')
+
+
+class Welcome(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    channel = models.CharField(max_length=12)
+    key = models.CharField(max_length=160, unique=True)
+    sandbox = models.BooleanField()
+    invite = models.ForeignKey(Courtesy, null=True, on_delete=models.CASCADE)
+    consent = models.ForeignKey(WhatsAppOptIn, null=True, on_delete=models.SET_NULL)
+    phone = models.CharField(max_length=16, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    status = models.CharField(max_length=12, default='queued')
+    attempts = models.PositiveSmallIntegerField(default=0)
+    next_try = models.DateTimeField(db_index=True)

@@ -76,3 +76,59 @@ test('assinatura, liberação, painel e reembolso', async ({ page, request }) =>
   await expect(page.getByText('Pagamentos · Hubla')).toBeVisible()
   await expect(page.getByText(/Reembolsada \(1\)/)).toBeVisible()
 })
+
+test('convite de cortesia, primeiro acesso por e-mail e encerramento', async ({
+  page,
+  browser,
+}) => {
+  const dir = process.env.WELCOME_TEST_DIR
+  test.skip(
+    !dir || process.env.PLAYWRIGHT_BASE_URL !== 'http://127.0.0.1:3097',
+    'Execute scripts/test-hubla.sh',
+  )
+  const { readFileSync } = await import('node:fs')
+  const { execFileSync } = await import('node:child_process')
+  const id = readFileSync(dir + '/student.txt', 'utf8')
+    .trim()
+    .split('\n')
+    .pop()
+  await page.goto('/login')
+  await page.locator('input[type=email]').fill('admin@test.com')
+  await page.locator('input[type=password]').fill('adminpass123')
+  await page.locator('button[type=submit]').click()
+  await expect(page.getByText('Pagamentos · Hubla')).toBeVisible()
+  await page.goto('/alunos/' + id)
+  await page.getByLabel('Dias de cortesia').fill('10')
+  await page.getByRole('button', { name: 'Liberar e enviar convite' }).click()
+  await expect(page.getByText(/Cortesia até/)).toBeVisible()
+  execFileSync('python', ['manage.py', 'send_welcomes'], {
+    cwd: '../biagym-backend',
+  })
+  const message = readFileSync(dir + '/welcome.txt', 'utf8')
+  const url = message
+    .split('\n')
+    .find((line) => line.startsWith('http://127.0.0.1:3097/aluno/recuperar#'))!
+  expect(Boolean(url)).toBeTruthy()
+  const student = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+  })
+  await student.goto(url)
+  await student.locator('input[name=password]').fill('Treino!2026Exemplo')
+  await student.getByRole('button', { name: 'Salvar senha' }).click()
+  await student.getByRole('link', { name: 'Entrar no Mãe Atleta' }).click()
+  await student.locator('input[name=email]').fill('invite@example.com')
+  await student.locator('input[name=password]').fill('Treino!2026Exemplo')
+  const loaded = student.waitForResponse(
+    (r) => r.url().endsWith('/api/users/dashboard/student/') && r.ok(),
+  )
+  await student.locator('button[type=submit]').click()
+  await loaded
+  await student.goto('/aluno/planos')
+  await expect(student.getByText(/Cortesia até/)).toBeVisible()
+  page.once('dialog', (dialog) => dialog.accept())
+  await page.getByText('Encerrar cortesia').click()
+  await expect(page.getByText('Liberar e enviar convite')).toBeVisible()
+  await student.reload()
+  await expect(student.getByText('Acesso inativo')).toBeVisible()
+  await student.close()
+})

@@ -33,7 +33,7 @@ class BillingTests(APITestCase):
         due = due or self.now
         sale = sale or due
         event = {'product': {'id': product}, 'products': [{'id': product}],
-                 'user': {'email': purchaser, 'firstName': 'Maria'}}
+                 'user': {'email': purchaser, 'firstName': 'Maria', 'phone': '5511999999999'}}
         info = {'id': subscription, 'type': 'recurring', 'billingCycleMonths': 1, 'quantity': 1}
         if kind.startswith('invoice.'):
             event['subscriptions'] = [info]
@@ -119,6 +119,7 @@ class BillingTests(APITestCase):
     def test_first_access(self):
         with self.captureOnCommitCallbacks(execute=True):
             self.event(purchaser='new@example.com')
+        call_command("send_welcomes")
         user = User.objects.get(email='new@example.com')
         self.assertFalse(user.has_usable_password())
         self.assertEqual(len(mail.outbox), 1)
@@ -194,3 +195,76 @@ class BillingTests(APITestCase):
         item.refresh_from_db()
         self.assertEqual(item.status, 'locked')
         self.assertEqual(next_month(self.now.replace(year=2028,month=1,day=31)).day,29)
+
+    def test_invitation_and_revoke(self):
+        url = f'/api/billing/invitations/{self.student.pk}/'
+        self.client.force_authenticate(self.student)
+        self.assertEqual(self.client.post(url, {'action':'grant','days':7}).status_code,403)
+        self.client.force_authenticate(self.admin)
+        self.assertEqual(self.client.post(url, {'action':'grant','days':0}).status_code,400)
+        self.assertEqual(self.client.post(url, {'action':'grant','days':7}).status_code,200)
+        self.assertEqual(self.client.post(url, {'action':'grant','days':7}).status_code,400)
+        call_command('send_welcomes')
+        self.assertIn('cortesia',mail.outbox[0].body)
+        self.assertFalse(Invoice.objects.exists())
+        self.client.force_authenticate(self.student)
+        self.assertEqual(self.client.get('/api/workouts/').status_code,200)
+        self.assertTrue(self.client.get('/api/billing/membership/').data['courtesy_until'])
+        self.client.force_authenticate(self.admin)
+        self.client.post(url, {'action':'revoke'})
+        self.client.force_authenticate(self.student)
+        self.assertEqual(self.client.get('/api/workouts/').status_code,403)
+
+    def test_pending_gets_link_and_renewal_does_not_repeat(self):
+        self.student.status = 'pending'
+        self.student.must_set_password = True
+        self.student.save()
+        self.event()
+        self.event(invoice='another')
+        call_command('send_welcomes')
+        call_command('send_welcomes')
+        self.student.refresh_from_db()
+        self.assertEqual(self.student.status,'active')
+        self.assertEqual(len(mail.outbox),1)
+        self.assertIn('/instalar', mail.outbox[0].body)
+        self.assertIn('#uid=', mail.outbox[0].body)
+
+    def test_failed_email_retried_and_refunded_welcome_skipped(self):
+        from unittest.mock import patch
+        from .models import Welcome
+        self.event()
+        with patch('apps.billing.welcome.send_mail', side_effect=OSError):
+            call_command('send_welcomes')
+        self.assertEqual(Welcome.objects.get().attempts,1)
+        Welcome.objects.update(next_try=self.now)
+        call_command('send_welcomes')
+        self.assertEqual(len(mail.outbox),1)
+        self.event(invoice='other', subscription='other', purchaser='another@example.org')
+        self.event('invoice.refunded', invoice='other', subscription='other', purchaser='another@example.org',
+                   state='refunded',version=2)
+        call_command('send_welcomes')
+        self.assertEqual(len(mail.outbox),1)
+
+    @override_settings(WHATSAPP_ENABLED=True,HUBLA_SANDBOX=False,WHATSAPP_PHONE_ID='123',
+                       WHATSAPP_TEMPLATE='boas_vindas',WHATSAPP_TOKEN='test-only',WHATSAPP_GRAPH_VERSION='v1.0')
+    def test_whatsapp_requires_matching_permission(self):
+        from unittest.mock import patch
+        from .models import Welcome
+        url = '/api/billing/whatsapp/'
+        data = {'email':self.student.email,'phone':'(11) 99999-9999','accepted':False}
+        self.assertEqual(self.client.post(url,data,format='json').status_code,400)
+        data['accepted'] = True
+        self.assertEqual(self.client.post(url,data,format='json').status_code,204)
+        self.event(purchaser='different@example.org', subscription='other', invoice='other',sandbox='false')
+        self.event(sandbox='false')
+        self.event(sandbox='false',invoice='renewal')
+        with patch('apps.billing.welcome.requests.post') as send:
+            send.return_value.status_code=200
+            send.return_value.json.return_value={'messages':[{'id':'test'}]}
+            call_command('send_welcomes')
+            call_command('send_welcomes')
+            send.assert_called_once()
+            payload=send.call_args.kwargs['json']
+            self.assertEqual(payload['to'],'5511999999999')
+            self.assertNotIn('token',str(payload))
+        self.assertEqual(Welcome.objects.get(channel='whatsapp').phone,'')

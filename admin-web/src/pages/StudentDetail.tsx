@@ -1,3 +1,4 @@
+import {Invitations} from '../Invitations'
 import {Coaching} from '../Coaching'
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
@@ -159,6 +160,8 @@ export default function StudentDetail() {
         </div>
       </div>
 
+      <Invitations key={student.id} id={student.id} blocked={student.status === 'blocked'}
+        onGrant={() => setStudent({...student, status:'active'})} />
       {(issuedCode || codeError) && (
         <Card className="mb-6">
           <CardHeader><CardTitle>Código da aluna</CardTitle></CardHeader>

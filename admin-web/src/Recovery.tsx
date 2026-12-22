@@ -1,9 +1,11 @@
+import { Link } from 'react-router-dom'
 import { useState, type FormEvent } from 'react'
 import { studentApi, getAxiosErrorMessage } from './services/api'
 import './coaching.css'
 export function Recovery() {
   const params = new URLSearchParams(location.hash.slice(1))
   const token = params.get('token')
+  const [done, finish] = useState(false)
   const [message, show] = useState(''),
     [busy, wait] = useState(false)
   async function send(e: FormEvent<HTMLFormElement>) {
@@ -15,7 +17,10 @@ export function Recovery() {
         '/recovery/',
         token ? { ...input, uid: params.get('uid'), token } : input,
       )
-      if (token) history.replaceState(null, '', location.pathname)
+      if (token) {
+        history.replaceState(null, '', location.pathname)
+        finish(true)
+      }
       show(
         token
           ? 'Senha alterada. Entre com a nova senha.'
@@ -29,9 +34,30 @@ export function Recovery() {
       wait(false)
     }
   }
+  if (done)
+    return (
+      <section className="coach space-y-3">
+        <h2>Senha criada com sucesso</h2>
+        <Link
+          className="block font-bold underline"
+          to="/aluno"
+          onClick={() => {
+            localStorage.setItem('biagym_onboarding_seen', '1')
+            sessionStorage.setItem('biagym_login_mode', 'password')
+          }}
+        >
+          Entrar no Mãe Atleta
+        </Link>
+        <Link className="block underline" to="/instalar">
+          Instalar no celular
+        </Link>
+      </section>
+    )
   return (
     <section className="coach w-full">
-      <h2 className="font-bold">Recuperar senha</h2>
+      <h2 className="font-bold">
+        {token ? 'Crie sua senha' : 'Criar ou recuperar senha'}
+      </h2>
       <form onSubmit={send}>
         {token ? (
           <input

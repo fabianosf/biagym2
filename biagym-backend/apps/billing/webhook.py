@@ -1,8 +1,7 @@
 """Hubla v2: process only explicitly configured monthly products, no raw PII ledger."""
 import calendar
 import secrets
-from apps.assignments.models import StudentAssignment
-from apps.programs.models import Program
+from .welcome import onboard
 from apps.notifications.models import Notification
 from django.conf import settings
 from django.db import transaction
@@ -13,7 +12,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .accounts import get_or_create_student, send_password_link
+from .accounts import get_or_create_student
 from .models import Subscription, Invoice, WebhookReceipt
 
 INVOICE_EVENTS = {'invoice.created', 'invoice.payment_succeeded', 'invoice.refunded', 'invoice.payment_failed',
@@ -98,7 +97,7 @@ def process(payload, key):
     if not new:
         return 'duplicate'
 
-    user, created = get_or_create_student(email, str(buyer.get('firstName') or ''))
+    user, _ = get_or_create_student(email, str(buyer.get('firstName') or ''))
     sub, _ = Subscription.objects.select_for_update().get_or_create(
         external_id=subscription_id, defaults={'user': user, 'product_id': product_id, 'sandbox': settings.HUBLA_SANDBOX})
     if sub.sandbox != settings.HUBLA_SANDBOX or sub.user_id != user.pk or sub.product_id != product_id:
@@ -154,11 +153,7 @@ def process(payload, key):
             'paid_at': paid_at, 'paid_until': paid_until, 'amount_cents': cents, 'currency': currency.upper(),
         })
         if state == 'paid' and paid_until > timezone.now() and (not sub.revoked_at or paid_at > sub.revoked_at):
-            # Never unlock a program manually restricted by the trainer.
-            for program in Program.objects.filter(pk__in=settings.HUBLA_PROGRAM_IDS, is_active=True):
-                StudentAssignment.objects.get_or_create(user=user, program=program, defaults={'notes':'Hubla'})
-            if created or user.must_set_password:
-                transaction.on_commit(lambda: send_password_link(user))
+            onboard(user, buyer.get('phone'))
         title = {'paid':'Pagamento confirmado', 'failed':'Falha de pagamento',
                  'expired':'Fatura vencida', 'refunded':'Pagamento reembolsado',
                  'chargeback':'Pagamento estornado', 'disputed':'Pagamento em disputa',

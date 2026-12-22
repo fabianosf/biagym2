@@ -1,22 +1,5 @@
-import logging
-from django.conf import settings
-from django.core.mail import send_mail
-from django.contrib.auth.tokens import default_token_generator
 from rest_framework import serializers
 from apps.users.models import User
-
-
-def send_password_link(user):
-    if not user.is_active or user.status != User.Status.ACTIVE:
-        return
-    link = f'{settings.WEB_ORIGIN}/aluno/recuperar#uid={user.pk}&token={default_token_generator.make_token(user)}'
-    try:
-        send_mail('Mãe Atleta • Primeiro acesso',
-                  f'Pagamento confirmado. Crie sua senha em até 30 minutos.\n{link}\n'
-                  'Se o prazo acabar, use Esqueci minha senha no aplicativo.',
-                  settings.DEFAULT_FROM_EMAIL, [user.email])
-    except Exception:
-        logging.getLogger(__name__).error('Falha no e-mail de primeiro acesso. Use a recuperação de senha.')
 
 
 def get_or_create_student(email, name):

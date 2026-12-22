@@ -351,3 +351,15 @@ if HUBLA_ENABLED:
             raise ValueError('Informe o endereço HTTPS oficial da Hubla.')
     if not DEBUG and not WEB_ORIGIN.startswith('https://'):
         raise ValueError('Configure WEB_ORIGIN em HTTPS para o primeiro acesso.')
+
+WHATSAPP_ENABLED = config('WHATSAPP_ENABLED', default=False, cast=bool)
+WHATSAPP_PHONE_ID = config('WHATSAPP_PHONE_ID', default='')
+WHATSAPP_TOKEN = config('WHATSAPP_TOKEN', default='')
+WHATSAPP_TEMPLATE = config('WHATSAPP_TEMPLATE', default='')
+WHATSAPP_GRAPH_VERSION = config('WHATSAPP_GRAPH_VERSION', default='')
+if WHATSAPP_ENABLED:
+    import re
+    if (not WHATSAPP_TOKEN or not WHATSAPP_PHONE_ID.isdigit()
+            or not re.fullmatch(r'v[0-9]+\.[0-9]+', WHATSAPP_GRAPH_VERSION)
+            or not re.fullmatch('[a-z0-9_]+', WHATSAPP_TEMPLATE)):
+        raise ValueError('Configure o número, token, versão da API e modelo da Meta.')

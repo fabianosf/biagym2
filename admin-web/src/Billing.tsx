@@ -1,9 +1,11 @@
+import { WhatsAppChoice } from './Invitations'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { adminApi, studentApi } from './services/api'
 import { useStudentAuthStore } from './store/studentAuthStore'
 
 type Config = {
+  whatsapp: boolean
   enabled: boolean
   sandbox: boolean
   checkout: string
@@ -19,6 +21,7 @@ type Bill = {
 }
 type Member = Config & {
   active: boolean
+  courtesy_until: string | null
   paid_until: string | null
   auto_renew: boolean
   invoices: Bill[]
@@ -86,9 +89,13 @@ export function CheckoutLink() {
   if (!config?.enabled || !config.checkout) return null
   return (
     <div className="w-full space-y-2">
-      <a className={button} href={config.checkout}>
-        {config.sandbox ? 'Testar assinatura' : 'Assinar o Mãe Atleta'}
-      </a>
+      {config.whatsapp ? (
+        <WhatsAppChoice checkout={config.checkout} />
+      ) : (
+        <a className={button} href={config.checkout}>
+          {config.sandbox ? 'Testar assinatura' : 'Assinar o Mãe Atleta'}
+        </a>
+      )}
       <p className="text-xs text-center">
         Plano mensal pela Hubla. Use o mesmo e-mail no app e no pagamento.
         Aplique seu cupom no checkout.
@@ -129,20 +136,32 @@ export function Subscription({ children }: { children: React.ReactNode }) {
         <>
           <div className="rounded-3xl p-5 bg-[#581633] text-white space-y-2">
             <p className="text-xs uppercase tracking-widest">
-              Mensal · Hubla {data.sandbox ? '· Teste' : ''}
+              {data.courtesy_until && !data.paid_until
+                ? 'Cortesia'
+                : 'Mensal · Hubla'}{' '}
+              {data.sandbox ? '· Teste' : ''}
             </p>
             <h2 className="font-bold text-xl">
               {data.active ? 'Acesso ativo' : 'Acesso inativo'}
             </h2>
+            {data.courtesy_until && (
+              <p>
+                Cortesia até{' '}
+                {new Date(data.courtesy_until).toLocaleString('pt-BR')}
+              </p>
+            )}
             {data.active && data.paid_until ? (
               <>
-                <p>Até {new Date(data.paid_until).toLocaleString('pt-BR')}</p>
+                <p>
+                  Período pago até{' '}
+                  {new Date(data.paid_until).toLocaleString('pt-BR')}
+                </p>
                 <p>
                   Renovação automática{' '}
                   {data.auto_renew ? 'ativada' : 'desativada'}
                 </p>
               </>
-            ) : (
+            ) : data.courtesy_until ? null : (
               <p>
                 Se já pagou, aguarde a confirmação e atualize esta página antes
                 de comprar novamente.
@@ -156,7 +175,9 @@ export function Subscription({ children }: { children: React.ReactNode }) {
           ) : (
             <CheckoutLink />
           )}
-          {data.portal ? (
+          {data.courtesy_until && !data.paid_until ? (
+            <CheckoutLink />
+          ) : data.portal ? (
             <a href={data.portal} className="block underline text-center">
               Gerenciar ou cancelar na Hubla
             </a>
